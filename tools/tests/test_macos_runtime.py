@@ -336,7 +336,8 @@ if __name__ == '__main__':
 
 
 def wrapper_fixture(src, version="152.0.7977.82"):
-    data = (PINNED_154_BINDGEN_WRAPPER if version in ("154.0.8037.97", "155.0.8059.39", "156.0.8078.79", "157.0.8103.78")
+    data = (PINNED_154_BINDGEN_WRAPPER if version in ("154.0.8037.97", "155.0.8059.39", "156.0.8078.79", "157.0.8103.78",
+                                                      "159.0.8154.58")
             else PINNED_BINDGEN_WRAPPER).encode()
     assert hashlib.sha256(data).hexdigest() == runtime.BINDGEN_REPAIRS[version]["original_sha256"]
     path = src / runtime.BINDGEN_WRAPPER
