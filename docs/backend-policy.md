@@ -13,14 +13,14 @@ Canvas 与有限 WebGL 读回；它不代表完整跨后端等价，仍需新二
 
 | 范围 | 当前实现 | 仍需验证或实现 |
 |---|---|---|
-| Canvas / WebGL / WebGPU | 普通启动默认采用共享 `native` 策略；未显式开启时 Canvas 噪声、Bridge 和 GPU 能力/名称覆盖不生效。新 `pixel-noise=seeded` 独立允许受支持的像素读回扰动，不自动修改 GPU 名称或能力。显式 `compatibility` 保留旧行为，synthetic 测试未指定策略时仍沿用兼容模式。SDK 不再自动传入 `--ignore-gpu-blocklist`。 | 共同的跨 API 隐私 rasterizer、跨 profile 像素隔离、实体设备矩阵。原生默认保证一致性，不保证像素唯一性。 |
-| WebAuthn / PDF / 语音 / 键盘 | 普通使用查询真实认证器、PDF viewer、语音库存和键盘后端，保留异步回调、权限拒绝和错误。伪造能力/语音表与固定美式映射只允许显式 synthetic 测试。 | 实体认证器操作、实际 PDF 显示、语音合成、物理按键布局。 |
+| Canvas / WebGL / WebGPU | GPU 名称和能力默认采用共享 `native` 策略，Bridge 和 GPU 覆盖不生效。从 159 起 `pixel-noise` 默认 `seeded`：受支持的像素读回按本次启动的 seed 扰动，不修改 GPU 名称或能力；`native` 可关闭。显式 `compatibility` 保留旧行为，synthetic 测试未指定策略时仍沿用兼容模式。SDK 不再自动传入 `--ignore-gpu-blocklist`。 | 共同的跨 API 隐私 rasterizer、跨 profile 像素隔离、实体设备矩阵。原生默认保证一致性，不保证像素唯一性。 |
+| WebAuthn / PDF / 语音 / 键盘 / 媒体设备 | 声明的系统与宿主相同时查询真实后端，保留异步回调、权限拒绝和错误。从 159 起，声明的系统与宿主不同时，平台认证器、语音表和麦克风/扬声器/摄像头按声明的系统回答；采集内容来自 Chromium 假设备，语音不发声，也不会新增真实认证器。固定美式键盘映射和 PDF 覆盖仍只允许显式 synthetic 测试。 | 实体认证器操作、实际 PDF 显示、语音合成、物理按键布局。 |
 | CSS / input | 偏好、强制颜色、触摸点数和 pointer/hover 写入 WebPreferences，再发布 settings；旧的 MediaValues 单独返回值覆盖已移除。 | 控件/滚动条、DevTools emulation 优先级和实体设备切换的匹配构建验收。HDR 保留真实 ScreenInfo。 |
 | 时钟 | `Date` / Temporal wall clock 和 Blink TimeClamper 使用同一毫秒量化配置；Performance、事件、RAF、Idle 的公开值沿用其原生调用链。内部调度时钟不变。 | 原生 Worker、BFCache、冻结恢复和更多时区/历法矩阵。 |
-| 音频 | 可选 `isolated` 模式在 AudioHandler 的实际 output bus 上处理一次，再交给下游节点。静音、符号零、异常浮点值、未处理帧和可写 AudioBuffer 语义保留。 | 实时音频性能、实体采集/输出、跨 OS DSP 等价。没有新增虚拟麦克风或扬声器。 |
+| 音频 | `isolated` 模式（159 起默认）在 AudioHandler 的实际 output bus 上处理一次，再交给下游节点。静音、符号零、异常浮点值、未处理帧和可写 AudioBuffer 语义保留。 | 实时音频性能、实体采集/输出、跨 OS DSP 等价。默认采样率和输出延迟在声明的系统与宿主不同时按声明的系统回答。 |
 | Codec | 五个视频 codec 家族共享禁用策略；覆盖原生支持查询、DecoderSelector、WebCodecs encoder、MediaRecorder 查询/启动/默认选择及 WebRTC 软件和硬件工厂。 | DRM、Media Foundation/远程 decoder 和 utility/GPU 进程中不经过这些入口的路径。不能声称所有解码后端都已隔离。 |
 | 字体 | `restricted` 检查实际解析出的 family，含 `src:local`；缺字只能在显式池中查找。池缺失时使用空 Skia face 作为必要的 last resort，不泄漏其它宿主字体。Local Font Access 在原权限处理后筛选 family。下载的 author fonts 保留。 | 原生 Skia 空字体路径、可变字体、逐 glyph 文件绑定、DirectWrite/跨平台栅格等价。family 名不是文件 hash 证明。 |
-| 代理 / 协议 | SDK 和直接启动在 proxy-server/PAC/auto-detect 下默认限制 non-proxied UDP，显式 native policy 或 no-proxy 优先。TLS/H2/H3 保留真实 Chromium 协议行为，并提供新的实测入口。 | SOCKS UDP ASSOCIATE、实际 DNS/IPv6/ICE/TURN/外网出口、H2 负载下优先级/流控、QUIC migration/0-RTT/Alt-Svc。 |
+| 代理 / 协议 | SDK 和直接启动在 proxy-server/PAC/auto-detect 下默认限制 non-proxied UDP，显式 native policy 或 no-proxy 优先。TLS/H2/H3 保留真实 Chromium 协议行为，并提供新的实测入口。 | SOCKS5 UDP 中继（159 源码已实现，尚无编译后的浏览器和真实代理验证）、实际 DNS/IPv6/ICE/TURN/外网出口、H2 负载下优先级/流控、QUIC migration/0-RTT/Alt-Svc。 |
 
 ## 参数
 

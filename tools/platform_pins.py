@@ -22,6 +22,12 @@ OVERRIDES = {"linux": (LINUX_OVERRIDES, LINUX_VERSION_FILE),
              "windows": (WINDOWS_OVERRIDES, WINDOWS_VERSION_FILE)}
 
 
+# Reviewed platform releases whose packaging revision differs from their core's.
+REVISION_EXCEPTIONS = {
+    ("linux", "159.0.8154.58-1", "159.0.8154.58-2", "30be1fbf9fb2923fd9442c1ace559d5370ebb450"),
+}
+
+
 class PinError(ValueError):
     """Repository pins are incomplete, inconsistent, or not literal values."""
 
@@ -91,7 +97,9 @@ def _load_pins(repo: Path, platform: str | None) -> dict:
                 or value.split("-", 1)[0] != version):
             raise PinError(f"{key} does not match ChromiumVersion")
     if (platform_fields and not downstream_linux157 and pins[platform_fields[0]] != core
-            and not pins[platform_fields[0]].startswith(core + ".")):
+            and not pins[platform_fields[0]].startswith(core + ".")
+            and (platform, core, pins[platform_fields[0]], pins[platform_fields[1]])
+            not in REVISION_EXCEPTIONS):
         raise PinError(f"{platform_fields[0]} does not match UngoogledVersion")
     for key in ("UngoogledCommit", *platform_fields[1:]):
         if not re.fullmatch(r"[a-f0-9]{40}", pins[key]):

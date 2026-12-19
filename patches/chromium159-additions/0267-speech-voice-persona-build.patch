@@ -1,0 +1,12 @@
+diff --git a/third_party/blink/renderer/modules/speech/BUILD.gn b/third_party/blink/renderer/modules/speech/BUILD.gn
+--- a/third_party/blink/renderer/modules/speech/BUILD.gn
++++ b/third_party/blink/renderer/modules/speech/BUILD.gn
+@@ -37,6 +37,8 @@
+     "speech_synthesis_utterance.h",
+     "speech_synthesis_voice.cc",
+     "speech_synthesis_voice.h",
++    "uxr_speech_synthesis.cc",
++    "uxr_speech_synthesis.h",
+   ]
+ 
+   deps = [

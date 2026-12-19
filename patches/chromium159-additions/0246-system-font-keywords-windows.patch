@@ -1,0 +1,47 @@
+diff --git a/third_party/blink/renderer/core/layout/layout_theme_font_provider_win.cc b/third_party/blink/renderer/core/layout/layout_theme_font_provider_win.cc
+--- a/third_party/blink/renderer/core/layout/layout_theme_font_provider_win.cc
++++ b/third_party/blink/renderer/core/layout/layout_theme_font_provider_win.cc
+@@ -25,6 +25,7 @@
+ 
+ #include "third_party/blink/renderer/core/layout/layout_theme_font_provider.h"
+ 
++#include "base/uxr_config.h"
+ #include "third_party/blink/renderer/core/css_value_keywords.h"
+ #include "third_party/blink/renderer/platform/fonts/font_cache.h"
+ #include "third_party/blink/renderer/platform/fonts/font_description.h"
+@@ -39,9 +40,17 @@
+   return points / kPointsPerInch * kPixelsPerInch;
+ }
+ 
++// Chrome for macOS and Linux has no per-keyword system fonts.
++static bool UsesWindowsSystemFonts() {
++  return base::UxrConfig::GetInstance().ForeignPlatform() ==
++         base::UxrForeignPlatform::kNone;
++}
++
+ // static
+ const AtomicString& LayoutThemeFontProvider::SystemFontFamily(
+     CSSValueID system_font_id) {
++  if (!UsesWindowsSystemFonts())
++    return DefaultGUIFont();
+   switch (system_font_id) {
+     case CSSValueID::kSmallCaption:
+       return FontCache::SmallCaptionFontFamily();
+@@ -59,11 +68,14 @@
+                                               const Document* document) {
+   switch (system_font_id) {
+     case CSSValueID::kSmallCaption:
+-      return FontCache::SmallCaptionFontHeight();
++      return UsesWindowsSystemFonts() ? FontCache::SmallCaptionFontHeight()
++                                      : DefaultFontSize(document);
+     case CSSValueID::kMenu:
+-      return FontCache::MenuFontHeight();
++      return UsesWindowsSystemFonts() ? FontCache::MenuFontHeight()
++                                      : DefaultFontSize(document);
+     case CSSValueID::kStatusBar:
+-      return FontCache::StatusFontHeight();
++      return UsesWindowsSystemFonts() ? FontCache::StatusFontHeight()
++                                      : DefaultFontSize(document);
+     case CSSValueID::kWebkitMiniControl:
+     case CSSValueID::kWebkitSmallControl:
+     case CSSValueID::kWebkitControl:

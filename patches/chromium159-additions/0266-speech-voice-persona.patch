@@ -1,0 +1,431 @@
+diff --git a/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc b/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc
+new file mode 100644
+--- /dev/null
++++ b/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc
+@@ -0,0 +1,426 @@
++// Copyright 2026. Speech voices of the claimed OS.
++#include "third_party/blink/renderer/modules/speech/uxr_speech_synthesis.h"
++
++#include <algorithm>
++#include <cmath>
++#include <memory>
++#include <string>
++#include <string_view>
++#include <utility>
++
++#include "base/containers/circular_deque.h"
++#include "base/containers/span.h"
++#include "base/functional/bind.h"
++#include "base/location.h"
++#include "base/strings/string_util.h"
++#include "base/time/time.h"
++#include "base/timer/timer.h"
++#include "base/uxr_config.h"
++#include "mojo/public/cpp/bindings/remote.h"
++#include "mojo/public/cpp/bindings/self_owned_receiver.h"
++#include "third_party/blink/renderer/platform/wtf/text/wtf_string.h"
++#include "third_party/blink/renderer/platform/wtf/vector.h"
++
++namespace blink {
++
++namespace {
++
++using mojom::blink::SpeechSynthesisErrorCode;
++
++struct Voice {
++  const char* language;
++  const char* name;
++};
++
++// Grouped by language: a Windows installation has its own language's voices.
++constexpr Voice kWindowsVoices[] = {
++    {"en-US", "Microsoft David - English (United States)"},
++    {"en-US", "Microsoft Mark - English (United States)"},
++    {"en-US", "Microsoft Zira - English (United States)"},
++    {"en-GB", "Microsoft George - English (United Kingdom)"},
++    {"en-GB", "Microsoft Hazel - English (United Kingdom)"},
++    {"en-GB", "Microsoft Susan - English (United Kingdom)"},
++    {"de-DE", "Microsoft Hedda - German (Germany)"},
++    {"de-DE", "Microsoft Katja - German (Germany)"},
++    {"de-DE", "Microsoft Stefan - German (Germany)"},
++    {"es-ES", "Microsoft Helena - Spanish (Spain)"},
++    {"es-ES", "Microsoft Laura - Spanish (Spain)"},
++    {"es-ES", "Microsoft Pablo - Spanish (Spain)"},
++    {"fr-FR", "Microsoft Hortense - French (France)"},
++    {"fr-FR", "Microsoft Julie - French (France)"},
++    {"fr-FR", "Microsoft Paul - French (France)"},
++    {"it-IT", "Microsoft Cosimo - Italian (Italy)"},
++    {"it-IT", "Microsoft Elsa - Italian (Italy)"},
++    {"ja-JP", "Microsoft Ayumi - Japanese (Japan)"},
++    {"ja-JP", "Microsoft Haruka - Japanese (Japan)"},
++    {"ja-JP", "Microsoft Ichiro - Japanese (Japan)"},
++    {"ja-JP", "Microsoft Sayaka - Japanese (Japan)"},
++    {"ko-KR", "Microsoft Heami - Korean (Korean)"},
++    {"pl-PL", "Microsoft Adam - Polish (Poland)"},
++    {"pl-PL", "Microsoft Paulina - Polish (Poland)"},
++    {"pt-BR", "Microsoft Daniel - Portuguese (Brazil)"},
++    {"pt-BR", "Microsoft Maria - Portuguese (Brazil)"},
++    {"ru-RU", "Microsoft Irina - Russian (Russia)"},
++    {"ru-RU", "Microsoft Pavel - Russian (Russia)"},
++    {"zh-CN", "Microsoft Huihui - Chinese (Simplified, PRC)"},
++    {"zh-CN", "Microsoft Kangkang - Chinese (Simplified, PRC)"},
++    {"zh-CN", "Microsoft Yaoyao - Chinese (Simplified, PRC)"},
++    {"zh-TW", "Microsoft Hanhan - Chinese (Traditional, Taiwan)"},
++    {"zh-TW", "Microsoft Yating - Chinese (Traditional, Taiwan)"},
++    {"zh-TW", "Microsoft Zhiwei - Chinese (Traditional, Taiwan)"},
++};
++
++// macOS has one compact voice for every language it can speak.
++constexpr Voice kMacVoices[] = {
++    {"en-US", "Samantha"}, {"it-IT", "Alice"},    {"sv-SE", "Alva"},
++    {"fr-CA", "Amélie"},   {"ms-MY", "Amira"},    {"de-DE", "Anna"},
++    {"he-IL", "Carmit"},   {"id-ID", "Damayanti"}, {"en-GB", "Daniel"},
++    {"bg-BG", "Daria"},    {"nl-BE", "Ellen"},    {"ro-RO", "Ioana"},
++    {"pt-PT", "Joana"},    {"th-TH", "Kanya"},    {"en-AU", "Karen"},
++    {"ja-JP", "Kyoko"},    {"hr-HR", "Lana"},     {"sk-SK", "Laura"},
++    {"hi-IN", "Lekha"},    {"uk-UA", "Lesya"},    {"vi-VN", "Linh"},
++    {"pt-BR", "Luciana"},  {"ar-001", "Majed"},   {"zh-TW", "Meijia"},
++    {"el-GR", "Melina"},   {"ru-RU", "Milena"},   {"en-IE", "Moira"},
++    {"es-ES", "Mónica"},   {"ca-ES", "Montse"},   {"nb-NO", "Nora"},
++    {"es-MX", "Paulina"},  {"en-IN", "Rishi"},    {"da-DK", "Sara"},
++    {"fi-FI", "Satu"},     {"zh-HK", "Sinji"},    {"en-ZA", "Tessa"},
++    {"fr-FR", "Thomas"},   {"sl-SI", "Tina"},     {"zh-CN", "Tingting"},
++    {"hu-HU", "Tünde"},    {"ta-IN", "Vani"},     {"nl-NL", "Xander"},
++    {"tr-TR", "Yelda"},    {"ko-KR", "Yuna"},     {"pl-PL", "Zosia"},
++    {"cs-CZ", "Zuzana"},
++};
++
++// Google Chrome adds its network voices on every desktop OS.
++constexpr Voice kGoogleVoices[] = {
++    {"de-DE", "Google Deutsch"},
++    {"en-US", "Google US English"},
++    {"en-GB", "Google UK English Female"},
++    {"en-GB", "Google UK English Male"},
++    {"es-ES", "Google español"},
++    {"es-US", "Google español de Estados Unidos"},
++    {"fr-FR", "Google français"},
++    {"hi-IN", "Google हिन्दी"},
++    {"id-ID", "Google Bahasa Indonesia"},
++    {"it-IT", "Google italiano"},
++    {"ja-JP", "Google 日本語"},
++    {"ko-KR", "Google 한국의"},
++    {"nl-NL", "Google Nederlands"},
++    {"pl-PL", "Google polski"},
++    {"pt-BR", "Google português do Brasil"},
++    {"ru-RU", "Google русский"},
++    {"zh-CN", "Google\u00A0普通话（中国大陆）"},
++    {"zh-HK", "Google\u00A0粤語（香港）"},
++    {"zh-TW", "Google 國語（臺灣）"},
++};
++
++std::string PersonaLanguage() {
++  const auto& config = base::UxrConfig::GetInstance();
++  std::string language = config.Get("uxr-voices");
++  if (language.empty() || language == "true" || language == "1") {
++    language = config.Get("uxr-languages");
++  }
++  return base::ToLowerASCII(language.substr(0, language.find_first_of(",;")));
++}
++
++// The first of |voices| in exactly |language|, else in the same primary
++// language, else in US English.
++const Voice& BestVoice(base::span<const Voice> voices,
++                       const std::string& language) {
++  const std::string primary = language.substr(0, language.find('-')) + "-";
++  const Voice* related = nullptr;
++  for (const Voice& voice : voices) {
++    const std::string tag = base::ToLowerASCII(voice.language);
++    if (tag == language) {
++      return voice;
++    }
++    if (!related && primary.size() > 1 && tag.starts_with(primary)) {
++      related = &voice;
++    }
++  }
++  return related ? *related : voices.front();
++}
++
++Vector<mojom::blink::SpeechSynthesisVoicePtr> PersonaVoices() {
++  const auto& config = base::UxrConfig::GetInstance();
++  const std::string language = PersonaLanguage();
++  Vector<mojom::blink::SpeechSynthesisVoicePtr> voices;
++  const auto add = [&voices](const Voice& voice, bool local) {
++    const String name = String::FromUtf8(voice.name);
++    voices.push_back(mojom::blink::SpeechSynthesisVoice::New(
++        name, name, String::FromUtf8(voice.language), local, voices.empty()));
++  };
++  if (config.ForeignPlatform() == base::UxrForeignPlatform::kMac) {
++    const Voice& first = BestVoice(kMacVoices, language);
++    add(first, true);
++    for (const Voice& voice : kMacVoices) {
++      if (&voice != &first) {
++        add(voice, true);
++      }
++    }
++  } else {
++    const std::string_view installed =
++        BestVoice(kWindowsVoices, language).language;
++    for (const Voice& voice : kWindowsVoices) {
++      if (installed == voice.language) {
++        add(voice, true);
++      }
++    }
++  }
++  if (config.Get("uxr-ua-brand") == "Google Chrome") {
++    for (const Voice& voice : kGoogleVoices) {
++      add(voice, false);
++    }
++  }
++  return voices;
++}
++
++struct SpeechEvent {
++  enum class Type { kSentence, kWord, kEnd };
++  Type type;
++  base::TimeDelta time;  // Since the start event.
++  uint32_t index = 0;
++  uint32_t length = 0;
++};
++
++constexpr double kMillisecondsPerCharacter = 58;
++constexpr double kMillisecondsPerIdeograph = 210;
++constexpr double kCommaPause = 300;
++constexpr double kSentencePause = 900;
++
++bool IsSentenceEnd(UChar c) {
++  return c == '.' || c == '!' || c == '?' || c == 0x3002 || c == 0xFF01 ||
++         c == 0xFF1F;
++}
++
++bool IsComma(UChar c) {
++  return c == ',' || c == ';' || c == ':' || c == 0xFF0C || c == 0x3001 ||
++         c == 0xFF1B || c == 0xFF1A;
++}
++
++// Scripts written without spaces, where a character is about a syllable.
++bool IsIdeograph(UChar c) {
++  return (c >= 0x3040 && c <= 0x30FF) || (c >= 0x3400 && c <= 0x9FFF);
++}
++
++bool IsSpace(UChar c) {
++  return c <= 0x20 || c == 0xA0 || c == 0x3000;
++}
++
++Vector<SpeechEvent> Timeline(const String& text, double rate, bool boundaries) {
++  // Windows speaks rate 0.1 to 10 as -10 to 10, a factor of 3 at each end.
++  const double speed =
++      std::pow(3.0, std::log10(std::clamp(rate, 0.1, 10.0)));
++  Vector<SpeechEvent> events;
++  double now = 0;
++  const auto at = [&now, speed] { return base::Milliseconds(now / speed); };
++  const wtf_size_t size = text.length();
++  wtf_size_t i = 0;
++  while (i < size) {
++    while (i < size && IsSpace(text[i])) {
++      ++i;
++    }
++    if (i == size) {
++      break;
++    }
++    // A sentence ends at its punctuation followed by a space, or at any
++    // full-width punctuation.
++    wtf_size_t end = i;
++    while (end < size) {
++      const UChar c = text[end++];
++      if (IsSentenceEnd(c) &&
++          (c > 0x7F || end == size || IsSpace(text[end]))) {
++        break;
++      }
++    }
++    if (boundaries) {
++      events.push_back(
++          SpeechEvent{SpeechEvent::Type::kSentence, at(), i, end - i});
++    }
++    while (i < end) {
++      const UChar c = text[i];
++      if (IsSpace(c)) {
++        ++i;
++        continue;
++      }
++      if (IsComma(c) || IsSentenceEnd(c)) {
++        now += IsComma(c) ? kCommaPause : 0;
++        ++i;
++        continue;
++      }
++      const wtf_size_t word = i;
++      if (IsIdeograph(c)) {
++        ++i;
++      } else {
++        while (i < end && !IsSpace(text[i]) && !IsComma(text[i]) &&
++               !IsIdeograph(text[i]) &&
++               !(IsSentenceEnd(text[i]) &&
++                 (i + 1 == end || text[i] > 0x7F))) {
++          ++i;
++        }
++      }
++      if (boundaries) {
++        events.push_back(
++            SpeechEvent{SpeechEvent::Type::kWord, at(), word, i - word});
++      }
++      now += IsIdeograph(c) ? kMillisecondsPerIdeograph
++                            : kMillisecondsPerCharacter * (i - word + 1);
++    }
++    now += kSentencePause;
++  }
++  events.push_back(SpeechEvent{SpeechEvent::Type::kEnd, at()});
++  return events;
++}
++
++class UxrSpeechSynthesis : public mojom::blink::SpeechSynthesis {
++ public:
++  explicit UxrSpeechSynthesis(
++      scoped_refptr<base::SingleThreadTaskRunner> task_runner)
++      : task_runner_(std::move(task_runner)) {
++    timer_.SetTaskRunner(task_runner_);
++  }
++
++  // mojom::blink::SpeechSynthesis:
++  void AddVoiceListObserver(
++      mojo::PendingRemote<mojom::blink::SpeechSynthesisVoiceListObserver>
++          observer) override {
++    // The persona's list never changes, so the observer is told once.
++    mojo::Remote<mojom::blink::SpeechSynthesisVoiceListObserver>(
++        std::move(observer), task_runner_)
++        ->OnSetVoiceList(PersonaVoices());
++  }
++
++  void Speak(mojom::blink::SpeechSynthesisUtterancePtr utterance,
++             mojo::PendingRemote<mojom::blink::SpeechSynthesisClient> client)
++      override {
++    auto item = std::make_unique<Item>();
++    item->client.Bind(std::move(client), task_runner_);
++    const bool remote = utterance->voice.StartsWith("Google ") ||
++                        utterance->voice.StartsWith(String::FromUtf8("Google\u00A0"));
++    // The network voices fetch their audio first and report no boundaries.
++    item->delay = base::Milliseconds(remote ? 350 : 100);
++    item->events = Timeline(utterance->text, utterance->rate, !remote);
++    queue_.push_back(std::move(item));
++    if (queue_.size() == 1) {
++      Schedule();
++    }
++  }
++
++  void Pause() override {
++    if (paused_) {
++      return;
++    }
++    paused_ = true;
++    if (!queue_.empty()) {
++      timer_.Stop();
++      Item& item = *queue_.front();
++      if (item.started) {
++        item.elapsed += base::TimeTicks::Now() - item.resumed_at;
++        item.client->OnPausedSpeaking();
++      }
++    }
++  }
++
++  void Resume() override {
++    if (!paused_) {
++      return;
++    }
++    paused_ = false;
++    if (!queue_.empty()) {
++      Item& item = *queue_.front();
++      if (item.started) {
++        item.resumed_at = base::TimeTicks::Now();
++        item.client->OnResumedSpeaking();
++      }
++      Schedule();
++    }
++  }
++
++  void Cancel() override {
++    timer_.Stop();
++    paused_ = false;
++    for (auto& item : std::exchange(queue_, {})) {
++      item->client->OnFinishedSpeaking(
++          item->started ? SpeechSynthesisErrorCode::kInterrupted
++                        : SpeechSynthesisErrorCode::kCancelled);
++    }
++  }
++
++ private:
++  struct Item {
++    mojo::Remote<mojom::blink::SpeechSynthesisClient> client;
++    base::TimeDelta delay;
++    Vector<SpeechEvent> events;
++    wtf_size_t next = 0;
++    bool started = false;
++    base::TimeDelta elapsed;  // Spoken before the last resume.
++    base::TimeTicks resumed_at;
++  };
++
++  // Waits for the front utterance's next event.
++  void Schedule() {
++    if (paused_ || queue_.empty()) {
++      return;
++    }
++    const Item& item = *queue_.front();
++    base::TimeDelta wait = item.delay;
++    if (item.started) {
++      wait = item.events[item.next].time - item.elapsed -
++             (base::TimeTicks::Now() - item.resumed_at);
++    }
++    timer_.Start(FROM_HERE, std::max(wait, base::TimeDelta()),
++                 base::BindOnce(&UxrSpeechSynthesis::Advance,
++                                base::Unretained(this)));
++  }
++
++  void Advance() {
++    Item& item = *queue_.front();
++    if (!item.started) {
++      item.started = true;
++      item.resumed_at = base::TimeTicks::Now();
++      item.client->OnStartedSpeaking();
++    } else {
++      const SpeechEvent& event = item.events[item.next++];
++      switch (event.type) {
++        case SpeechEvent::Type::kSentence:
++          item.client->OnEncounteredSentenceBoundary(event.index, event.length);
++          break;
++        case SpeechEvent::Type::kWord:
++          item.client->OnEncounteredWordBoundary(event.index, event.length);
++          break;
++        case SpeechEvent::Type::kEnd:
++          item.client->OnFinishedSpeaking(SpeechSynthesisErrorCode::kNoError);
++          queue_.pop_front();
++          break;
++      }
++    }
++    Schedule();
++  }
++
++  const scoped_refptr<base::SingleThreadTaskRunner> task_runner_;
++  base::circular_deque<std::unique_ptr<Item>> queue_;
++  base::OneShotTimer timer_;
++  bool paused_ = false;
++};
++
++}  // namespace
++
++bool UseUxrSpeechSynthesis() {
++  const auto& config = base::UxrConfig::GetInstance();
++  const auto platform = config.ForeignPlatform();
++  if (platform != base::UxrForeignPlatform::kWindows &&
++      platform != base::UxrForeignPlatform::kMac) {
++    return false;
++  }
++  const std::string voices = base::ToLowerASCII(config.Get("uxr-voices"));
++  return voices != "false" && voices != "0" && voices != "off" &&
++         voices != "native";
++}
++
++void BindUxrSpeechSynthesis(
++    mojo::PendingReceiver<mojom::blink::SpeechSynthesis> receiver,
++    scoped_refptr<base::SingleThreadTaskRunner> task_runner) {
++  mojo::MakeSelfOwnedReceiver(std::make_unique<UxrSpeechSynthesis>(task_runner),
++                              std::move(receiver), task_runner);
++}
++
++}  // namespace blink

@@ -298,7 +298,7 @@ workflow revision and patch set.
 ### macOS compile-release policy
 
 For macOS x64 and arm64, a validated platform Chromium pin with major **157**
-automatically enables compile-release. Other majors require the reusable
+or **159** automatically enables compile-release. Other majors require the reusable
 `build-posix-github.yml` boolean input `macos_compile_release: true` (default
 `false`), or `CHROMIX_MACOS_COMPILE_RELEASE=1` when invoking `ci-stage.sh`
 directly. This is not a new platform-entrypoint dispatch input. Linux ignores

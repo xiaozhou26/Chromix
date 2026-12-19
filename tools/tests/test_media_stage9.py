@@ -126,7 +126,7 @@ def test_diagnostics_never_replace_required_rtc_transfer_and_decode(changes):
 def test_media_launch_explicitly_enables_host_ice_without_changing_codec_restrictions():
     for name, disabled in media.CASES.items():
         assert media.case_args(name) == [
-            *media.BASE_ARGS, '--fingerprint-audio-render=native',
+            *media.BASE_ARGS, '--fingerprint=42', '--fingerprint-audio-render=native',
             '--webrtc-ip-handling-policy=default_public_and_private_interfaces',
             *['--fingerprint-codec-' + family + '=disabled' for family in disabled],
         ]

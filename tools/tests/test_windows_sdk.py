@@ -173,9 +173,9 @@ class WindowsSdkSourceTest(unittest.TestCase):
         self.assertEqual(source.count('Remove-Item'), 1)
         self.assertIn('Remove-Item -LiteralPath $staging -Recurse -Force', source)
 
-    def test_156_and_157_use_reviewed_28000_mapping(self):
+    def test_156_157_and_159_use_reviewed_28000_mapping(self):
         source = HELPER.read_text()
-        mapping = source.split('{ $_ -in @(153, 154, 155, 156, 157) } {', 1)[1].split('\n  }', 1)[0]
+        mapping = source.split('{ $_ -in @(153, 154, 155, 156, 157, 159) } {', 1)[1].split('\n  }', 1)[0]
         self.assertIn('$SdkVersion = "10.0.28000.0"', mapping)
         self.assertIn(INSTALLERS['156.0.8078.79'][2], mapping)
         self.assertIn('default { throw "No Windows SDK mapping', source)

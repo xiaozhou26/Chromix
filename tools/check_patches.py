@@ -183,8 +183,10 @@ def check_bodies(rep: Report, patches_dir: Path, verbose: bool) -> None:
                 # `uxr-*` are the native persona switches; `fingerprint` / `fingerprint-*` is
                 # the unified user-facing CLI that maps to `uxr-*` (see patch 0036). All are
                 # de-branded. Only a brand token (fortress/tilion/etc.) would be a violation.
+                # A patch may also set Chromium's own switch for its fake capture devices.
                 if not (sw.startswith("uxr-") or sw == "fingerprint"
-                        or sw.startswith("fingerprint-")):
+                        or sw.startswith("fingerprint-")
+                        or sw == "use-fake-device-for-media-stream"):
                     bad_switch.append(f"{p.name}: --{sw}")
             if BRAND_RE.search(added):
                 brand_hits.append(f"{p.name}: {ln.strip()[:70]}")

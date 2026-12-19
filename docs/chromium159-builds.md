@@ -1,0 +1,42 @@
+# Chromium 159.0.8154.58 六平台构建
+
+源码目标统一为 `159.0.8154.58`（提交 `dddaafb376caed960222ec039fe068737c3bb2db`），ungoogled core 为 `a0d83e70ad876025e7727266318c9e8d23b98a3b`。
+
+> 状态：补丁只在官方源码上做过逐条回放，**没有编译、链接或运行过**。发布资产、SDK 默认下载和 Docker 标签仍指向旧版本。
+
+## 来源
+
+| 平台 | 平台配置来源 | 构建方式 |
+|---|---|---|
+| Windows x64 / ARM64 | 官方 `159.0.8154.58-1.1`，`c1ce31f871301152b3f3bd7b298fbdd1bcc03add` | 源码构建，x64 主机；入口 `build-win-{x64,arm64}-159-fresh.yml`，需明确把 `use_upstream_cache` 设为 false |
+| macOS x64 / ARM64 | 官方 `159.0.8154.58-1.1`，`74f46527e541c176e5237e8e7069c954211f4ec6` | 恢复 `build/upstream-cache.json` 固定的上游源码和中间产物；缓存过期或身份不符即停止 |
+| Linux x64 / ARM64 | 官方 `159.0.8154.58-2`，`30be1fbf9fb2923fd9442c1ace559d5370ebb450` | 源码构建，x64 主机；`use_upstream_cache` 必须为 false |
+
+Linux 不用上游缓存：上游产物写死了它容器里的绝对路径和一份没有记录版本的 Rust，无法在别处安全复用。改用 Chromium 官方的 clang 与 Rust 工具链（其中已含 Crubit），因此 GN 参数覆盖为 `rust_crubit_root = "//third_party/rust-toolchain"`、`added_rust_stdlib_libs = []`。ARM64 在 x64 主机上交叉编译，同时安装 amd64 与 arm64 sysroot。
+
+平台补丁把 `esbuild` 和 `tsc` 写死在 `/usr/bin`。CI 会把源码包自带的官方程序链接过去；本地构建时脚本只提示命令，不改系统目录。
+
+## 补丁
+
+原 224 个基础补丁及各历史版本清单字节不变。159 有 58 个重基的覆盖补丁，加上各平台附加补丁后：Windows 265、macOS 261、Linux 259。哈希由 `build/patch-selection-159.json` 和 `patches/chromium159/manifest.json` 固定。
+
+```bash
+python3 patches/chromium159-verification/verify.py
+```
+
+该脚本在官方源文件上依次应用 core、平台和 Chromix 补丁，再完整反向、正向各一遍，六种情形（三平台 × 是否做域名替换）的结果记录在 `patches/chromium159-verification/verified.json`。
+
+## 行为变化
+
+- 不加参数时每次启动都是新的随机指纹，运行期间不变；`--fingerprint=<seed>` 固定，`--fingerprint=off` 关闭。
+- 声明的系统与宿主不同时，媒体设备、语音、平台认证器和音频输出按声明的系统回答。
+- `font-family: system-ui` 等系统字体关键字按声明的系统解析。
+- 单个 `socks5://` 代理下，WebRTC UDP 走代理的 UDP 中继。
+
+取值和限制见 [fingerprint-flags.md](fingerprint-flags.md)。同一浏览器里的多个 context 仍共用一份指纹。
+
+## 尚未验证
+
+- 六个平台的编译、链接和启动，以及 GitHub 上缓存的实际可用性。
+- PowerShell 构建脚本（本机没有 `pwsh`）。
+- SOCKS5 UDP 中继与真实代理的互通。

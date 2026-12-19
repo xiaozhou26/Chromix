@@ -1,0 +1,63 @@
+diff --git a/base/uxr_config.cc b/base/uxr_config.cc
+--- a/base/uxr_config.cc
++++ b/base/uxr_config.cc
+@@ -9,8 +9,11 @@
+ #include <random>
+ #include <string_view>
+ 
++#include "base/command_line.h"
+ #include "base/no_destructor.h"
+ #include "base/strings/string_number_conversions.h"
++#include "base/strings/string_util.h"
++#include "build/build_config.h"
+ 
+ namespace base {
+ 
+@@ -284,6 +287,47 @@
+   return *instance;
+ }
+ 
++UxrForeignPlatform GetUxrForeignPlatform(std::string_view ua_platform,
++                                         std::string_view platform) {
++  const std::string name =
++      ToLowerASCII(ua_platform.empty() ? platform : ua_platform);
++  UxrForeignPlatform claimed = UxrForeignPlatform::kNone;
++  if (name.starts_with("win"))
++    claimed = UxrForeignPlatform::kWindows;
++  else if (name.starts_with("mac"))
++    claimed = UxrForeignPlatform::kMac;
++  else if (name.starts_with("linux"))
++    claimed = UxrForeignPlatform::kLinux;
++#if BUILDFLAG(IS_WIN)
++  constexpr auto kHost = UxrForeignPlatform::kWindows;
++#elif BUILDFLAG(IS_MAC)
++  constexpr auto kHost = UxrForeignPlatform::kMac;
++#elif BUILDFLAG(IS_LINUX)
++  constexpr auto kHost = UxrForeignPlatform::kLinux;
++#else
++  constexpr auto kHost = UxrForeignPlatform::kNone;
++#endif
++  return claimed == kHost ? UxrForeignPlatform::kNone : claimed;
++}
++
++UxrForeignPlatform GetUxrForeignPlatformFromSwitches() {
++  const CommandLine& command_line = *CommandLine::ForCurrentProcess();
++  return GetUxrForeignPlatform(
++      command_line.GetSwitchValueASCII("uxr-ua-platform"),
++      command_line.GetSwitchValueASCII("uxr-platform"));
++}
++
++bool IsUxrWebRtcUdpProxied() {
++  return CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
++             "uxr-webrtc-udp-proxy") == "socks5";
++}
++
++UxrForeignPlatform UxrConfig::ForeignPlatform() const {
++  if (Get("uxr-fingerprint-off") == "true")
++    return UxrForeignPlatform::kNone;
++  return GetUxrForeignPlatform(Get("uxr-ua-platform"), Get("uxr-platform"));
++}
++
+ bool UxrConfig::SetAll(const flat_map<std::string, std::string>& cfg,
+                        uint32_t schema_version) {
+   AutoLock locker(lock_);

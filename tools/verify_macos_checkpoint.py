@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only mac157 failed-build checkpoint admission, not compilation success."""
+"""Read-only mac157/159 failed-build checkpoint admission, not compilation success."""
 from __future__ import annotations
 
 import argparse
@@ -47,8 +47,8 @@ def verify(work: Path, arch: str, stage: int, *, repo: Path = REPO) -> dict:
     work = restore.local_path(work)
     src = restore.safe_path(work, Path("src"))
     pins = platform_pins.load_pins(repo, "macos")
-    if not pins["ChromiumVersion"].startswith("157."):
-        raise ValueError("failed-build checkpoint admission is mac157-only")
+    if not pins["ChromiumVersion"].startswith(("157.", "159.")):
+        raise ValueError("failed-build checkpoint admission is mac157/159-only")
     for path in src.glob(".chromix-*"):
         if "in-progress" in path.name or "blocked" in path.name:
             raise ValueError("checkpoint has unfinished preparation or blocked migration")

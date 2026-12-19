@@ -1,0 +1,152 @@
+diff --git a/content/browser/renderer_host/media/uxr_media_devices.cc b/content/browser/renderer_host/media/uxr_media_devices.cc
+new file mode 100644
+--- /dev/null
++++ b/content/browser/renderer_host/media/uxr_media_devices.cc
+@@ -0,0 +1,147 @@
++// Copyright 2026. Media devices of the claimed machine.
++#include "content/browser/renderer_host/media/uxr_media_devices.h"
++
++#include <algorithm>
++#include <string>
++#include <string_view>
++#include <vector>
++
++#include "base/command_line.h"
++#include "base/strings/strcat.h"
++#include "base/strings/string_number_conversions.h"
++#include "base/strings/string_split.h"
++#include "base/uxr_config.h"
++#include "build/build_config.h"
++#include "media/audio/audio_device_description.h"
++
++namespace content {
++
++namespace {
++
++constexpr size_t kMaxDevices = 8;
++
++base::UxrForeignPlatform ClaimedPlatform() {
++  const auto foreign = base::GetUxrForeignPlatformFromSwitches();
++  if (foreign != base::UxrForeignPlatform::kNone) {
++    return foreign;
++  }
++#if BUILDFLAG(IS_WIN)
++  return base::UxrForeignPlatform::kWindows;
++#elif BUILDFLAG(IS_MAC)
++  return base::UxrForeignPlatform::kMac;
++#else
++  return base::UxrForeignPlatform::kLinux;
++#endif
++}
++
++struct Labels {
++  const char* microphone;
++  const char* speaker;
++  const char* camera;
++};
++
++Labels DefaultLabels(base::UxrForeignPlatform platform) {
++  switch (platform) {
++    case base::UxrForeignPlatform::kWindows:
++      return {"Microphone (Realtek(R) Audio)", "Speakers (Realtek(R) Audio)",
++              "Integrated Camera (04f2:b6d9)"};
++    case base::UxrForeignPlatform::kMac:
++      return {"MacBook Pro Microphone (Built-in)",
++              "MacBook Pro Speakers (Built-in)",
++              "FaceTime HD Camera (3A71:F4B5)"};
++    default:
++      return {"Built-in Audio Analog Stereo", "Built-in Audio Analog Stereo",
++              "Integrated Camera: Integrated C (04f2:b6d9)"};
++  }
++}
++
++// |labels_switch| holds "|"-separated labels. |count_switch| sets how many
++// devices there are; labels beyond it are unused, missing ones are numbered as
++// Windows numbers a second device of the same kind.
++std::vector<std::string> DeviceLabels(const char* labels_switch,
++                                      const char* count_switch,
++                                      const char* fallback) {
++  const auto& command_line = *base::CommandLine::ForCurrentProcess();
++  std::vector<std::string> labels = base::SplitString(
++      command_line.GetSwitchValueUTF8(labels_switch), "|",
++      base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY);
++  size_t count = std::max<size_t>(labels.size(), 1);
++  if (command_line.HasSwitch(count_switch) &&
++      !base::StringToSizeT(command_line.GetSwitchValueASCII(count_switch),
++                           &count)) {
++    count = 1;
++  }
++  labels.resize(std::min(count, kMaxDevices));
++  for (size_t i = 0; i < labels.size(); ++i) {
++    if (labels[i].empty()) {
++      labels[i] = i == 0 ? std::string(fallback)
++                         : base::StrCat({base::NumberToString(i + 1), "- ",
++                                         fallback});
++    }
++  }
++  return labels;
++}
++
++}  // namespace
++
++bool UxrMediaDevicesEnabled() {
++  return base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
++             "uxr-media-devices") == "persona";
++}
++
++blink::WebMediaDeviceInfoArray UxrAudioDevices(bool is_input) {
++  const auto platform = ClaimedPlatform();
++  const Labels defaults = DefaultLabels(platform);
++  const std::vector<std::string> labels =
++      is_input ? DeviceLabels("uxr-microphone-labels", "uxr-microphones",
++                              defaults.microphone)
++               : DeviceLabels("uxr-speaker-labels", "uxr-speakers",
++                              defaults.speaker);
++  blink::WebMediaDeviceInfoArray devices;
++  if (labels.empty()) {
++    return devices;
++  }
++  // A microphone and the speaker at the same place share a codec. On macOS
++  // they are separate devices.
++  const bool shared_group = platform != base::UxrForeignPlatform::kMac;
++  const auto group = [&](size_t index) {
++    return base::StrCat({"uxr_group_",
++                         shared_group ? "audio_"
++                         : is_input   ? "input_"
++                                      : "output_",
++                         base::NumberToString(index)});
++  };
++  const bool windows = platform == base::UxrForeignPlatform::kWindows;
++  const bool linux = platform == base::UxrForeignPlatform::kLinux;
++  // PulseAudio's default has no name of its own.
++  devices.emplace_back(
++      media::AudioDeviceDescription::kDefaultDeviceId,
++      linux ? std::string("Default") : base::StrCat({"Default - ", labels[0]}),
++      linux ? std::string("default") : group(0));
++  if (windows) {
++    devices.emplace_back(media::AudioDeviceDescription::kCommunicationsDeviceId,
++                         base::StrCat({"Communications - ", labels[0]}),
++                         group(0));
++  }
++  for (size_t i = 0; i < labels.size(); ++i) {
++    devices.emplace_back(base::StrCat({is_input ? "uxr_audio_input_"
++                                                : "uxr_audio_output_",
++                                       base::NumberToString(i)}),
++                         labels[i], group(i));
++  }
++  return devices;
++}
++
++void LabelUxrVideoDevices(blink::WebMediaDeviceInfoArray& devices) {
++  const std::vector<std::string> labels =
++      DeviceLabels("uxr-camera-labels", "uxr-cameras",
++                   DefaultLabels(ClaimedPlatform()).camera);
++  if (devices.size() > labels.size()) {
++    devices.erase(devices.begin() + labels.size(), devices.end());
++  }
++  for (size_t i = 0; i < devices.size(); ++i) {
++    devices[i].label = labels[i];
++  }
++}
++
++}  // namespace content

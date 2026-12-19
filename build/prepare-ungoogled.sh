@@ -30,10 +30,15 @@ if [ "$PLATFORM:$CHROMIUM_VERSION" = linux:157.0.8103.78 ]; then
   exec python3 "$REPO/tools/linux157_source.py" --repo "$REPO" --phase prepare \
     --workdir "$WORK" --arch "$ARCH"
 fi
+if [ "$PLATFORM:$CHROMIUM_VERSION" = linux:159.0.8154.58 ] && [ -f "$SRC/.chromix-upstream-restored.json" ]; then
+  echo "Linux159 builds from source: the upstream cache is tied to its container's paths and Rust toolchain" >&2
+  exit 1
+fi
 if [[ "$PLATFORM:$CHROMIUM_VERSION" = macos:156.0.8078.79 ||
-      "$PLATFORM:$CHROMIUM_VERSION" = macos:157.0.8103.78 ]] &&
+      "$PLATFORM:$CHROMIUM_VERSION" = macos:157.0.8103.78 ||
+      "$PLATFORM:$CHROMIUM_VERSION" = macos:159.0.8154.58 ]] &&
     [ ! -f "$SRC/.chromix-upstream-restored.json" ]; then
-  echo "macOS156/157 requires a verified full upstream restore; cold fallback forbidden" >&2
+  echo "macOS156/157/159 requires a verified full upstream restore; cold fallback forbidden" >&2
   exit 1
 fi
 PATCH_HASH="$(python3 "$REPO/tools/patch_selection.py" --repo "$REPO" --platform "$PLATFORM" --key posix)"
@@ -95,6 +100,7 @@ if [ "$PLATFORM" = macos ]; then
   test "$CORE_VERSION.$(cat "$PLATFORM_REPO/revision.txt")" = "$PLATFORM_VERSION"
 else
   case "$PLATFORM_VERSION" in
+    159.0.8154.58-2) ;; # Portable Linux revision 2 of core 159.0.8154.58-1; platform_pins.py binds its commit.
     "$CORE_VERSION"|"$CORE_VERSION".*) ;;
     *) echo "portablelinux version does not match the pinned core: $PLATFORM_VERSION" >&2; exit 1 ;;
   esac
@@ -130,6 +136,14 @@ legacy_pin = ('152.0.7977.82', 'e71b91c6e336d0f25cfc6b9ef09298a9d2506e24',
               '02c59ed68d1963a647bb478064823d114e466ffb')
 recovery_pin = ('153.0.8010.36', 'dd8fb9b5c837982faf41ba58cd30a5664e77c329',
                 'a5ffa5e4a9fb722b97a5cf7966e29450a150c3dd')
+source_pin = ('159.0.8154.58', 'a0d83e70ad876025e7727266318c9e8d23b98a3b',
+              '30be1fbf9fb2923fd9442c1ace559d5370ebb450')
+if pin == source_pin:
+    # Applies to the official 159 source as published; nothing to repair.
+    if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest() != (
+            '2f44abd4566af1b843b4cc5a73beccbd871e26ad74b671295963f3cbc0b2cd16'):
+        raise SystemExit(f'missing or unexpected portablelinux ARM64 patch: {path}')
+    raise SystemExit(0)
 if pin != legacy_pin and (pin != recovery_pin or sys.argv[5] != '153.0.8010.36-1'):
     raise SystemExit(
         f'portablelinux ARM64 patch repair is unverified for {sys.argv[2]} '

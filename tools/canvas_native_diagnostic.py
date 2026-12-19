@@ -133,7 +133,7 @@ def collect(browser_path, compare_software=False):
               'probe_sha256': hashlib.sha256(PROBE.encode()).hexdigest(), 'launches': []}
     with sync_playwright() as playwright:
         for mode in (['default', 'software-requested'] if compare_software else ['default']):
-            args = ['--disable-background-networking', '--no-first-run']
+            args = ['--fingerprint=off', '--disable-background-networking', '--no-first-run']
             if mode == 'software-requested': args.append('--disable-gpu')
             launch = {'mode': mode, 'args': args, 'status': 'failed'}
             browser = None

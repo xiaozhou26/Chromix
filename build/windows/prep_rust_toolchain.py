@@ -91,13 +91,14 @@ def main():
     if args.verify_only:
         verify(destination, root, args.arch)
         return
-    version157 = args.chromium_version == "157.0.8103.78"
-    if args.chromium_version and not version157:
+    # These releases ship Crubit sources and need the host rustc-dev crates.
+    with_crubit = args.chromium_version in ("157.0.8103.78", "159.0.8154.58")
+    if args.chromium_version and not with_crubit:
         fail("unsupported version-specific Rust merge")
     if destination.exists():
-        if version157:
+        if with_crubit:
             if destination.is_symlink() or set(p.name for p in destination.iterdir()) != {"crubit"}:
-                fail("Windows157 fresh Rust destination must contain only downloaded Crubit")
+                fail("Windows fresh Rust destination must contain only downloaded Crubit")
         else:
             shutil.rmtree(destination)
 
@@ -111,11 +112,11 @@ def main():
         fail(f"no downloaded x64 rust bundle under {root}")
 
     merge_toolchain(sources, destination)
-    if version157:
+    if with_crubit:
         development = root / "rust-toolchain-x64-dev"
         libraries = list(development.glob("*/lib/*"))
         if not libraries or any(not path.is_dir() or path.is_symlink() for path in libraries):
-            fail("exact Windows157 rustc-dev host libraries missing or linked")
+            fail("exact Windows rustc-dev host libraries missing or linked")
         for path in libraries:
             shutil.copytree(path, destination / "lib" / path.name, dirs_exist_ok=True)
     # Verify before writing the version stamp: a missing cargo must fail even

@@ -1,0 +1,11 @@
+diff --git a/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc b/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc
+--- a/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc
++++ b/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc
+@@ -211,6 +211,7 @@
+ }
+ 
+ uint32_t RealtimeAudioDestinationHandler::MaxChannelCount() const {
++  // Channel capacity remains bounded by the active audio backend.
+   // `platform_destination_` is null when its creation failed. The context is
+   // then rejected, but the inspector can still query it during teardown.
+   return platform_destination_ ? platform_destination_->MaxChannelCount() : 0;

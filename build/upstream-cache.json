@@ -1,87 +1,87 @@
 {
   "schema_version": 1,
-  "chromium_version": "157.0.8103.78",
-  "ungoogled_commit": "8c886dffc6ade39d8f7df5d64ace5a8824b455e1",
+  "chromium_version": "159.0.8154.58",
+  "ungoogled_commit": "a0d83e70ad876025e7727266318c9e8d23b98a3b",
   "sources": {
     "linux": {
-      "chromium_version": "157.0.8103.78",
-      "ungoogled_commit": "8c886dffc6ade39d8f7df5d64ace5a8824b455e1",
+      "chromium_version": "159.0.8154.58",
+      "ungoogled_commit": "a0d83e70ad876025e7727266318c9e8d23b98a3b",
       "repository": "ungoogled-software/ungoogled-chromium-portablelinux",
       "repository_id": 177191557,
-      "head_sha": "6f0aa178c2394fc0a177edc0fd64e41f402a0418",
-      "head_branch": "156.0.8078.79-1",
+      "head_sha": "30be1fbf9fb2923fd9442c1ace559d5370ebb450",
+      "head_branch": "159.0.8154.58-2",
       "event": "push",
       "workflow_path": ".github/workflows/build.yml",
+      "run_id": 48652483852,
       "source_roots": [
         "build/src"
       ],
-      "available": false
+      "artifacts": {
+        "x64": {
+          "id": 16489899944,
+          "name": "build-cache-x86_64",
+          "size_in_bytes": 5001038520,
+          "digest": "sha256:ac08cbd1d5d17e3efff8ada098924ef0211eb7fcc368a794d7cb35f8d1215870",
+          "expires_at": "2027-03-10T21:34:39Z",
+          "inner_archive": "build-cache-x86_64.tar.zst"
+        },
+        "arm64": {
+          "id": 16533929390,
+          "name": "build-cache-arm64",
+          "size_in_bytes": 5904805483,
+          "digest": "sha256:2bc1185853b871d5d73036df9d24b38824fe9e0d5eee9ce3723408c9ab1ac660",
+          "expires_at": "2027-03-10T21:34:39Z",
+          "inner_archive": "build-cache-arm64.tar.zst"
+        }
+      }
     },
     "macos": {
-      "chromium_version": "157.0.8103.78",
-      "ungoogled_commit": "8c886dffc6ade39d8f7df5d64ace5a8824b455e1",
+      "chromium_version": "159.0.8154.58",
+      "ungoogled_commit": "a0d83e70ad876025e7727266318c9e8d23b98a3b",
       "repository": "ungoogled-software/ungoogled-chromium-macos",
       "repository_id": 177203026,
-      "head_sha": "84768e74ece113d9e68e5d774808afe6c3a8fbe6",
-      "head_branch": "157.0.8103.78",
+      "head_sha": "74f46527e541c176e5237e8e7069c954211f4ec6",
+      "head_branch": "159.0.8154.58",
       "event": "push",
       "workflow_path": ".github/workflows/build.yml",
-      "run_id": 43804136377,
+      "run_id": 48972520942,
       "run_attempt": 1,
       "source_roots": [
         "src"
       ],
       "artifacts": {
         "x64": {
-          "id": 14228304612,
+          "id": 16637814081,
           "name": "github_build_artifact_x86_64",
-          "size_in_bytes": 12909424988,
-          "digest": "sha256:9af7b1bdaa51ca22054c8a36c1359f745c7af995e77c7c70b3a28fe65090324e",
-          "expires_at": "2027-02-14T04:26:43Z",
+          "size_in_bytes": 12793060095,
+          "digest": "sha256:3e49ac9373041968bc3dcce9583e119230817501dce9da8737af1c05609a9495",
+          "expires_at": "2027-03-12T12:09:57Z",
           "inner_archive": "build_src.tar.zst"
         },
         "arm64": {
-          "id": 14214802687,
+          "id": 16630852896,
           "name": "github_build_artifact_arm64",
-          "size_in_bytes": 11255458166,
-          "digest": "sha256:3d56470fd54a7c14f78c1e133158b7b56182da622885607ee1a772dae23615fc",
-          "expires_at": "2027-02-14T04:26:43Z",
+          "size_in_bytes": 11107799388,
+          "digest": "sha256:34a7ebb82fbfdc577f53d5564284a1bd447adaf9899a3051effa111cd86a8066",
+          "expires_at": "2027-03-12T12:09:57Z",
           "inner_archive": "build_src.tar.zst"
         }
       }
     },
     "windows": {
-      "chromium_version": "157.0.8103.78",
-      "ungoogled_commit": "8c886dffc6ade39d8f7df5d64ace5a8824b455e1",
+      "chromium_version": "159.0.8154.58",
+      "ungoogled_commit": "a0d83e70ad876025e7727266318c9e8d23b98a3b",
       "repository": "ungoogled-software/ungoogled-chromium-windows",
       "repository_id": 177210827,
-      "head_sha": "20e9a348fc616bd73a366fbd5d8881613d6c5cb0",
-      "head_branch": "157.0.8103.78-1.1",
+      "head_sha": "c1ce31f871301152b3f3bd7b298fbdd1bcc03add",
+      "head_branch": "159.0.8154.58-1.1",
       "event": "push",
       "workflow_path": ".github/workflows/build-x64.yml",
-      "run_id": 43476895250,
       "source_roots": [
         "src",
         "build/src"
       ],
-      "unavailable_arches": {
-        "x64": "artifact_unavailable"
-      },
-      "artifacts": {
-        "arm64": {
-          "id": 14178413147,
-          "name": "build-artifact-arm",
-          "size_in_bytes": 16438090945,
-          "digest": "sha256:83cc3de8d97af50d04c2e24124fb01999ce90f01c85d453d4b64e1bf96f30ea9",
-          "expires_at": "2026-11-19T20:14:29Z",
-          "inner_archive": "artifacts.zip",
-          "run_id": 43476895318,
-          "workflow_path": ".github/workflows/build-arm.yml",
-          "run_attempt": 1,
-          "producer_job_id": 132865547833,
-          "producer_job_name": "build / build-11"
-        }
-      }
+      "available": false
     }
   }
 }

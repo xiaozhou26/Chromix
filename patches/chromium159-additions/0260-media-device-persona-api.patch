@@ -1,0 +1,30 @@
+diff --git a/content/browser/renderer_host/media/uxr_media_devices.h b/content/browser/renderer_host/media/uxr_media_devices.h
+new file mode 100644
+--- /dev/null
++++ b/content/browser/renderer_host/media/uxr_media_devices.h
+@@ -0,0 +1,25 @@
++// Copyright 2026. Media devices of the claimed machine.
++#ifndef CONTENT_BROWSER_RENDERER_HOST_MEDIA_UXR_MEDIA_DEVICES_H_
++#define CONTENT_BROWSER_RENDERER_HOST_MEDIA_UXR_MEDIA_DEVICES_H_
++
++#include "content/common/content_export.h"
++#include "third_party/blink/public/common/mediastream/media_devices.h"
++
++namespace content {
++
++// Whether this launch lists the claimed machine's devices instead of the
++// host's. Chromium's fake capture backend is what they record from, so a device
++// a page opens delivers frames and samples.
++CONTENT_EXPORT bool UxrMediaDevicesEnabled();
++
++// The microphones or the speakers. On a claimed Windows each list starts with
++// the "Default" and "Communications" roles, elsewhere with "Default".
++CONTENT_EXPORT blink::WebMediaDeviceInfoArray UxrAudioDevices(bool is_input);
++
++// Renames the fake backend's cameras. Their IDs stay: they open the device.
++CONTENT_EXPORT void LabelUxrVideoDevices(
++    blink::WebMediaDeviceInfoArray& devices);
++
++}  // namespace content
++
++#endif  // CONTENT_BROWSER_RENDERER_HOST_MEDIA_UXR_MEDIA_DEVICES_H_

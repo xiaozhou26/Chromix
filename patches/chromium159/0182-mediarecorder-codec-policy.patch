@@ -1,0 +1,46 @@
+diff --git a/third_party/blink/renderer/modules/mediarecorder/media_recorder_handler.cc b/third_party/blink/renderer/modules/mediarecorder/media_recorder_handler.cc
+--- a/third_party/blink/renderer/modules/mediarecorder/media_recorder_handler.cc
++++ b/third_party/blink/renderer/modules/mediarecorder/media_recorder_handler.cc
+@@ -235,8 +235,15 @@
+   std::vector<std::string> codecs_list;
+   media::SplitCodecs(web_codecs.Utf8(), &codecs_list);
+ 
++  if (video && codecs_list.empty() &&
++      VideoTrackRecorderImpl::GetPreferredCodec(GetMediaContainerTypeFromString(type)) ==
++          media::VideoCodec::kUnknown)
++    return false;
++
+   for (const auto& codec : codecs_list) {
+     const auto profile = VideoStringToCodecProfile(String(codec));
++    if (!media::IsUxrVideoCodecAllowed(profile.codec))
++      return false;
+     const bool can_support = CanSupportMimeTypeForCodec(type, codec);
+ 
+     Vector<String> uma_key_vector;
+@@ -476,7 +483,13 @@
+     return false;
+   }
+ 
+-  passthrough_enabled_ = type_.empty();
++  // An encoded input track may use a codec excluded by the launch policy.
++  // Re-encode through the selected allowed codec when restrictions are active.
++  passthrough_enabled_ = type_.empty() && !media::HasUxrVideoCodecRestrictions();
++  // The default muxer is WebM even when policy disables passthrough.
++  if (type_.empty() && !passthrough_enabled_) {
++    type_ = media_stream->NumberOfVideoComponents() ? "video/webm" : "audio/webm";
++  }
+ 
+   // Once established that we support the codec(s), hunt then individually.
+   video_codec_profile_ = VideoStringToCodecProfile(codecs);
+@@ -551,6 +564,11 @@
+     return false;
+   }
+ 
++  if (use_video_tracks &&
++      (video_codec_profile_.codec == media::VideoCodec::kUnknown ||
++       !media::IsUxrVideoCodecAllowed(video_codec_profile_.codec)))
++    return false;
++
+   const bool use_mp4_muxer = IsMp4MuxerRequired(type);
+ 
+   // For each track in tracks, if the User Agent cannot record the track using

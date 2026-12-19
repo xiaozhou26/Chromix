@@ -1,0 +1,35 @@
+diff --git a/content/browser/renderer_host/media/media_devices_manager.cc b/content/browser/renderer_host/media/media_devices_manager.cc
+--- a/content/browser/renderer_host/media/media_devices_manager.cc
++++ b/content/browser/renderer_host/media/media_devices_manager.cc
+@@ -33,6 +33,7 @@
+ #include "build/build_config.h"
+ #include "content/browser/media/media_devices_permission_checker.h"
+ #include "content/browser/renderer_host/media/media_stream_manager.h"
++#include "content/browser/renderer_host/media/uxr_media_devices.h"
+ #include "content/browser/renderer_host/media/video_capture_manager.h"
+ #include "content/browser/renderer_host/render_frame_host_impl.h"
+ #include "content/common/features.h"
+@@ -1550,6 +1551,13 @@
+   CHECK_CURRENTLY_ON(BrowserThread::IO, base::NotFatalUntil::M155);
+   MediaDeviceType type = is_input ? MediaDeviceType::kMediaAudioInput
+                                   : MediaDeviceType::kMediaAudioOutput;
++  if (UxrMediaDevicesEnabled()) {
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE, base::BindOnce(&MediaDevicesManager::DevicesEnumerated,
++                                  weak_factory_.GetWeakPtr(), request_id, type,
++                                  UxrAudioDevices(is_input)));
++    return;
++  }
+   if (use_fake_devices_) {
+     base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+         FROM_HERE, base::BindOnce(&MediaDevicesManager::DevicesEnumerated,
+@@ -1587,6 +1595,9 @@
+   for (const auto& descriptor : descriptors) {
+     snapshot.emplace_back(descriptor);
+   }
++  if (UxrMediaDevicesEnabled()) {
++    LabelUxrVideoDevices(snapshot);
++  }
+   DevicesEnumerated(request_id, MediaDeviceType::kMediaVideoInput, snapshot);
+ }
+ 

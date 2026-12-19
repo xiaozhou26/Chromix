@@ -1,0 +1,80 @@
+diff --git a/third_party/blink/renderer/modules/webaudio/audio_context.cc b/third_party/blink/renderer/modules/webaudio/audio_context.cc
+--- a/third_party/blink/renderer/modules/webaudio/audio_context.cc
++++ b/third_party/blink/renderer/modules/webaudio/audio_context.cc
+@@ -13,6 +13,7 @@
+ #include "base/strings/strcat.h"
+ #include "base/strings/to_string.h"
+ #include "base/trace_event/trace_event.h"
++#include "base/uxr_config.h"
+ #include "build/build_config.h"
+ #include "media/audio/audio_device_description.h"
+ #include "media/base/output_device_info.h"
+@@ -75,6 +76,47 @@
+ 
+ namespace {
+ 
++// The rate a context gets when the page names none, the output device's. Empty
++// when the host's device answers for itself.
++std::optional<float> ClaimedSampleRate() {
++  const auto& config = base::UxrConfig::GetInstance();
++  int rate = 0;
++  if (config.GetInt("uxr-audio-sample-rate", &rate) &&
++      audio_utilities::IsValidAudioBufferSampleRate(rate)) {
++    return static_cast<float>(rate);
++  }
++  // The default format of Windows and of a Mac's built-in speakers. A Linux
++  // host without a sound card would say 44100.
++  if (config.ForeignPlatform() == base::UxrForeignPlatform::kWindows ||
++      config.ForeignPlatform() == base::UxrForeignPlatform::kMac) {
++    return 48000;
++  }
++  return std::nullopt;
++}
++
++double ClaimedOutputLatency(double native, bool has_output) {
++  // Zero until the first buffer is out, on any device.
++  if (!has_output) {
++    return native;
++  }
++  const auto& config = base::UxrConfig::GetInstance();
++  double latency = 0;
++  if (config.GetDouble("uxr-audio-output-latency", &latency) && latency >= 0 &&
++      latency <= 1) {
++    return latency;
++  }
++  // No sound card: only a null sink plays without delay.
++  if (native == 0) {
++    if (config.ForeignPlatform() == base::UxrForeignPlatform::kWindows) {
++      return 0.04;
++    }
++    if (config.ForeignPlatform() == base::UxrForeignPlatform::kMac) {
++      return 0.024;
++    }
++  }
++  return native;
++}
++
+ // Number of AudioContexts still alive.  It's incremented when an
+ // AudioContext is created and decremented when the context is closed.
+ unsigned hardware_context_count = 0;
+@@ -464,6 +506,8 @@
+   std::optional<float> sample_rate;
+   if (context_options->hasSampleRate()) {
+     sample_rate = context_options->sampleRate();
++  } else {
++    sample_rate = ClaimedSampleRate();
+   }
+ 
+   std::optional<uint32_t> render_quantum_frames = 128;
+@@ -1425,7 +1469,10 @@
+   DeferredTaskHandler::GraphAutoLocker locker(GetDeferredTaskHandler());
+ 
+   double factor = GetOutputLatencyQuantizingFactor();
+-  return std::round(output_position_.hardware_output_latency / factor) * factor;
++  const double latency =
++      ClaimedOutputLatency(output_position_.hardware_output_latency,
++                           /*has_output=*/output_position_.position > 0);
++  return std::round(latency / factor) * factor;
+ }
+ 
+ AudioPlaybackStats* AudioContext::playbackStats() {

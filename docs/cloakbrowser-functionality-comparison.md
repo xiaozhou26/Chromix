@@ -42,7 +42,7 @@
 | 字体 metrics / 字体 persona | 受限实现 | 需要真实字体，不能仅凭 family 名模拟 DirectWrite/CoreText/FreeType 字形与栅格 |
 | noise=false / fingerprint=off | 原生/SDK 实现 | 新 pixel-noise 同样遵守；旧包需实测，独立 locale/timezone 设置仍适用 |
 | WebRTC IP/SDP/stats | 展示及策略实现 | 地址展示不等于 ICE/socket/TURN 实际路由，需额外出口验收 |
-| SOCKS5 原生认证 | TCP 源码/SDK 实现 | UDP ASSOCIATE、QUIC/HTTP3 经 SOCKS5 尚未实现 |
+| SOCKS5 原生认证 | TCP 源码/SDK 实现；159 起 WebRTC UDP 经 UDP ASSOCIATE 中继 | UDP 中继只核对过源码，未用编译后的浏览器和真实代理验证；QUIC/HTTP3 经 SOCKS5 尚未实现 |
 | transparent-proxy | 待实现 | 没有可执行的等价协议契约，参数存在不能当成支持 |
 | portable-cookies 原生数据库加密 | 待实现 | 已有活动 context AES-GCM 导入/导出，但不是 profile 数据库跨机器加密模式 |
 | 代理痕迹移除、网络时序处理 | 未验收等价 | TLS/H2/H3 使用实际 Chromium 栈；无任意网络协议 persona 配置 |

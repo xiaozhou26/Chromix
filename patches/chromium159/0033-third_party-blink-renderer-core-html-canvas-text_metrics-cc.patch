@@ -1,0 +1,11 @@
+diff --git a/third_party/blink/renderer/core/html/canvas/text_metrics.cc b/third_party/blink/renderer/core/html/canvas/text_metrics.cc
+--- a/third_party/blink/renderer/core/html/canvas/text_metrics.cc
++++ b/third_party/blink/renderer/core/html/canvas/text_metrics.cc
+@@ -97,6 +97,7 @@
+   PopulateVerticalMetrics(*effective_font_data, glyph_bounds);
+ }
+ 
++// Text metrics remain derived from the actual shaped and rendered font.
+ void TextMetrics::InitFromShapedText() {
+   if (!shaped_text_->GetFont()) {
+     return;

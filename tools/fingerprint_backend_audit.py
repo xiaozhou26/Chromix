@@ -98,12 +98,12 @@ def server():
         thread.join(timeout=5)
 
 
-def case_args(name, family, native_capabilities):
+def case_args(name, family):
     if name == 'native':
-        return [*BASE_ARGS, '--uxr-audio-render=native', '--uxr-timer-resolution=0']
+        # Without a switch each launch draws a random identity.
+        return [*BASE_ARGS, '--fingerprint=off', '--uxr-audio-render=native', '--uxr-timer-resolution=0']
     mixed = name in ('isolated', 'restart')
-    uvpaa = native_capabilities.get('uvpaa', {}).get('value', False)
-    return [*BASE_ARGS,
+    return [*BASE_ARGS, '--fingerprint=42', '--fingerprint-pixel-noise=native',
         '--uxr-audio-render=isolated', '--uxr-audio-seed=' + ('12345' if mixed else '67890'),
         '--uxr-timer-resolution=' + ('7' if mixed else '11'),
         '--uxr-font-policy=restricted', '--uxr-font-whitelist=' + family,
@@ -116,8 +116,7 @@ def case_args(name, family, native_capabilities):
         '--uxr-pointer=' + ('fine' if mixed else 'none'),
         '--uxr-hover=' + ('hover' if mixed else 'none'),
         '--uxr-max-touch-points=' + ('5' if mixed else '0'),
-        '--uxr-keyboard-layout=native', '--uxr-plugins=chrome', '--uxr-voices=windows',
-        '--uxr-webauthn-uvpaa=' + str(not uvpaa).lower()]
+        '--uxr-keyboard-layout=native', '--uxr-plugins=chrome', '--uxr-voices=windows']
 
 
 def finite(value):
@@ -260,7 +259,7 @@ def _assess(report):
     for run in runs:
         name = run['name']
         prefix = lambda rows: errors.extend(name + ': ' + row for row in rows)
-        if run['launch_args'] != case_args(name, family, baseline['capabilities']):
+        if run['launch_args'] != case_args(name, family):
             prefix(['unexpected launch arguments'])
         quantum = 0 if name == 'native' else 11 if name == 'other_seed' else 7
         prefix(preferences_errors(run['preferences'], name))
@@ -587,9 +586,8 @@ def run(browser, headed=False):
     try:
         from playwright.sync_api import sync_playwright
         with server() as origin, sync_playwright() as pw:
-            capabilities = {}
             for name in CASES:
-                args = case_args(name, report['restricted_family'], capabilities)
+                args = case_args(name, report['restricted_family'])
                 instance = pw.chromium.launch(executable_path=str(browser.resolve()), headless=not headed,
                     chromium_sandbox=True, args=args, ignore_default_args=IGNORED_DEFAULT_ARGS)
                 try:
@@ -601,7 +599,6 @@ def run(browser, headed=False):
                         observation['launch_args'] = args
                         report['runs'].append(observation)
                         if name == 'native':
-                            capabilities = observation['capabilities']
                             sample = next(s for s in observation['fonts'] if s['family'] == 'sans-serif' and s['text'] == 'Aa09')
                             report['restricted_family'] = next(f['familyName'] for f in sample['platformFonts']
                                 if f['glyphCount'] > 0 and f['familyName'] and ',' not in f['familyName'])

@@ -184,7 +184,7 @@ def run(browser, headed=False, persona_backend=False):
     args = [*launch.NATIVE_ARGS, '--use-fake-device-for-media-stream', '--site-per-process']
     if persona_backend:
         args.remove('--fingerprint=off')
-        args.extend(['--uxr-screen-width=1920', '--uxr-screen-height=1080',
+        args.extend(['--fingerprint=42', '--uxr-screen-width=1920', '--uxr-screen-height=1080',
             '--uxr-viewport-width=800', '--uxr-viewport-height=600',
             '--uxr-device-pixel-ratio=1.25', '--uxr-screen-avail-height=1040',
             '--uxr-screen-orientation=landscape-primary'])

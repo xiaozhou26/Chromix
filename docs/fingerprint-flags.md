@@ -12,22 +12,30 @@ these are not independent per-BrowserContext identities.
 
 ## Flags and defaults
 
-Defaults in this table apply when `--fingerprint=<seed>` is enabled. Without it,
-explicit field flags still work, but the CPU/RAM/screen/quota defaults are not
-all injected. `--fingerprint=off` disables persona overrides as described below.
+Without `--fingerprint`, every launch draws a random seed. The identity stays the
+same until the browser exits, and the next start draws another one, also when the
+browser relaunches itself. `--fingerprint=<seed>` pins it: the same seed gives the
+same values on every start. `--fingerprint=off` disables persona overrides as
+described below. Closing the last window does not always end the process (background
+mode, macOS); the identity changes only once the process has exited.
+
+The seed picks CPU cores with memory, screen size, and the Canvas/WebGL/audio
+perturbation. It does not vary the GPU name, fonts, user agent or voices. An
+explicit field flag always wins over the seed. This applies from Chromium 159 on;
+older builds kept fixed values and needed `--fingerprint` to be present.
 
 | Flag | Current implementation |
 |---|---|
-| `--fingerprint=<seed>` | Nonzero decimal uint64 seed. Bare `--fingerprint` generates a seed. SDK persistent profiles reuse their saved seed; nonpersistent SDK launches generate a seed. |
+| `--fingerprint=<seed>` | Nonzero decimal uint64 seed that pins the identity. Absent or bare: a new random seed per launch. SDK launches also draw one each time, persistent profiles included, unless `persist_fingerprint=True` / `persistFingerprint: true` reuses the one saved with the profile. |
 | `--fingerprint-platform` | `windows` / `Win32`, `macos` / `MacIntel`, `linux` / `Linux x86_64`. Same-OS generic aliases retain native high-entropy OS fields; cross-OS aliases use declared desktop defaults. |
 | `--fingerprint-gpu-backend` | `native` (ordinary launch default) / `compatibility`. Native suppresses legacy noise, Bridge and capability/identity overrides. Explicit `pixel-noise=seeded` is a separate opt-in readback policy, not an identity override. Synthetic tests default to compatibility unless native is explicit. |
-| `--fingerprint-pixel-noise` | `native` / `seeded`. Explicit seed-stable RGB perturbation for supported Canvas 8-bit paths and bounded opaque default-framebuffer WebGL RGBA8 TypedArray readback. Requires a valid effective canvas seed; off/global noise=false wins. No automatic synthetic mode, Bridge or GPU identity changes. New patches require a rebuilt binary; see [scope and verification](pixel-noise.md). |
+| `--fingerprint-pixel-noise` | `native` / `seeded`, default **seeded**. Seed-stable RGB perturbation for supported Canvas 8-bit paths and bounded opaque default-framebuffer WebGL RGBA8 TypedArray readback. Requires a valid effective canvas seed; off/global noise=false wins. No automatic synthetic mode, Bridge or GPU identity changes. New patches require a rebuilt binary; see [scope and verification](pixel-noise.md). |
 | `--fingerprint-gpu-vendor` | Explicit WebGL `UNMASKED_VENDOR_WEBGL` presentation in **compatibility** mode on nonsuppressed contexts. Native mode and detected software contexts retain real identity. |
 | `--fingerprint-gpu-renderer` | Explicit WebGL `UNMASKED_RENDERER_WEBGL` presentation under the same compatibility/context guards. Public WebGPU keeps its complete native Dawn identity. |
-| `--fingerprint-hardware-concurrency` | `navigator.hardwareConcurrency`, default **8**; SDK accepts integers 1–128. Does not allocate or emulate CPU cores. |
-| `--fingerprint-device-memory` | `navigator.deviceMemory`, default **8 GB**; positive values up to 32 are rounded to the nearest supported bucket: 0.25, 0.5, 1, 2, 4, 8, 16, 32. Does not change V8 heap limits. |
-| `--fingerprint-screen-width` | Default **1920** on Windows/Linux, **1440** on macOS. DIP screen geometry uses the launch display backend, not isolated screen getters. |
-| `--fingerprint-screen-height` | Default **1080** on Windows/Linux, **900** on macOS. Width/height must be positive integers no greater than 32768. |
+| `--fingerprint-hardware-concurrency` | `navigator.hardwareConcurrency`, picked by the seed together with the memory (PC 4–24, Mac 8–12); **8** when only the memory is set. SDK accepts integers 1–128. Does not allocate or emulate CPU cores. |
+| `--fingerprint-device-memory` | `navigator.deviceMemory`, picked by the seed (8, 16 or 32 GB); **8** when only the cores are set; positive values up to 32 are rounded to the nearest supported bucket: 0.25, 0.5, 1, 2, 4, 8, 16, 32. Does not change V8 heap limits. |
+| `--fingerprint-screen-width` | Picked by the seed: 1920×1080, 1920×1200, 2560×1440, 2560×1600 or 3440×1440 on Windows/Linux; 1440×900, 1680×1050, 1920×1080 or 2560×1440 on macOS. Once any geometry flag is set, the default is **1920** (**1440** on macOS). DIP screen geometry uses the launch display backend, not isolated screen getters. |
+| `--fingerprint-screen-height` | Picked with the width; otherwise **1080** on Windows/Linux, **900** on macOS. Width/height must be positive integers no greater than 32768. |
 | `--fingerprint-brand` | `Chrome`, `Edge`, `Opera`, `Vivaldi` (case-insensitive). Changes UA/Client Hints branding, not the browser engine or vendor-specific features. |
 | `--fingerprint-brand-version` | Numeric browser-brand version. Chrome also uses it for its engine token unless an explicit `uxr-ua-full-version` wins. Edge/Opera/Vivaldi retain a separate Chromium engine version and append `Edg` / `OPR` / `Vivaldi` UA tokens. |
 | `--fingerprint-platform-version` | Numeric Client Hints platform version. Does not change the host OS. |
@@ -37,7 +45,13 @@ all injected. `--fingerprint=off` disables persona overrides as described below.
 | `--fingerprint-taskbar-height` | Default **48** Windows, **95** macOS, **0** Linux. Reserves that height from the emulated work area; does not resize the physical OS taskbar/dock. |
 | `--fingerprint-windows-font-metrics` | Opt-in Linux → Windows font metric alignment. Requires a Windows persona and actual matching Windows font files; otherwise no-op. See the font boundary below. |
 | `--fingerprint-font-policy` / `--fingerprint-font-whitelist` | `native` / `restricted`. Restricted requires 1–256 installed family names and checks resolved native fonts, fallback and Local Font Access. Downloaded author fonts remain usable. |
-| `--fingerprint-audio-render` / `--fingerprint-audio-seed` | `native` (default) / `isolated`. Isolation processes the actual audio output bus; requires a nonzero decimal uint64 audio seed or fingerprint seed. Sample rates/devices remain native. |
+| `--fingerprint-audio-render` / `--fingerprint-audio-seed` | `native` / `isolated` (default). Isolation processes the actual audio output bus; requires a nonzero decimal uint64 audio seed or fingerprint seed. Sample rates/devices remain native. |
+| `--fingerprint-audio-sample-rate` / `--fingerprint-audio-output-latency` / `--fingerprint-audio-max-channel-count` | 3000–768000 Hz / seconds 0–1 / 1–32. Rate of a context that names none, reported output latency, and an upper bound on channels (never more than the device has). A claimed Windows or macOS on another host defaults to 48000 Hz, and to a typical latency when the host has no sound card. |
+| `--fingerprint-media-devices` | `auto` (default) / `persona` / `native`. `auto` lists the claimed system's microphone, speakers and camera only when the claimed OS is not the host's. Captures then come from Chromium's fake devices: a test picture and beeps, not a real camera. |
+| `--fingerprint-microphones` / `-speakers` / `-cameras` | Number of devices, 0–8, default 1. Only with persona devices. |
+| `--fingerprint-microphone-labels` / `-speaker-labels` / `-camera-labels` | Device names separated by `\|`. Only with persona devices. |
+| `--fingerprint-webauthn-uvpaa` | `true` / `false`: whether a platform authenticator (Windows Hello, Touch ID) is reported. Default: the host's answer, or that of the claimed OS when it differs. It does not add an authenticator. |
+| `--fingerprint-webrtc-udp-proxy` | `socks5` / `off`. Sends WebRTC UDP through the SOCKS5 proxy's relay. On by default behind a single `socks5://` proxy; the proxy must support UDP ASSOCIATE, otherwise UDP stays closed. See below. |
 | `--fingerprint-timer-resolution` | Decimal integer **milliseconds**, 0–1000. Zero/unset keeps native precision; positive values quantize V8 wall clocks and Blink public timestamps. |
 | `--fingerprint-codec-h264/vp8/vp9/av1/hevc` | Set each family separately to `native` / `disabled`; an explicit empty value also disables it. Shared capability and operation restrictions never add codec support. See the backend boundary below. |
 | `--fingerprint-max-touch-points` / `--fingerprint-pointer` / `--fingerprint-hover` | 0–16 / `fine,coarse,none` / `hover,none`. Configure WebPreferences; fine plus positive touch points enables mixed input. Invalid combinations fail before snapshot publication. |
@@ -49,7 +63,7 @@ all injected. `--fingerprint=off` disables persona overrides as described below.
 | `--fingerprint-noise=false` | Keeps identity seeds and disables fingerprint perturbation paths, including optional graph audio isolation and compatibility Canvas text metrics. |
 | `--fingerprint=off` | Native-persona debug mode. Also accepts `false`, `0`, `disable`, `disabled` (case-insensitive). Removes fingerprint seeds/platform and identity overrides; explicit locale/timezone remain. |
 | `--fingerprint-allow-3p-cookies` | Launch-only opt-in for third-party cookies; default **off**. Removes the presence-only phaseout test switch and applies the cookie backend policy without changing persisted preferences. |
-| `--fingerprint-sapi-voices=false` | Opt out of the Windows voice-table **synthetic fixture**. Ordinary launches always retain native voice inventory. The synthetic table does not install SAPI or synthesize its listed voices. |
+| `--fingerprint-sapi-voices=false` | Keeps the host's voices. By default a claimed Windows or macOS on another host lists that system's voices; speaking one fires the usual events but makes no sound. With the host's own OS the native inventory is used. |
 | `--enable-blink-features=FakeShadowRoot` | Explicit Blink feature: exposes closed **author** roots through `element.shadowRoot`. Default off; UA-internal roots and native `OpenShadowRoot()` semantics remain unchanged. |
 
 Public boolean flags accept `true/1/on/enable/enabled` (or no value), and
@@ -91,7 +105,7 @@ SIMD/Wasm support or allocation limits.
 
 The older independently seeded hardware/display and GL-capability test paths
 and GPU identity templates require `--uxr-synthetic-device-tests=true`. They are separate from the
-public fixed defaults above. Legacy font substitutions and Canvas readback/
+public defaults above. Legacy font substitutions and Canvas readback/
 export noise also remain synthetic-test opt-ins. The separate [explicit pixel-noise mode](pixel-noise.md) enables supported pixel paths without synthetic device settings. WebGL capability/audio/client-rect
 getter-only perturbations have **not** been restored by this compatibility work.
 
@@ -121,8 +135,8 @@ not a physical touchscreen. HDR/gamut remain tied to the actual display.
 ## Geometry and quota semantics
 
 - Supplying only one screen dimension or a taskbar/work-area field completes
-  the missing screen dimensions from the platform defaults. It does not turn
-  on the unrelated CPU/RAM/quota defaults.
+  the missing screen dimensions from the platform defaults and leaves the
+  screen out of what the seed picks.
 - Available width/height cannot exceed screen dimensions; taskbar height must
   agree with an explicitly supplied available height. Native window size and
   page viewport are distinct from screen size. SDK default page viewport stays
@@ -206,7 +220,13 @@ asynchronous lookup. Startup integration still requires a matching Chromium buil
 
 Direct proxy-server/PAC/auto-detect launches also receive the non-proxied-UDP
 restriction unless `--no-proxy-server` or an explicit native policy wins.
-SOCKS5 authentication supports TCP; UDP ASSOCIATE remains unimplemented.
+
+Behind a single `socks5://` proxy, WebRTC UDP uses the proxy's UDP ASSOCIATE
+relay, with the same credentials as TCP. Nothing falls back to a direct route:
+if the proxy refuses the relay, WebRTC gathers no UDP candidates. Candidates on
+the local network (mDNS) still work without the proxy. Use
+`--fingerprint-webrtc-udp-proxy=off` to keep UDP disabled. This has been checked
+against the sources only, not yet with a compiled browser and a real proxy.
 
 ## Fonts, voices, cookies and off mode
 
@@ -224,10 +244,10 @@ Missing pools use an empty mandatory fallback face. UTF-8 names survive the
 renderer snapshot; ASCII case-insensitive family matching is not font-file
 attestation. Author fonts downloaded through CSS remain available.
 
-Windows speech tables now require `--uxr-synthetic-device-tests=true`. Ordinary
-launches retain the asynchronous native inventory/backend on every OS.
-WebAuthn UVPAA and PDF plugin overrides likewise require synthetic mode; public
-queries retain the actual browser capability authority.
+Voices, media devices and the WebAuthn platform authenticator answer for the
+claimed OS when it is not the host's; on the same OS the native inventory and
+backend are used. PDF plugin overrides still require
+`--uxr-synthetic-device-tests=true`.
 
 Third-party cookie opt-in changes the general launch policy, not SameSite/Secure
 requirements or site-specific content blocks. It is not a promise that any

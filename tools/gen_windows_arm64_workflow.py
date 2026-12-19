@@ -150,7 +150,7 @@ def workflow():
 
 def fresh_workflow(arch, major=156):
     """Keep each explicit source authorization separate from historical entries."""
-    if major not in (156, 157) or major == 157 and arch != "x64":
+    if major not in (156, 157, 159) or major == 157 and arch != "x64":
         raise ValueError("unsupported Windows fresh version/architecture")
     if arch not in ('x64', 'arm64'):
         raise ValueError('unsupported Windows fresh architecture')
@@ -489,6 +489,8 @@ def main():
                OUTPUT.parent / "build-win-x64-157-compiled-resume.yml": render_compiled_resume(),
                OUTPUT.parent / "build-win-arm64-157-compiled-resume.yml": render_arm64_compiled_resume()}
     outputs.update({OUTPUT.parent / f'build-win-{arch}-156-fresh.yml': render_fresh(arch)
+                    for arch in ('x64', 'arm64')})
+    outputs.update({OUTPUT.parent / f'build-win-{arch}-159-fresh.yml': render_fresh(arch, 159)
                     for arch in ('x64', 'arm64')})
     outputs.update({OUTPUT.parent / f'build-win-{arch}-156-preflight-resume.yml': render_preflight(arch)
                     for arch in ('x64', 'arm64')})

@@ -1,0 +1,159 @@
+diff --git a/third_party/blink/renderer/platform/fonts/font_cache.cc b/third_party/blink/renderer/platform/fonts/font_cache.cc
+index 3b1a90d..dd0b2d9 100644
+--- a/third_party/blink/renderer/platform/fonts/font_cache.cc
++++ b/third_party/blink/renderer/platform/fonts/font_cache.cc
+@@ -44,6 +44,9 @@
+ #include "base/timer/elapsed_timer.h"
+ #include "base/trace_event/process_memory_dump.h"
+ #include "base/trace_event/trace_event.h"
++#include "base/strings/string_split.h"
++#include "base/strings/string_util.h"
++#include "base/uxr_config.h"
+ #include "build/build_config.h"
+ #include "skia/ext/font_utils.h"
+ #include "third_party/blink/public/common/features.h"
+@@ -79,6 +82,116 @@
+ 
+ namespace blink {
+ 
++namespace {
++
++bool UxrFontFamilyIsGeneric(const AtomicString& family) {
++  const std::string name = family.GetString().ToAsciiLower().Utf8();
++  static constexpr const char* kGenericFamilies[] = {
++      "serif",       "sans-serif", "monospace",    "cursive",
++      "fantasy",     "system-ui",  "math",         "emoji",
++      "fangsong",    "ui-serif",   "ui-sans-serif", "ui-monospace",
++      "ui-rounded",  "ui-fangsong", "-webkit-body",
++      "-webkit-pictograph", "-webkit-system-font", "-webkit-control"};
++  for (const char* generic : kGenericFamilies) {
++    if (name == generic)
++      return true;
++  }
++  return false;
++}
++
++const char* UxrSystemFontSubstitute(const AtomicString& family) {
++  if (base::UxrConfig::GetInstance().Get("uxr-synthetic-device-tests") != "true")
++    return nullptr;
++  const std::string persona =
++      base::UxrConfig::GetInstance().Get("uxr-platform");
++  if ((!base::EqualsCaseInsensitiveASCII(persona, "windows") &&
++       !base::EqualsCaseInsensitiveASCII(persona, "win32")) ||
++      !base::UxrConfig::GetInstance().Get("uxr-font-whitelist").empty()) {
++    return nullptr;
++  }
++
++  static constexpr struct {
++    const char* generic;
++    const char* family;
++  } kWindowsGenericFamilies[] = {
++      {"system-ui", "Segoe UI"},
++      {"sans-serif", "Arial"},
++      {"serif", "Times New Roman"},
++      {"monospace", "Consolas"},
++      {"emoji", "Segoe UI Emoji"},
++      {"cursive", "Comic Sans MS"},
++      {"fantasy", "Impact"},
++      {"math", "Cambria Math"},
++      {"ui-monospace", "Consolas"},
++      {"ui-serif", "Times New Roman"},
++      {"ui-sans-serif", "Segoe UI"},
++      {"ui-rounded", "Segoe UI"},
++      {"-webkit-body", "Times New Roman"},
++      {"-webkit-pictograph", "Segoe UI Emoji"},
++      {"-webkit-system-font", "Segoe UI"},
++      {"-webkit-control", "Segoe UI"}};
++  const std::string requested = family.GetString().Utf8();
++  for (const auto& entry : kWindowsGenericFamilies) {
++    if (base::EqualsCaseInsensitiveASCII(entry.generic, requested))
++      return entry.family;
++  }
++  return nullptr;
++}
++
++bool UxrFontFamilyAllowed(const AtomicString& family) {
++  if (base::UxrConfig::GetInstance().Get("uxr-synthetic-device-tests") != "true")
++    return true;
++  if (family.empty() || UxrFontFamilyIsGeneric(family))
++    return true;
++
++  const std::string requested = family.GetString().Utf8();
++  const std::string whitelist =
++      base::UxrConfig::GetInstance().Get("uxr-font-whitelist");
++  if (!whitelist.empty()) {
++    for (const std::string& entry : base::SplitString(
++             whitelist, ",", base::TRIM_WHITESPACE,
++             base::SPLIT_WANT_NONEMPTY)) {
++      if (base::EqualsCaseInsensitiveASCII(entry, requested))
++        return true;
++    }
++    return false;
++  }
++
++  const std::string persona =
++      base::UxrConfig::GetInstance().Get("uxr-platform");
++  if (!base::EqualsCaseInsensitiveASCII(persona, "windows") &&
++      !base::EqualsCaseInsensitiveASCII(persona, "win32")) {
++    return true;
++  }
++
++  // Keep the default Windows persona aligned with assets/fonts. The list uses
++  // family names from the bundled files' OpenType name tables, including
++  // typographic subfamilies that Fontconfig exposes as selectable families.
++  static constexpr const char* kBundledWindowsFamilies[] = {
++      "Arial", "Arial Black", "Arial Narrow", "Arial Rounded MT Bold",
++      "Book Antiqua", "Bookman Old Style", "Calibri", "Calibri Light",
++      "Cambria", "Cambria Math", "Century", "Century Gothic",
++      "Century Schoolbook", "Comic Sans MS", "Consolas", "Courier New",
++      "Garamond", "Georgia", "Impact", "Lucida Bright",
++      "Lucida Calligraphy", "Lucida Console", "Lucida Fax",
++      "Lucida Handwriting", "Lucida Sans", "Lucida Sans Typewriter",
++      "Lucida Sans Unicode", "Microsoft Sans Serif", "Monotype Corsiva",
++      "MS Gothic", "MS PGothic", "MS Reference Sans Serif", "MS UI Gothic",
++      "Palatino Linotype", "Segoe Print",
++      "Segoe Script", "Segoe UI", "Segoe UI Black", "Segoe UI Emoji",
++      "Segoe UI Historic", "Segoe UI Light", "Segoe UI Semibold",
++      "Segoe UI Semilight", "Segoe UI Symbol", "Tahoma", "Times New Roman",
++      "Trebuchet MS", "Verdana", "Wingdings", "Wingdings 2", "Wingdings 3",
++      "ＭＳ ゴシック", "ＭＳ Ｐゴシック"};
++  for (const char* allowed : kBundledWindowsFamilies) {
++    if (base::EqualsCaseInsensitiveASCII(allowed, requested))
++      return true;
++  }
++  return false;
++}
++
++}  // namespace
++
+ const char kColorEmojiLocale[] = "und-Zsye";
+ const char kMonoEmojiLocale[] = "und-Zsym";
+ 
+@@ -156,6 +269,27 @@ const FontPlatformData* FontCache::GetFontPlatformData(
+     const FontDescription& font_description,
+     const FontFaceCreationParams& creation_params,
+     AlternateFontName alternate_font_name) {
++  // Only CSS family lookup substitutes generics; src:local() stays exact.
++  if (creation_params.CreationType() == FontFaceCreationType::kFamily &&
++      (alternate_font_name == AlternateFontName::kAllowAlternate ||
++       alternate_font_name == AlternateFontName::kNoAlternate)) {
++    if (const char* ux_sub = UxrSystemFontSubstitute(creation_params.Family())) {
++      if (const FontPlatformData* data = GetFontPlatformData(
++              font_description, FontFaceCreationParams(AtomicString(ux_sub)),
++              alternate_font_name)) {
++        return data;
++      }
++    }
++  }
++
++  // Filter native families and src:local() probes. Downloaded faces and
++  // last-resort fallback retain normal Blink behavior.
++  if (creation_params.CreationType() == FontFaceCreationType::kFamily &&
++      alternate_font_name != AlternateFontName::kLastResort &&
++      !UxrFontFamilyAllowed(creation_params.Family())) {
++    return nullptr;
++  }
++
+   TRACE_EVENT0("fonts", "FontCache::GetFontPlatformData");
+ 
+ #if !BUILDFLAG(IS_MAC)

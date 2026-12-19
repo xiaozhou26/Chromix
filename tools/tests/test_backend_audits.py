@@ -74,7 +74,7 @@ def backend_report():
         preferences = {'queries': queries, 'styles': deepcopy(queries), 'maxTouchPoints': 5 if mixed else 0,
             'touchEvent': mixed, 'author': {'background': 'rgb(0, 0, 0)' if mixed else 'rgb(3, 7, 11)',
                                           'color': 'rgb(241, 239, 233)'}}
-        run = {'name': name, 'launch_args': backend.case_args(name, result['restricted_family'], caps),
+        run = {'name': name, 'launch_args': backend.case_args(name, result['restricted_family']),
             'preferences': preferences, 'preferences_reloaded': deepcopy(preferences),
             'capabilities': deepcopy(caps), 'audio': audio_observation(name),
             'clocks': {key: clock_observation(quantum, {'after_freeze': 200, 'history': 400}.get(key, 0))
@@ -98,7 +98,7 @@ def test_backend_launch_removes_only_conflicting_defaults():
     assert backend.IGNORED_DEFAULT_ARGS == ['--disable-back-forward-cache',
         '--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4']
     for name in backend.CASES:
-        args = backend.case_args(name, 'Fixture Family', {})
+        args = backend.case_args(name, 'Fixture Family')
         assert '--enable-blink-features=InvertedColors' in args
         assert '--enable-experimental-web-platform-features' not in args
         assert not any(arg.startswith('--blink-settings=') for arg in args)
@@ -352,7 +352,7 @@ def test_clean_fixture_real_cdp_lifecycle_async_and_cleanup(primary_failure):
     from playwright.sync_api import sync_playwright
     with backend.server() as origin, sync_playwright() as pw:
         instance = pw.chromium.launch(executable_path=executable, headless=True, chromium_sandbox=False,
-            args=backend.case_args('native', '', {}), ignore_default_args=backend.IGNORED_DEFAULT_ARGS)
+            args=backend.case_args('native', ''), ignore_default_args=backend.IGNORED_DEFAULT_ARGS)
         try:
             inspector = instance.new_browser_cdp_session()
             try:
@@ -516,7 +516,7 @@ def test_matching_malformed_capability_inventories_do_not_pass(feature, value):
     # Recompute the intentional negative hint so a launch-argument mismatch
     # cannot be the reason this malformed but identical inventory is rejected.
     for run in report['runs']:
-        run['launch_args'] = backend.case_args(run['name'], report['restricted_family'], report['runs'][0]['capabilities'])
+        run['launch_args'] = backend.case_args(run['name'], report['restricted_family'])
     assert backend.assess(report)[0]
     assert acceptance.assess_suite('backend_policy', report, 'a' * 64, '152.0.7977.82')[0]
 

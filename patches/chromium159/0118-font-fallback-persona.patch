@@ -1,0 +1,26 @@
+diff --git a/third_party/blink/renderer/platform/fonts/font_cache.cc b/third_party/blink/renderer/platform/fonts/font_cache.cc
+--- a/third_party/blink/renderer/platform/fonts/font_cache.cc
++++ b/third_party/blink/renderer/platform/fonts/font_cache.cc
+@@ -379,6 +379,22 @@
+     return nullptr;
+   }
+   base::ElapsedTimer timer;
++  const std::string persona = base::UxrConfig::GetInstance().Get("uxr-platform");
++  const std::string whitelist = base::UxrConfig::GetInstance().Get("uxr-font-whitelist");
++  if (base::UxrConfig::GetInstance().Get("uxr-synthetic-device-tests") == "true" &&
++      (base::EqualsCaseInsensitiveASCII(persona, "windows") ||
++       base::EqualsCaseInsensitiveASCII(persona, "win32")) && whitelist.empty()) {
++    static constexpr const char* kPersonaFallbackFamilies[] = {
++        "Segoe UI Emoji", "Segoe UI Symbol", "Segoe UI", "Arial",
++        "Times New Roman", "Microsoft Sans Serif", "Tahoma", "MS Gothic"};
++    for (const char* family : kPersonaFallbackFamilies) {
++      const SimpleFontData* candidate =
++          GetFontData(description, AtomicString(family));
++      if (candidate && candidate->GlyphForCharacter(lookup_char))
++        return candidate;
++    }
++    // Missing persona glyphs retain the native system fallback.
++  }
+   const SimpleFontData* result = PlatformFallbackFontForCharacter(
+       description, lookup_char, font_data_to_substitute, fallback_priority);
+   base::TimeDelta elapsed = timer.Elapsed();

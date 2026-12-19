@@ -36,7 +36,7 @@ on:
         options: [staged, single, verify]
         default: staged
       use_upstream_cache:
-        description: 'Linux157 builds require false; legacy verify requires true and never restores a tree'
+        description: 'Linux157 and 159 builds require false; legacy verify requires true and never restores a tree'
         type: boolean
         default: false
   push:

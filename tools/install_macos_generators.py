@@ -53,7 +53,7 @@ def install(workdir: Path, arch: str, downloads: Path, *, repo: Path = prepare.R
     receipt = restore.verify_restored(workdir, "macos", arch, repo=repo)
     src = workdir / "src"
     receipt_bytes = generators.safe.read_verified(src, restore.MARKER)
-    generators.check_pins(repo)
+    pins = generators.check_pins(repo)
     platform, host = prepare.host_identity()
     if platform != "macos" or host != arch:
         raise ValueError("macOS generator installation requires the native target host")
@@ -72,7 +72,7 @@ def install(workdir: Path, arch: str, downloads: Path, *, repo: Path = prepare.R
     if generators.prepare(src, host_arch=host, repo=repo) != state:
         raise ValueError("macOS generator inputs changed during provisioning")
     for key, payloads in files.items():
-        generators.install_package(src, key, payloads)
+        generators.install_package(src, key, payloads, pins=pins)
     result = generators.prepare(src, host_arch=host, repo=repo)
     if result["install_needed"]:
         raise ValueError("incomplete macOS generator installation")

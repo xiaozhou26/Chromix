@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate exact Windows157 host generators and prepare the fresh Crubit tool."""
+"""Validate exact Windows host generators and prepare the fresh Crubit tool."""
 from __future__ import annotations
 
 import argparse
@@ -21,31 +21,22 @@ import sys
 try:
     from . import install_windows_metagen_bindings as metagen
     from .platform_pins import load_pins
+    from .windows_releases import Release, WINDOWS157
 except ImportError:
     import install_windows_metagen_bindings as metagen
     from platform_pins import load_pins
+    from windows_releases import Release, WINDOWS157
 
-VERSION = "157.0.8103.78"
-CORE = "8c886dffc6ade39d8f7df5d64ace5a8824b455e1"
-WINDOWS = "20e9a348fc616bd73a366fbd5d8881613d6c5cb0"
-CRUBIT = "20dc640430bd60ff2f7f8dbf69c311c5f807adde"
+VERSION = WINDOWS157.version
+CORE = WINDOWS157.core
+WINDOWS = WINDOWS157.windows
 CRUBIT_ROOT = "third_party/rust-toolchain/crubit"
 HOST_TRIPLE = "x86_64-pc-windows-msvc"
 CRUBIT_BIN_MANIFEST = "cargo/cc_bindings_from_rs/cc_bindings_from_rs/Cargo.toml"
-CRUBIT_BIN_SHA256 = "b236a5902e6eada4433b14dfadd472e50f8a972166a5ea1286cf34a54ac1c543"
-CRUBIT_INPUTS = {
-    "Cargo.toml": "6858ed7e72c061faaa0251205dd38068deedec0573398513a54e3d722d8b1615",
-    "Cargo.lock": "c296d483ba3a46ab228d51af4445e84c02180128d88d8ac472e6fc055b9efbfc",
-}
-TOOLING = {
-    "downloads.ini": "78a25f0b00e2a8988807025fa083f3a1caa58077a5e15d58ce0aa62a9ff0e19f",
-    "build.py": "c45db5298979c9b25bc5f9667fbbed42ca3af547ade0a7109ebb7c86737c3b6e",
-    "flags.windows.gn": "80672194492e03c9e022f036d7918edeaeda7e7fe060c13aa6c4ed190a0ee2b2",
-}
-PGO = {
-    "x64": "chrome-win64-8103-1794309577-cf2b72f4243669cb9a85737ae6dc9c12adab5d81-4dab8e40e268505db4624f458ef8821ff42a7a64.profdata",
-    "arm64": "chrome-win-arm64-main-1791827984-0345e8d81a06ba4b3f9957be64a2d237eaea5b09-106edaadeecbbcc690ffeac4a85ea4c14e171497.profdata",
-}
+CRUBIT_BIN_SHA256 = WINDOWS157.crubit_bin_sha256
+CRUBIT_INPUTS = WINDOWS157.crubit_inputs
+TOOLING = WINDOWS157.tooling
+PGO = WINDOWS157.pgo
 MINIBRANCH = b"MINIBRANCH_BASE_VERSION=\n"
 
 
@@ -61,10 +52,11 @@ def sha(path: Path) -> str:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def checked_pins(repo: Path) -> None:
+def checked_pins(repo: Path, release: Release = WINDOWS157) -> None:
     pins = load_pins(repo, "windows")
-    if (pins["ChromiumVersion"], pins["UngoogledCommit"], pins["UngoogledWindowsCommit"]) != (VERSION, CORE, WINDOWS):
-        raise ValueError("Windows157 tools require exact source pins")
+    if (pins["ChromiumVersion"], pins["UngoogledCommit"], pins["UngoogledWindowsCommit"]) != (
+            release.version, release.core, release.windows):
+        raise ValueError(release.label + " tools require exact source pins")
 
 
 def pe_executable(path: Path) -> None:
@@ -85,19 +77,21 @@ def pe_executable(path: Path) -> None:
             raise ValueError("Windows157 host tool requires AMD64 PE executable")
 
 
-def inputs(src: Path) -> Path:
+def inputs(src: Path, release: Release = WINDOWS157) -> Path:
     root = src / CRUBIT_ROOT
-    for name, expected in CRUBIT_INPUTS.items():
+    for name, expected in release.crubit_inputs.items():
         if sha(root / "lib/third_party/crubit" / name) != expected:
             raise ValueError("exact Crubit input SHA256 mismatch: " + name)
     return root
 
 
-def dependencies(src: Path) -> None:
-    if file(src / "chrome/VERSION").read_text().splitlines() != ["MAJOR=157", "MINOR=0", "BUILD=8103", "PATCH=78"]:
-        raise ValueError("Windows157 source version mismatch")
-    metagen.validate_sources(src, VERSION)
-    root = inputs(src)
+def dependencies(src: Path, release: Release = WINDOWS157) -> None:
+    expected = [f"{key}={value}" for key, value in
+                zip(("MAJOR", "MINOR", "BUILD", "PATCH"), release.version.split("."))]
+    if file(src / "chrome/VERSION").read_text().splitlines() != expected:
+        raise ValueError(release.label + " source version mismatch")
+    metagen.validate_sources(src, release.version)
+    root = inputs(src, release)
     for relative in ("third_party/node/win/node.exe", "third_party/ninja/ninja.exe",
                      "third_party/llvm-build/Release+Asserts/bin/clang-cl.exe",
                      "third_party/llvm-build/Release+Asserts/bin/llvm-profdata.exe",
@@ -114,12 +108,12 @@ def dependencies(src: Path) -> None:
         if sha(driver) != sha(src / "third_party/rust-toolchain/bin" / driver.name):
             raise ValueError("Crubit rustc_driver differs from host Rust toolchain")
     if file(src / "build/util/MINIBRANCH").read_bytes() != MINIBRANCH:
-        raise ValueError("exact 157 branch MINIBRANCH mismatch")
+        raise ValueError(f"exact {release.major} branch MINIBRANCH mismatch")
     declarations = file(src / "third_party/typescript/windows-amd64/src/lib/lib.dom.d.ts").read_text()
     if (declarations.count("set innerHTML(html: string|TrustedHTML);") != 2
             or "set src(url: string|TrustedScriptURL);" not in declarations
             or "hidden: boolean;" not in declarations):
-        raise ValueError("Windows157 native TypeScript DOM modifications missing")
+        raise ValueError(release.label + " native TypeScript DOM modifications missing")
 
 
 def restored_fingerprint(src: Path) -> dict:
@@ -401,31 +395,31 @@ def cargo_output(stdout: str, src: Path, target: Path) -> Path:
     return expected
 
 
-def prepare(src: Path, work: Path) -> None:
+def prepare(src: Path, work: Path, release: Release = WINDOWS157) -> None:
     metagen.validate_runtime(metagen.runtime_info())
-    if metagen.source_contract(src, src / "out/Chromix", VERSION) != "x64":
-        raise ValueError("Windows157 fresh host tools require x64 source target")
-    metagen.validate_sources(src, VERSION)
-    for name, expected in TOOLING.items():
+    if metagen.source_contract(src, src / "out/Chromix", release.version) not in release.fresh_arches:
+        raise ValueError(release.label + " fresh host tools require an authorized source target")
+    metagen.validate_sources(src, release.version)
+    for name, expected in release.tooling.items():
         data = file(work / "tooling/ungoogled-chromium-windows" / name).read_bytes()
         if hashlib.sha256(data.replace(b"\r\n", b"\n")).hexdigest() != expected:
-            raise ValueError("Windows157 upstream tool SHA256 mismatch: " + name)
+            raise ValueError(release.label + " upstream tool SHA256 mismatch: " + name)
     marker = src / "build/util/MINIBRANCH"
-    # Exact tag 4b3d0dabb825 has refs/branch-heads/8103, not a minibranch ref.
+    # The exact tags sit on refs/branch-heads/<BUILD>, not on a minibranch ref.
     if marker.exists():
         if file(marker).read_bytes() != MINIBRANCH:
             raise ValueError("preserved MINIBRANCH differs from exact tag")
     else:
         metagen.local(marker)
         marker.write_bytes(MINIBRANCH)
-    root = inputs(src)
+    root = inputs(src, release)
     executable = root / "bin/cc_bindings_from_rs.exe"
     if not executable.exists():
         rust = src / "third_party/rust-toolchain/bin"
         for name in ("cargo.exe", "rustc.exe"):
             pe_executable(rust / name)
         target = src / "out/crubit"
-        if sha(root / "lib/third_party/crubit" / CRUBIT_BIN_MANIFEST) != CRUBIT_BIN_SHA256:
+        if sha(root / "lib/third_party/crubit" / CRUBIT_BIN_MANIFEST) != release.crubit_bin_sha256:
             raise ValueError("Crubit binary Cargo manifest SHA256 mismatch")
         environment = cargo_environment(rust, target)
         result = subprocess.run([str(rust / "cargo.exe"), "build", "--release", "--locked",
@@ -448,10 +442,10 @@ def prepare(src: Path, work: Path) -> None:
     subprocess.run([str(executable), "--help"], check=True, stdout=subprocess.DEVNULL, timeout=60)
 
 
-def probe(src: Path, out: Path, arch: str) -> None:
+def probe(src: Path, out: Path, arch: str, release: Release = WINDOWS157) -> None:
     metagen.validate_runtime(metagen.runtime_info())
-    metagen.source_contract(src, out, VERSION)
-    dependencies(src)
+    metagen.source_contract(src, out, release.version)
+    dependencies(src, release)
     arguments = file(out / "args.gn").read_text()
     for key, expected in (("chrome_pgo_phase", "2"), ("target_cpu", json.dumps(arch)),
                           ("host_cpu", '"x64"')):
@@ -459,24 +453,24 @@ def probe(src: Path, out: Path, arch: str) -> None:
         if key == "host_cpu" and not values:
             continue
         if [value.strip() for value in values] != [expected]:
-            raise ValueError("Windows157 requires target-matched native PGO2 and AMD64 host")
+            raise ValueError(release.label + " requires target-matched native PGO2 and AMD64 host")
     for relative, expected in (("third_party/node/win/node.exe", "v24.12.0"),
                                ("third_party/devtools-frontend/src/third_party/esbuild/esbuild.exe", "0.28.2"),
                                ("third_party/typescript/windows-amd64/src/lib/tsc.exe", "Version 7.0.2")):
         result = subprocess.run([str(src / relative), "--version"], check=True, capture_output=True, text=True, timeout=60)
         if result.stdout.strip() != expected:
-            raise ValueError("Windows157 host generator version mismatch: " + relative)
+            raise ValueError(release.label + " host generator version mismatch: " + relative)
     target = "win64" if arch == "x64" else "win-arm64"
-    if file(src / f"chrome/build/{target}.pgo.txt").read_text().strip() != PGO[arch]:
-        raise ValueError("Windows157 exact target PGO selector mismatch")
-    profile = file(src / "chrome/build/pgo_profiles" / PGO[arch])
+    if file(src / f"chrome/build/{target}.pgo.txt").read_text().strip() != release.pgo[arch]:
+        raise ValueError(release.label + " exact target PGO selector mismatch")
+    profile = file(src / "chrome/build/pgo_profiles" / release.pgo[arch])
     subprocess.run([str(src / "third_party/llvm-build/Release+Asserts/bin/llvm-profdata.exe"), "show", str(profile)],
                    check=True, timeout=120)
     subprocess.run([str(src / CRUBIT_ROOT / "bin/cc_bindings_from_rs.exe"), "--help"],
                    check=True, stdout=subprocess.DEVNULL, timeout=60)
 
 
-def main() -> int:
+def main(release: Release = WINDOWS157) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
     parser.add_argument("--workdir", type=Path, required=True)
@@ -484,22 +478,22 @@ def main() -> int:
     parser.add_argument("--phase", choices=("prepare", "probe"), required=True)
     args = parser.parse_args()
     try:
-        checked_pins(args.repo)
+        checked_pins(args.repo, release)
         src = args.workdir.resolve() / "src"
         restored = (src / ".chromix-upstream-restored.json").exists()
         if args.phase == "prepare":
-            if restored or args.arch != "x64":
-                raise ValueError("Windows157 tool preparation is fresh x64 only")
+            if restored or args.arch not in release.fresh_arches:
+                raise ValueError(f"{release.label} tool preparation is fresh {'/'.join(release.fresh_arches)} only")
             import windows157_fresh
-            windows157_fresh.initialize(args.repo, args.workdir, args.arch, resume=True)
-            prepare(src, args.workdir)
+            windows157_fresh.initialize(args.repo, args.workdir, args.arch, resume=True, release=release)
+            prepare(src, args.workdir, release)
         else:
-            if args.arch == "arm64" and not restored:
-                raise ValueError("Windows157 ARM64 requires exact upstream restore")
-            probe(src, src / ("out/Default" if restored else "out/Chromix"), args.arch)
+            if args.arch not in release.fresh_arches and not restored:
+                raise ValueError(f"{release.label} {args.arch.upper()} requires exact upstream restore")
+            probe(src, src / ("out/Default" if restored else "out/Chromix"), args.arch, release)
         return 0
     except (OSError, ValueError, subprocess.SubprocessError) as error:
-        print(f"Windows157 host tool validation failed: {error}", file=sys.stderr)
+        print(f"{release.label} host tool validation failed: {error}", file=sys.stderr)
         return 1
 
 

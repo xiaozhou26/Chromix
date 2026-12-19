@@ -18,9 +18,10 @@ if [ "$(uname -s)" != Darwin ] || [ "$HOST_ARCH" != "$ARCH" ]; then
   echo "a native macOS $ARCH host is required" >&2; exit 2
 fi
 if [[ "$(cat "$REPO/CHROMIUM_MACOS_VERSION")" = 156.0.8078.79 ||
-      "$(cat "$REPO/CHROMIUM_MACOS_VERSION")" = 157.0.8103.78 ]] &&
+      "$(cat "$REPO/CHROMIUM_MACOS_VERSION")" = 157.0.8103.78 ||
+      "$(cat "$REPO/CHROMIUM_MACOS_VERSION")" = 159.0.8154.58 ]] &&
     [ ! -f "$WORK/src/.chromix-upstream-restored.json" ]; then
-  echo "macOS156/157 requires a verified full upstream restore; cold fallback forbidden" >&2
+  echo "macOS156/157/159 requires a verified full upstream restore; cold fallback forbidden" >&2
   exit 1
 fi
 source "$REPO/build/macos/select-xcode.sh"
@@ -79,7 +80,8 @@ if [ -f "$SRC/.chromix-upstream-restored.json" ]; then
 fi
 printf '==> Build profile: %s\n' "$BUILD_PROFILE"
 python3 "$REPO/tools/merge_gn_args.py" --build-profile "$BUILD_PROFILE" "$OUT/args.gn" "${GN_INPUTS[@]}"
-python3 "$REPO/tools/bootstrap_gn.py" --src "$SRC" --out "$OUT"
+# Without CXX, the GN sources in 159 fetch their own pinned clang through cipd.
+CXX="${CXX:-clang++}" python3 "$REPO/tools/bootstrap_gn.py" --src "$SRC" --out "$OUT"
 "$OUT/gn" gen "$OUT" --fail-on-unused-args
 if chromix_report_upstream_plan chrome; then
   :
@@ -89,7 +91,7 @@ else
   echo "macOS Ninja plan failed (exit $PLAN_RC); refusing compilation" >&2
   exit "$PLAN_RC"
 fi
-if [[ "$(cat "$REPO/CHROMIUM_MACOS_VERSION")" = 157.* ]] &&
+if [[ "$(cat "$REPO/CHROMIUM_MACOS_VERSION")" =~ ^15[79]\. ]] &&
     [ -n "${CHROMIX_MAC157_CHECKPOINT_STAGE:-}" ]; then
   python3 "$REPO/tools/verify_macos_checkpoint.py" --record-ready \
     --workdir "$WORK" --arch "$ARCH" --stage "$CHROMIX_MAC157_CHECKPOINT_STAGE"

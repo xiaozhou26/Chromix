@@ -15,7 +15,7 @@ Chromix 由带补丁的 Chromium 和启动封装组成。浏览器侧负责启�
 |---|---|---|---|
 | 返回浏览器，自行创建 context / page | `launch()`、`launch_async()` | `launch()` | 默认 `headless=True/true`、启用默认 seed；关闭 browser 释放资源。 |
 | 创建临时 context | `launch_context()`、`launch_context_async()` | `launchContext()` | 返回 Playwright BrowserContext；关闭它也关闭该入口拥有的 browser。 |
-| 保存 profile | `launch_persistent_context(path, ...)`、`launch_persistent_context_async(user_data_dir=path, ...)` | `launchPersistentContext({ userDataDir, ... })` | 保留 profile 存储，并在默认模式下复用 seed。不要让多个浏览器同时使用同一 profile 目录。 |
+| 保存 profile | `launch_persistent_context(path, ...)`、`launch_persistent_context_async(user_data_dir=path, ...)` | `launchPersistentContext({ userDataDir, ... })` | 保留 profile 存储；指纹默认每次启动随机，传 `persist_fingerprint=True` / `persistFingerprint: true` 才复用 seed。不要让多个浏览器同时使用同一 profile 目录。 |
 | 使用 Puppeteer | 无 Python 入口 | `@xiaoxiaofeihh/chromix/puppeteer` | 原生 Puppeteer 适配器，需自行安装兼容的 `puppeteer-core` 或 `puppeteer`；选项不等于 Playwright。 |
 
 ### 最小启动
@@ -65,7 +65,8 @@ Puppeteer 子路径提供 `launch`、`launchContext`、`launchPersistentContext`
 |---|---|---|
 | 普通 SDK 启动，不指定 seed | 生成非零随机 32 位 seed；platform 默认跟随宿主 Linux / Windows / macOS。 | 不是每次生成另一台真实设备；Linux 不会默认伪装 Windows。 |
 | `args=["--fingerprint=42"]` | 显式非零十进制 uint64 seed，固定依赖该 seed 的行为。 | 同 seed 不保证跨版本、驱动、字体、显示器、网络和权限状态的所有观测相同。 |
-| 持久化目录，不指定 seed | 两端共用 `.chromix-fingerprint-seed`；原子创建、随后读取，文件损坏会报错而非悄悄换身份。 | profile 存储持久化和指纹稳定是不同问题，不能保证站点登录永久有效。 |
+| 持久化目录，不指定 seed | 每次启动生成新的随机 seed。 | 登录状态和指纹是两回事：目录保留 cookies，指纹会变。 |
+| 持久化目录，`persist_fingerprint=True` / `persistFingerprint: true` | 两端共用 `.chromix-fingerprint-seed`；原子创建、随后读取，文件损坏会报错而非悄悄换身份。 | profile 存储持久化和指纹稳定是不同问题，不能保证站点登录永久有效。 |
 | 持久化目录加显式 `--fingerprint=...` | 本次使用显式值，不改写保存的默认 seed。 | 不会自动更新旧 profile 的全部配置；调用者应保持配置一致。 |
 | `--fingerprint=off` | 原生 persona 调试模式，移除身份覆盖；显式 locale / timezone 仍保留。 | 不是未修改的官方 Chrome，也不撤销其它独立功能开关。 |
 
@@ -113,14 +114,14 @@ try {
 | 手工 UA | Python context 的 `user_agent`；Node Playwright 的 `userAgent` | 属于 Playwright 仿真，可能与原生 Client Hints 分离；不是推荐的整套身份配置方式。 |
 | 语言与时区 | 两端顶层 `locale="zh-CN"`、`timezone="Asia/Shanghai"`，或对应 `--fingerprint-*` 参数 | 未显式配置且 GeoIP 关闭时保留原生配置；timezone 使用 IANA 名称。Node `contextOptions.locale/timezoneId` 被忽略并警告，使用顶层参数。 |
 | IP 推导语言 / 时区 | `geoip=True/true`，通常与 `proxy` 配合 | 默认关闭。按元数据国家码映射 locale，不是用户语言检测；显式参数优先。会发出网络请求，失败中止启动。 |
-| CPU / RAM 展示 | `--fingerprint-hardware-concurrency`、`--fingerprint-device-memory` | 启用 seed 时默认 8 核、8 GB 展示；核数 1–128，内存正数至 32、按支持桶取值。不会分配 CPU、改变 Wasm/SIMD 或 V8 heap limit。 |
+| CPU / RAM 展示 | `--fingerprint-hardware-concurrency`、`--fingerprint-device-memory` | 159 起由本次启动的 seed 从常见组合中选取（此前固定 8 核、8 GB）；核数 1–128，内存正数至 32、按支持桶取值。不会分配 CPU、改变 Wasm/SIMD 或 V8 heap limit。 |
 | 存储配额策略 | `--fingerprint-storage-quota` | seed 模式默认 102400 MiB；整数 MiB，0 表示不允许新增分配。不是物理磁盘预留，实际使用量、磁盘耗尽和原生错误仍有效。 |
 
 更多取值、别名与范围见[公开参数](fingerprint-flags.md)。`user_agent`、viewport、locale 等 Playwright 仿真仍可能覆盖部分接口，配置后应核对页面、Worker 与 HTTP 请求中的身份是否一致。
 
 ## 4. Display、viewport 与输入偏好
 
-- `--fingerprint-screen-width/height` 设置启动显示几何，单位为 DIP；seed 模式 Windows/Linux 默认 1920×1080，macOS 默认 1440×900。两维都要求 1–32768 的整数。
+- `--fingerprint-screen-width/height` 设置启动显示几何，单位为 DIP；159 起由 seed 从常见分辨率中选取，不小于此前的固定值（Windows/Linux 1920×1080，macOS 1440×900）。两维都要求 1–32768 的整数。
 - `--fingerprint-taskbar-height` 设置工作区保留高度，默认 Windows 48、macOS 95、Linux 0。它不会改变真实任务栏或 Dock。单独指定一维或工作区字段时，其余屏幕维度按平台默认补齐。
 - **screen、原生窗口 outer bounds 和网页 viewport 是不同对象。** SDK 默认不注入固定页面 viewport；Python `viewport=None`、Node `viewport: null` 明确选择无 viewport 仿真。需要页面布局测试时才传 `viewport={width, height}`；改变 viewport 不等于换了一块显示器。
 - 当前显示补丁通过显示状态与 IPC 传播配置，不仅改 `screen` getter；缩放、DPR、OOPIF、屏幕切换仍需匹配构建验收，不应宣称完成物理显示器模拟。
@@ -172,9 +173,9 @@ measured 模式禁止代理、args、UA、locale、viewport、字体等逐字段
 | 加载真实字体目录 | Python `fonts_dir`；Node `fontsDir` | Linux 上接入 Fontconfig，显式目录替换 bundle 字体目录；未指定时，有配套 `fonts.conf.template` 的 bundle 才会自动接入。Windows/macOS 不因此安装字体。 |
 | 限制原生字体池 | `--fingerprint-font-policy=restricted` 与 `--fingerprint-font-whitelist` | 默认 native；restricted 要求 1–256 个已安装 family。SDK 可从指定目录直接包含的 TTF/OTF/TTC 生成默认名单；仅传目录不等于开启 restricted。 |
 | Windows 字体度量对齐 | `--fingerprint-windows-font-metrics` | 默认不启用；仅 Linux → Windows persona 且命中真实 Windows 字体时有效。只对齐部分度量，不复刻 DirectWrite 栅格化。 |
-| 音频图隔离 | `--fingerprint-audio-render=isolated`，可加 `--fingerprint-audio-seed` | 默认 native；isolated 需要非零 uint64 音频 seed 或 fingerprint seed，在实际 output bus 处理。`noise=false` / off 禁用隔离；不提供虚拟麦克风/扬声器，不保证跨 OS DSP 一致。 |
+| 音频图隔离 | `--fingerprint-audio-render=isolated`，可加 `--fingerprint-audio-seed` | 159 起默认 isolated，此前默认 native；isolated 需要非零 uint64 音频 seed 或 fingerprint seed，在实际 output bus 处理。`noise=false` / off 禁用隔离；不保证跨 OS DSP 一致。 |
 | 限制视频 codec | 每个 `--fingerprint-codec-h264/vp8/vp9/av1/hevc=native/disabled` | 默认原生支持。禁用限制查询和相应操作，不安装 codec、不增加硬件加速；DRM、远程 decoder 等仍有验收缺口。 |
-| 媒体设备、语音及原生能力 | 浏览器原权限 / 设备后端；普通语音、WebAuthn、PDF 能力保持原生 | 不凭 seed 生成可工作的摄像头、SAPI 声音或认证器。synthetic 表只用于夹具，不能充当真实功能。 |
+| 媒体设备、语音及原生能力 | `--fingerprint-media-devices`、`--fingerprint-webauthn-uvpaa`、`--fingerprint-sapi-voices`、`--fingerprint-audio-sample-rate` 等 | 声明的系统与宿主相同时保持原生。159 起两者不同时，按声明的系统列出设备、语音和平台认证器；采集内容是 Chromium 假设备的测试画面和提示音，语音不发声，认证器不可用。 |
 | Widevine CDM 接入 | `CLOAKBROWSER_WIDEVINE_CDM`；`CLOAKBROWSER_WIDEVINE=0` 关闭自动发现 | SDK 在可识别的 CDM 目录存在时传入后端参数；可发现路径依平台而异。仍依赖 CDM、构建、平台及站点许可，不保证任意 DRM 播放。 |
 
 restricted 字体策略限制解析后的 native family、fallback、`src:local` 与 Local Font Access；下载的 CSS author fonts 仍可用，Local Font Access 仍需原权限。family 名不证明某个文件供应了每个 glyph；缺失字体也不能靠填写名字补齐。
@@ -188,7 +189,7 @@ restricted 字体策略限制解析后的 native family、fallback、`src:local`
 | 需求 | 配置入口 | 默认与限制 |
 |---|---|---|
 | HTTP / HTTPS 代理 | 两端 `proxy` URL 或 `{server, username, password, bypass}` | 默认不由 SDK 配置代理。Playwright 走驱动支持的代理入口；Puppeteer 适配器不以 `page.authenticate()` 假冒浏览器级 HTTP 代理认证。 |
-| SOCKS5 TCP 认证 | 启动级 `proxy`，`server="socks5://..."` 加用户名 / 密码 | 需带原生认证补丁的浏览器；SDK 通过受限启动环境传凭据，不写入 argv，不应手工设置 `CHROMIX_SOCKS5_AUTH`。仅 TCP CONNECT，没有 UDP ASSOCIATE。 |
+| SOCKS5 TCP 认证 | 启动级 `proxy`，`server="socks5://..."` 加用户名 / 密码 | 需带原生认证补丁的浏览器；SDK 通过受限启动环境传凭据，不写入 argv，不应手工设置 `CHROMIX_SOCKS5_AUTH`。网页流量走 TCP CONNECT；159 起 WebRTC UDP 走代理的 UDP ASSOCIATE，代理不支持时 UDP 保持关闭。 |
 | 按出口填充 locale / timezone / WebRTC IP | `geoip=True/true` | 默认关闭；SDK 经有效代理请求 `http://ip-api.com`，没有代理则直连。显式时区、语言、IP 优先；GeoIP 与 IP 复用同次查询。 |
 | 只解析 WebRTC 展示 IP | `args=["--fingerprint-webrtc-ip=auto"]` | 启动前解析一次；不需要 GeoIP 数据库。显式 IPv4/IPv6 字面量则无需查 IP，不能填域名。 |
 | 限制非代理 UDP | `--force-webrtc-ip-handling-policy` | 代理启动默认 `disable_non_proxied_udp`，含 raw PAC / auto-detect；显式 native policy 优先。可能影响通话可用性，不等于路由已验收。 |

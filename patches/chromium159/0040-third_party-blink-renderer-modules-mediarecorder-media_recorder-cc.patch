@@ -1,0 +1,20 @@
+diff --git a/third_party/blink/renderer/modules/mediarecorder/media_recorder.cc b/third_party/blink/renderer/modules/mediarecorder/media_recorder.cc
+--- a/third_party/blink/renderer/modules/mediarecorder/media_recorder.cc
++++ b/third_party/blink/renderer/modules/mediarecorder/media_recorder.cc
+@@ -307,6 +307,8 @@
+                                 audio_bits_per_second_,
+                                 video_bits_per_second_)) {
+     state_ = State::kInactive;
++    // Start may have registered observers before rejecting the tracks.
++    recorder_handler_->Stop();
+     exception_state.ThrowDOMException(
+         DOMExceptionCode::kNotSupportedError,
+         "There was an error starting the MediaRecorder.");
+@@ -392,6 +394,7 @@
+ 
+ bool MediaRecorder::isTypeSupported(ExecutionContext* context,
+                                     const String& type) {
++  // Use the same MIME parser and encoder checks as native initialization.
+   MediaRecorderHandler* handler = MakeGarbageCollected<MediaRecorderHandler>(
+       context->GetTaskRunner(TaskType::kInternalMediaRealTime),
+       KeyFrameRequestProcessor::Configuration(),

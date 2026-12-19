@@ -64,16 +64,22 @@ $RecoveryDiagnostics = $null
 $RequireUpstreamCache = $UseUpstreamCache -or $UpstreamRunId -or ($env:CHROMIX_USE_UPSTREAM_CACHE -eq "1")
 $Fresh156 = $FreshNative -and $Revisions.ChromiumVersion -eq "156.0.8078.79"
 $Fresh157 = $FreshNative -and $Revisions.ChromiumVersion -eq "157.0.8103.78" -and $Arch -eq "x64"
-$FreshSource = $Fresh156 -or $Fresh157
+$Fresh159 = $FreshNative -and $Revisions.ChromiumVersion -eq "159.0.8154.58"
+$FreshSource = $Fresh156 -or $Fresh157 -or $Fresh159
 if ($Fresh157 -and $env:GITHUB_ACTIONS -eq "true" -and
     ($env:GITHUB_EVENT_NAME -ne "workflow_dispatch" -or
      ($env:GITHUB_WORKFLOW_REF -notmatch '/[.]github/workflows/build-win-x64-157-fresh[.]yml@refs/heads/' -and
       -not $CrubitRecovery -and -not $CompiledRecovery))) {
   throw "Windows157 fresh requires its explicitly authorized workflow; historical fresh entries cannot change versions"
 }
-$FreshHelper = if ($Fresh157) { "tools\windows157_fresh.py" } else { "tools\windows156_fresh.py" }
-$FreshLabel = if ($Revisions.ChromiumVersion -eq "157.0.8103.78") { "Windows157" } else { "Windows156" }
-$FreshOverlay = if ($Fresh157) { "windows157-native.gn" } else { "windows156-native.gn" }
+if ($Fresh159 -and $env:GITHUB_ACTIONS -eq "true" -and
+    ($env:GITHUB_EVENT_NAME -ne "workflow_dispatch" -or $CrubitRecovery -or $CompiledRecovery -or
+     $env:GITHUB_WORKFLOW_REF -notmatch "/[.]github/workflows/build-win-$Arch-159-fresh[.]yml@refs/heads/")) {
+  throw "Windows159 fresh requires its explicitly authorized workflow; historical fresh entries cannot change versions"
+}
+$FreshHelper = if ($Fresh159) { "tools\windows159_fresh.py" } elseif ($Fresh157) { "tools\windows157_fresh.py" } else { "tools\windows156_fresh.py" }
+$FreshLabel = if ($Revisions.ChromiumVersion -eq "159.0.8154.58") { "Windows159" } elseif ($Revisions.ChromiumVersion -eq "157.0.8103.78") { "Windows157" } else { "Windows156" }
+$FreshOverlay = if ($Fresh159) { "windows159-native.gn" } elseif ($Fresh157) { "windows157-native.gn" } else { "windows156-native.gn" }
 if ($Revisions.ChromiumVersion -eq "157.0.8103.78" -and $Arch -eq "arm64") {
   if ($FreshNative -or $BuildProfile -cne "native") { throw "Windows157 ARM64 requires cache and native PGO2" }
   $RequireUpstreamCache = $true
@@ -1048,7 +1054,7 @@ if ($FreshSource -and -not $FromSynced) {
   python (Join-Path $Repo $FreshHelper) --phase initialize --repo $Repo --workdir $WorkDir --arch $Arch
   if ($LASTEXITCODE -ne 0) { throw "$FreshLabel fresh identity initialization failed" }
 }
-if ($Revisions.ChromiumVersion -in @("156.0.8078.79", "157.0.8103.78") -and -not $RestoredUpstream -and
+if ($Revisions.ChromiumVersion -in @("156.0.8078.79", "157.0.8103.78", "159.0.8154.58") -and -not $RestoredUpstream -and
     -not $RequireUpstreamCache -and -not $FreshSource) {
   throw "$FreshLabel source preparation requires explicit -FreshNative; no implicit cold fallback"
 }
@@ -1253,6 +1259,10 @@ for relative, keys in RESTORED.items():
     python (Join-Path $Repo "tools\windows157_tools.py") --phase prepare --repo $Repo --workdir $WorkDir --arch $Arch
     if ($LASTEXITCODE -ne 0) { throw "Windows157 Crubit/MINIBRANCH preparation failed" }
   }
+  if ($Fresh159) {
+    python (Join-Path $Repo "tools\windows159_tools.py") --phase prepare --repo $Repo --workdir $WorkDir --arch $Arch
+    if ($LASTEXITCODE -ne 0) { throw "Windows159 Crubit/MINIBRANCH preparation failed" }
+  }
   $gn = Join-Path $OutDir "gn.exe"
   if ($CompiledRecovery -and -not (Test-Path $gn)) { throw "Retained compiled GN missing" }
   if (-not (Test-Path $gn)) {
@@ -1307,6 +1317,10 @@ for relative, keys in RESTORED.items():
   if ($Revisions.ChromiumVersion -eq "157.0.8103.78") {
     python (Join-Path $Repo "tools\windows157_tools.py") --phase probe --repo $Repo --workdir $WorkDir --arch $Arch
     if ($LASTEXITCODE -ne 0) { throw "Windows157 native host generators/PGO validation failed" }
+  }
+  if ($Revisions.ChromiumVersion -eq "159.0.8154.58") {
+    python (Join-Path $Repo "tools\windows159_tools.py") --phase probe --repo $Repo --workdir $WorkDir --arch $Arch
+    if ($LASTEXITCODE -ne 0) { throw "Windows159 native host generators/PGO validation failed" }
   }
   if ($RestoredUpstream) {
     Write-Host "==> recording incremental Ninja plan for restored upstream source/out/Default"

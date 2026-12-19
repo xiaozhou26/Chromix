@@ -1,0 +1,35 @@
+diff --git a/third_party/blink/renderer/modules/webgpu/gpu_supported_limits.cc b/third_party/blink/renderer/modules/webgpu/gpu_supported_limits.cc
+--- a/third_party/blink/renderer/modules/webgpu/gpu_supported_limits.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_supported_limits.cc
+@@ -5,6 +5,7 @@
+ #include "third_party/blink/renderer/modules/webgpu/gpu_supported_limits.h"
+ 
+ #include <algorithm>
++#include <bit>
+ 
+ #include "base/numerics/checked_math.h"
+ #include "third_party/blink/renderer/bindings/core/v8/v8_union_undefined_unsignedlonglongenforcerange.h"
+@@ -71,6 +72,8 @@
+ // GPUSupportedLimits
+ 
+ GPUSupportedLimits::GPUSupportedLimits(const ComboLimits& limits) {
++  // Shared by adapter and device: getters must reflect Dawn's validated limits,
++  // not independently configured capabilities.
+   limits.UnlinkedCopyTo(&limits_);
+ }
+ 
+@@ -103,6 +106,14 @@
+                  #name, limitRawIntegerValue));                               \
+       return false;                                                           \
+     }                                                                         \
++    if ((limitName == "minUniformBufferOffsetAlignment" ||                    \
++         limitName == "minStorageBufferOffsetAlignment") &&                   \
++        !std::has_single_bit(static_cast<T>(value.ValueOrDie()))) {           \
++      resolver->RejectWithDOMException(                                       \
++          DOMExceptionCode::kOperationError,                                  \
++          "Required " #name " limit must be a power of two.");                \
++      return false;                                                           \
++    }                                                                         \
+     out->name = value.ValueOrDie();                                           \
+     continue;                                                                 \
+   }

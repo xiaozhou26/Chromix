@@ -1,0 +1,21 @@
+diff --git a/services/network/p2p/socket_manager.h b/services/network/p2p/socket_manager.h
+--- a/services/network/p2p/socket_manager.h
++++ b/services/network/p2p/socket_manager.h
+@@ -34,6 +34,7 @@
+ #include "net/socket/datagram_client_socket.h"
+ #include "services/network/p2p/socket.h"
+ #include "services/network/p2p/socket_throttler.h"
++#include "services/network/p2p/socks5_udp_relay_socket.h"
+ #include "services/network/public/cpp/p2p_socket_type.h"
+ #include "services/network/public/mojom/p2p.mojom.h"
+ #include "services/network/public/mojom/p2p_trusted.mojom.h"
+@@ -160,6 +161,9 @@
+   std::unique_ptr<ProxyResolvingClientSocketFactory>
+       proxy_resolving_socket_factory_;
+ 
++  // Set while WebRTC UDP goes through the proxy. Outlives |sockets_|.
++  std::unique_ptr<P2PRelayHosts> relay_hosts_;
++
+   base::flat_map<P2PSocket*, std::unique_ptr<P2PSocket>> sockets_;
+ 
+   std::set<std::unique_ptr<DnsRequest>, base::UniquePtrComparator>

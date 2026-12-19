@@ -1,0 +1,51 @@
+diff --git a/net/socket/socks5_client_socket.cc b/net/socket/socks5_client_socket.cc
+--- a/net/socket/socks5_client_socket.cc
++++ b/net/socket/socks5_client_socket.cc
+@@ -39,12 +39,14 @@
+     std::unique_ptr<StreamSocket> transport_socket,
+     const HostPortPair& destination,
+     const NetworkTrafficAnnotationTag& traffic_annotation,
+-    std::optional<Credentials> credentials)
++    std::optional<Credentials> credentials,
++    Command command)
+     : io_callback_(base::BindRepeating(&SOCKS5ClientSocket::OnIOComplete,
+                                        base::Unretained(this))),
+       transport_socket_(std::move(transport_socket)),
+       destination_(destination),
+       credentials_(std::move(credentials)),
++      command_(command),
+       net_log_(transport_socket_->NetLog()),
+       traffic_annotation_(traffic_annotation) {}
+ 
+@@ -437,6 +439,15 @@
+ 
+ scoped_refptr<DrainableIOBuffer> SOCKS5ClientSocket::BuildHandshakeWriteBuffer()
+     const {
++  if (command_ == Command::kUdpAssociate) {
++    // No source address is announced: it is not known which one the proxy sees.
++    auto associate = base::MakeRefCounted<VectorIOBuffer>(std::vector<uint8_t>{
++        kSOCKS5Version, 0x03, kNullByte, kEndPointResolvedIPv4, 0, 0, 0, 0, 0,
++        0});
++    const int size = associate->size();
++    return base::MakeRefCounted<DrainableIOBuffer>(std::move(associate), size);
++  }
++
+   std::vector<uint8_t> handshake;
+   handshake.reserve(7 + destination_.host().size());
+ 
+@@ -564,6 +575,15 @@
+   // of the response since they represent the SOCKSv5 endpoint and have
+   // no use when doing a tunnel connection.
+   if (read_buf_->RemainingCapacity() == 0) {
++    if (command_ == Command::kUdpAssociate) {
++      const base::span<const uint8_t> reply = read_buf_->span_before_offset();
++      IPAddress address;
++      if (reply[3] != kEndPointDomain) {
++        address = IPAddress(reply.subspan(4u, reply.size() - 6));
++      }
++      bound_endpoint_ =
++          IPEndPoint(address, base::U16FromBigEndian(reply.last<2>()));
++    }
+     completed_handshake_ = true;
+     read_buf_.reset();
+     next_state_ = STATE_NONE;

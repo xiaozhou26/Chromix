@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux builds; x64 -> arm64 requires a full restored upstream cache.
+# Linux builds; x64 -> arm64 requires a full restored upstream cache, except for 159.
 set -euo pipefail
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO/build/posix/upstream-cache.sh"
@@ -28,7 +28,17 @@ case "$(uname -s):$HOST_ARCH:$ARCH" in
   Linux:x64:x64|Linux:arm64:arm64|Linux:x64:arm64) ;;
   *) echo "unsupported Linux host/target pair: $HOST_ARCH -> $ARCH" >&2; exit 2 ;;
 esac
-if [ "$HOST_ARCH" != "$ARCH" ] && [ ! -f "$WORK/src/.chromix-upstream-restored.json" ]; then
+# 159 builds both targets from source on an x64 host with Chromium's own toolchains.
+LINUX159=0
+[ "$(tr -d '\r\n' < "$REPO/CHROMIUM_LINUX_VERSION")" != 159.0.8154.58 ] || LINUX159=1
+if [ "$LINUX159" = 1 ]; then
+  if [ "$HOST_ARCH" != x64 ]; then
+    echo "Linux159 requires an x64 build host: Chromium publishes no arm64 Linux toolchain" >&2; exit 2
+  fi
+  if [ "${CHROMIX_USE_UPSTREAM_CACHE:-0}" != 0 ] || [ -n "${CHROMIX_UPSTREAM_CACHE_DIR:-}" ]; then
+    echo "Linux159 builds from source and accepts no upstream cache" >&2; exit 2
+  fi
+elif [ "$HOST_ARCH" != "$ARCH" ] && [ ! -f "$WORK/src/.chromix-upstream-restored.json" ]; then
   echo "Linux x64 -> arm64 requires a full restored upstream cache; cold cross builds are unsupported" >&2
   exit 2
 fi
@@ -70,11 +80,29 @@ ln -sfn "$(command -v clang-format)" buildtools/linux64-format/clang-format
 mkdir -p "third_party/dawn/tools/golang/linux-$GO_ARCH/bin"
 ln -sfn "$(command -v go)" "third_party/dawn/tools/golang/linux-$GO_ARCH/bin/go"
 "third_party/dawn/tools/golang/linux-$GO_ARCH/bin/go" version
+if [ "$LINUX159" = 1 ]; then
+  # portablelinux reads these two from /usr/bin. The source archive ships the
+  # official binaries, so use those rather than whatever npm serves today.
+  for entry in esbuild:third_party/devtools-frontend/src/third_party/esbuild/esbuild \
+               tsc:third_party/typescript/linux-amd64/src/lib/tsc; do
+    binary="$SRC/${entry#*:}"
+    target="/usr/bin/${entry%%:*}"
+    if [ ! -x "$binary" ]; then
+      echo "the source archive's ${entry%%:*} is missing: $binary" >&2; exit 1
+    fi
+    cmp -s "$binary" "$target" && continue
+    if [ "${GITHUB_ACTIONS:-}" != true ]; then
+      echo "Linux159 needs the archive's ${entry%%:*}; run: sudo ln -sfn '$binary' $target" >&2; exit 1
+    fi
+    sudo ln -sfn "$binary" "$target"
+  done
+  test "$(/usr/bin/esbuild --version)" = 0.28.2
+fi
 if [ -f "$SRC/.chromix-upstream-restored.json" ]; then
   bash "$REPO/build/posix/prepare-restored-tools.sh" "$WORK" linux "$ARCH"
 fi
 if [ ! -f "$SRC/.chromix-toolchain-ready" ]; then
-  if [ "$HOST_ARCH" != "$ARCH" ]; then
+  if [ "$HOST_ARCH" != "$ARCH" ] && [ "$LINUX159" != 1 ]; then
     echo "restored cross tool preparation did not complete; cold cross builds are unsupported" >&2; exit 1
   fi
   if [ -f "$SRC/.chromix-domain-substituted" ]; then
@@ -94,6 +122,9 @@ if [ ! -f "$SRC/.chromix-toolchain-ready" ]; then
     python3 tools/rust/build_rust.py --skip-test
   fi
   python3 build/linux/sysroot_scripts/install-sysroot.py --arch="$SYSROOT_ARCH"
+  if [ "$HOST_ARCH" != "$ARCH" ]; then
+    python3 build/linux/sysroot_scripts/install-sysroot.py --arch=amd64
+  fi
   if [ "$HOST_ARCH" = arm64 ] && [ ! -x third_party/rust-toolchain/bin/bindgen ]; then
     python3 tools/rust/build_bindgen.py --skip-test
   fi
@@ -126,6 +157,12 @@ printf 'target_cpu = "%s"\nv8_target_cpu = "%s"\n' "$ARCH" "$ARCH" > "$WORK/targ
 GN_INPUTS=("$WORK/tooling/ungoogled-chromium/flags.gn"
   "$WORK/tooling/ungoogled-chromium-portablelinux/flags.linux.gn"
   "$REPO/build/args.gn" "$WORK/target.gn")
+if [ "$LINUX159" = 1 ]; then
+  # portablelinux builds Crubit itself against a rustup sysroot. Chromium's
+  # package carries a matching Crubit, and its std lists its own dependencies.
+  printf 'rust_crubit_root = "//third_party/rust-toolchain"\nadded_rust_stdlib_libs = []\n' > "$WORK/linux159.gn"
+  GN_INPUTS+=("$WORK/linux159.gn")
+fi
 GN_OPTIONS=(--build-profile "$BUILD_PROFILE")
 if [ -f "$SRC/.chromix-upstream-restored.json" ]; then
   GN_INPUTS=("$OUT/args.gn" "${GN_INPUTS[@]}")

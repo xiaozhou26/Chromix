@@ -1,0 +1,654 @@
+diff --git a/services/network/p2p/socks5_udp_relay_socket.cc b/services/network/p2p/socks5_udp_relay_socket.cc
+new file mode 100644
+--- /dev/null
++++ b/services/network/p2p/socks5_udp_relay_socket.cc
+@@ -0,0 +1,649 @@
++// Copyright 2026. WebRTC UDP over a SOCKS5 proxy (RFC 1928 UDP ASSOCIATE).
++#include "services/network/p2p/socks5_udp_relay_socket.h"
++
++#include <algorithm>
++#include <utility>
++
++#include "base/functional/bind.h"
++#include "base/location.h"
++#include "base/numerics/byte_conversions.h"
++#include "base/numerics/safe_conversions.h"
++#include "base/strings/string_util.h"
++#include "base/task/sequenced_task_runner.h"
++#include "net/base/network_handle.h"
++#include "net/base/proxy_chain.h"
++#include "net/base/proxy_server.h"
++#include "net/base/request_priority.h"
++#include "net/dns/public/host_resolver_results.h"
++#include "net/http/http_network_session.h"
++#include "net/http/http_request_headers.h"
++#include "net/log/net_log_source.h"
++#include "net/proxy_resolution/proxy_resolution_service.h"
++#include "net/socket/client_socket_factory.h"
++#include "net/socket/socks_connect_job.h"
++#include "net/socket/transport_client_socket.h"
++#include "net/url_request/url_request_context.h"
++#include "url/gurl.h"
++
++namespace network {
++
++namespace {
++
++constexpr int kDatagramBufferSize = 65536;
++constexpr int kControlBufferSize = 256;
++constexpr base::TimeDelta kAssociationTimeout = base::Seconds(20);
++// A gather sends a handful of datagrams; media starts after the association.
++constexpr size_t kMaxOutgoing = 256;
++constexpr size_t kMaxReceived = 1024;
++constexpr size_t kMaxNamedQueries = 256;
++constexpr size_t kMaxPlaceholders = 4096;
++constexpr int kMaxReadsPerTask = 64;
++constexpr int kMaxConsecutiveRelayErrors = 16;
++
++constexpr uint8_t kAddressIPv4 = 0x01;
++constexpr uint8_t kAddressDomain = 0x03;
++constexpr uint8_t kAddressIPv6 = 0x04;
++constexpr size_t kMaxDomainLength = 255;
++
++constexpr size_t kStunHeaderSize = 20;
++constexpr size_t kStunTransactionIdOffset = 8;
++constexpr uint8_t kStunMagicCookie[] = {0x21, 0x12, 0xA4, 0x42};
++
++// Empty unless |data| is a STUN message.
++std::string StunTransactionId(base::span<const uint8_t> data) {
++  if (data.size() < kStunHeaderSize || (data[0] & 0xC0) != 0 ||
++      !std::ranges::equal(data.subspan(4u, 4u), kStunMagicCookie)) {
++    return std::string();
++  }
++  const auto id =
++      data.subspan(kStunTransactionIdOffset,
++                   kStunHeaderSize - kStunTransactionIdOffset);
++  return std::string(id.begin(), id.end());
++}
++
++}  // namespace
++
++P2PRelayHosts::P2PRelayHosts() = default;
++P2PRelayHosts::~P2PRelayHosts() = default;
++
++net::IPAddress P2PRelayHosts::PlaceholderFor(const std::string& host) {
++  std::string name = base::ToLowerASCII(host);
++  if (name.ends_with('.')) {
++    name.pop_back();
++  }
++  if (name.empty() || name.size() > kMaxDomainLength) {
++    return net::IPAddress();
++  }
++  if (auto it = placeholders_.find(name); it != placeholders_.end()) {
++    return it->second;
++  }
++  if (placeholders_.size() >= kMaxPlaceholders) {
++    return net::IPAddress();
++  }
++  // 240.0.0.0/4 is reserved, so no real peer has one of these. It is also
++  // outside the local address spaces, which would prompt for local network
++  // access.
++  const size_t index = placeholders_.size() + 1;
++  const net::IPAddress address(240, 0, static_cast<uint8_t>(index >> 8),
++                               static_cast<uint8_t>(index & 0xFF));
++  placeholders_.emplace(name, address);
++  hosts_.emplace(address, name);
++  return address;
++}
++
++const std::string* P2PRelayHosts::HostFor(const net::IPAddress& address) const {
++  auto it = hosts_.find(address);
++  return it == hosts_.end() ? nullptr : &it->second;
++}
++
++void P2PRelayHosts::SetLocalAddresses(std::set<net::IPAddress> addresses) {
++  local_addresses_ = std::move(addresses);
++}
++
++bool P2PRelayHosts::IsThisMachine(const net::IPAddress& address) const {
++  return address.IsLoopback() || local_addresses_.contains(address);
++}
++
++Socks5UdpRelaySocket::Channel::Channel() = default;
++Socks5UdpRelaySocket::Channel::~Channel() = default;
++
++Socks5UdpRelaySocket::Packet::Packet(base::span<const uint8_t> payload,
++                                     const net::IPEndPoint& source)
++    : data(payload.begin(), payload.end()), from(source) {}
++Socks5UdpRelaySocket::Packet::Packet(Packet&&) = default;
++Socks5UdpRelaySocket::Packet& Socks5UdpRelaySocket::Packet::operator=(
++    Packet&&) = default;
++Socks5UdpRelaySocket::Packet::~Packet() = default;
++
++Socks5UdpRelaySocket::Socks5UdpRelaySocket(
++    net::URLRequestContext* context,
++    P2PRelayHosts* hosts,
++    const net::NetworkAnonymizationKey& network_anonymization_key,
++    const net::NetworkTrafficAnnotationTag& traffic_annotation,
++    net::NetLog* net_log)
++    : context_(context),
++      hosts_(hosts),
++      network_anonymization_key_(network_anonymization_key),
++      traffic_annotation_(traffic_annotation),
++      net_log_(net_log) {
++  host_.socket =
++      std::make_unique<net::UDPServerSocket>(net_log, net::NetLogSource());
++}
++
++Socks5UdpRelaySocket::~Socks5UdpRelaySocket() = default;
++
++int Socks5UdpRelaySocket::Listen(const net::IPEndPoint& address) {
++  const int result = host_.socket->Listen(address);
++  if (result == net::OK) {
++    StartAssociation();
++  }
++  return result;
++}
++
++int Socks5UdpRelaySocket::RecvFrom(net::IOBuffer* buf,
++                                   int buf_len,
++                                   net::IPEndPoint* address,
++                                   net::CompletionOnceCallback callback) {
++  DCHECK(recv_callback_.is_null());
++  if (!received_.empty() || receive_error_ != net::OK) {
++    return TakePacket(buf, buf_len, address);
++  }
++  recv_buffer_ = buf;
++  recv_buffer_length_ = buf_len;
++  recv_address_ = address;
++  recv_callback_ = std::move(callback);
++  if (!host_.reading) {
++    // Posted: a read that completes at once would run |callback| in here.
++    host_.reading = true;
++    base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE,
++        base::BindOnce(&Socks5UdpRelaySocket::Read, weak_factory_.GetWeakPtr(),
++                       base::Unretained(&host_)));
++  }
++  return net::ERR_IO_PENDING;
++}
++
++int Socks5UdpRelaySocket::SendTo(net::IOBuffer* buf,
++                                 int buf_len,
++                                 const net::IPEndPoint& address,
++                                 net::CompletionOnceCallback callback) {
++  if (hosts_->IsThisMachine(address.address())) {
++    return host_.socket->SendTo(buf, buf_len, address, std::move(callback));
++  }
++  // A dropped datagram reports success, as one lost on the network does.
++  if (state_ == State::kFailed || outgoing_.size() >= kMaxOutgoing) {
++    return buf_len;
++  }
++  std::vector<uint8_t> frame =
++      Frame(buf->first(base::checked_cast<size_t>(buf_len)), address);
++  if (!frame.empty()) {
++    outgoing_.push_back(std::move(frame));
++    FlushToRelay();
++  }
++  return buf_len;
++}
++
++void Socks5UdpRelaySocket::StartAssociation() {
++  association_timer_.Start(FROM_HERE, kAssociationTimeout,
++                           base::BindOnce(&Socks5UdpRelaySocket::FailRelay,
++                                          base::Unretained(this)));
++  // Datagrams go to many destinations over one association, so the proxy is
++  // chosen without one. A name no bypass rule matches gets the general proxy.
++  const int result = context_->proxy_resolution_service()->ResolveProxy(
++      GURL("https://webrtc-udp.invalid/"), net::HttpRequestHeaders::kPostMethod,
++      network_anonymization_key_, net::handles::kInvalidNetworkHandle,
++      &proxy_info_,
++      base::BindOnce(&Socks5UdpRelaySocket::OnProxyResolved,
++                     base::Unretained(this)),
++      &proxy_request_, host_.socket->NetLog(), net::DEFAULT_PRIORITY);
++  if (result != net::ERR_IO_PENDING) {
++    OnProxyResolved(result);
++  }
++}
++
++void Socks5UdpRelaySocket::OnProxyResolved(int result) {
++  proxy_request_.reset();
++  if (result != net::OK || proxy_info_.is_empty()) {
++    return FailRelay();
++  }
++  // Anything else, a direct route included, carries no proxied UDP.
++  const net::ProxyChain& chain = proxy_info_.proxy_chain();
++  if (!chain.IsValid() || !chain.is_single_proxy() ||
++      chain.First().scheme() != net::ProxyServer::SCHEME_SOCKS5) {
++    return FailRelay();
++  }
++  const net::HostPortPair proxy = chain.First().host_port_pair();
++  if (net::ReadSocks5LaunchCredentials(proxy, &credentials_) != net::OK) {
++    return FailRelay();
++  }
++  host_request_ = context_->host_resolver()->CreateRequest(
++      proxy, network_anonymization_key_, net::handles::kInvalidNetworkHandle,
++      host_.socket->NetLog(), std::nullopt);
++  result = host_request_->Start(base::BindOnce(
++      &Socks5UdpRelaySocket::OnProxyHostResolved, base::Unretained(this)));
++  if (result != net::ERR_IO_PENDING) {
++    OnProxyHostResolved(result);
++  }
++}
++
++void Socks5UdpRelaySocket::OnProxyHostResolved(int result) {
++  if (result != net::OK) {
++    return FailRelay();
++  }
++  transport_ = context_->GetNetworkSessionContext()
++                   ->client_socket_factory->CreateTransportClientSocket(
++                       host_request_->GetAddressResults(),
++                       net::handles::kInvalidNetworkHandle,
++                       /*socket_performance_watcher=*/nullptr,
++                       /*network_quality_estimator=*/nullptr, net_log_,
++                       net::NetLogSource());
++  host_request_.reset();
++  result = transport_->Connect(base::BindOnce(
++      &Socks5UdpRelaySocket::OnProxyConnected, base::Unretained(this)));
++  if (result != net::ERR_IO_PENDING) {
++    OnProxyConnected(result);
++  }
++}
++
++void Socks5UdpRelaySocket::OnProxyConnected(int result) {
++  if (result != net::OK) {
++    return FailRelay();
++  }
++  control_ = std::make_unique<net::SOCKS5ClientSocket>(
++      std::move(transport_), net::HostPortPair(), traffic_annotation_,
++      std::move(credentials_), net::SOCKS5ClientSocket::Command::kUdpAssociate);
++  credentials_.reset();
++  result = control_->Connect(base::BindOnce(&Socks5UdpRelaySocket::OnAssociated,
++                                            base::Unretained(this)));
++  if (result != net::ERR_IO_PENDING) {
++    OnAssociated(result);
++  }
++}
++
++void Socks5UdpRelaySocket::OnAssociated(int result) {
++  net::IPEndPoint proxy;
++  if (result != net::OK || control_->GetPeerAddress(&proxy) != net::OK) {
++    return FailRelay();
++  }
++  // An unspecified address means the proxy's own. So does a private one from a
++  // proxy at a public address: it is from inside the proxy's NAT, and sending
++  // there would put the datagrams on this machine's network. A named relay is
++  // taken to be the proxy too, rather than resolved here.
++  relay_endpoint_ = control_->bound_endpoint();
++  const net::IPAddress& address = relay_endpoint_.address();
++  if (address.empty() || address.IsZero() ||
++      (!address.IsPubliclyRoutable() && proxy.address().IsPubliclyRoutable())) {
++    relay_endpoint_ = net::IPEndPoint(proxy.address(), relay_endpoint_.port());
++  }
++  if (relay_endpoint_.port() == 0) {
++    return FailRelay();
++  }
++
++  // Not bound to the host candidate's address, so that the datagrams leave
++  // from the address the control connection does, the one a relay expects.
++  relay_.socket =
++      std::make_unique<net::UDPServerSocket>(net_log_, net::NetLogSource());
++  const net::IPAddress any = relay_endpoint_.address().IsIPv4()
++                                 ? net::IPAddress::IPv4AllZeros()
++                                 : net::IPAddress::IPv6AllZeros();
++  if (relay_.socket->Listen(net::IPEndPoint(any, 0)) != net::OK) {
++    return FailRelay();
++  }
++  if (receive_buffer_size_ > 0) {
++    relay_.socket->SetReceiveBufferSize(receive_buffer_size_);
++  }
++  if (send_buffer_size_ > 0) {
++    relay_.socket->SetSendBufferSize(send_buffer_size_);
++  }
++  association_timer_.Stop();
++  state_ = State::kRelaying;
++  FlushToRelay();
++  WatchControlConnection();
++  if (state_ == State::kRelaying) {
++    relay_.reading = true;
++    Read(&relay_);
++  }
++}
++
++void Socks5UdpRelaySocket::WatchControlConnection() {
++  if (!control_buffer_) {
++    control_buffer_ =
++        base::MakeRefCounted<net::IOBufferWithSize>(kControlBufferSize);
++  }
++  const int result = control_->Read(
++      control_buffer_.get(), control_buffer_->size(),
++      base::BindOnce(&Socks5UdpRelaySocket::OnControlRead,
++                     base::Unretained(this)));
++  // A proxy has nothing to say here, so data ends the association as well.
++  if (result != net::ERR_IO_PENDING) {
++    FailRelay();
++  }
++}
++
++void Socks5UdpRelaySocket::OnControlRead(int result) {
++  FailRelay();
++}
++
++void Socks5UdpRelaySocket::FailRelay() {
++  state_ = State::kFailed;
++  association_timer_.Stop();
++  proxy_request_.reset();
++  host_request_.reset();
++  transport_.reset();
++  control_.reset();
++  relay_.socket.reset();
++  relay_.reading = false;
++  relay_write_buffer_.reset();
++  relay_write_pending_ = false;
++  outgoing_.clear();
++  named_queries_.clear();
++}
++
++void Socks5UdpRelaySocket::Read(Channel* channel) {
++  if (!channel->socket) {
++    return;
++  }
++  if (!channel->buffer) {
++    channel->buffer =
++        base::MakeRefCounted<net::IOBufferWithSize>(kDatagramBufferSize);
++  }
++  for (int i = 0; i < kMaxReadsPerTask; ++i) {
++    const int result = channel->socket->RecvFrom(
++        channel->buffer.get(), channel->buffer->size(), &channel->from,
++        base::BindOnce(&Socks5UdpRelaySocket::OnRead,
++                       weak_factory_.GetWeakPtr(), base::Unretained(channel)));
++    if (result == net::ERR_IO_PENDING || !HandleRead(channel, result)) {
++      CompleteRecv();
++      return;
++    }
++  }
++  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
++      FROM_HERE,
++      base::BindOnce(&Socks5UdpRelaySocket::Read, weak_factory_.GetWeakPtr(),
++                     base::Unretained(channel)));
++  CompleteRecv();
++}
++
++void Socks5UdpRelaySocket::OnRead(Channel* channel, int result) {
++  if (HandleRead(channel, result)) {
++    Read(channel);
++  } else {
++    CompleteRecv();
++  }
++}
++
++bool Socks5UdpRelaySocket::HandleRead(Channel* channel, int result) {
++  const bool from_relay = channel == &relay_;
++  if (result < 0) {
++    if (!from_relay) {
++      // The owner knows which errors are transient, and reads again if so.
++      receive_error_ = result;
++      channel->reading = false;
++      return false;
++    }
++    if (++channel->consecutive_errors < kMaxConsecutiveRelayErrors) {
++      return true;
++    }
++    FailRelay();
++    return false;
++  }
++  channel->consecutive_errors = 0;
++  const auto data =
++      std::as_const(*channel->buffer).first(static_cast<size_t>(result));
++  if (from_relay) {
++    // Only the relay speaks for the network.
++    if (channel->from == relay_endpoint_) {
++      HandleRelayed(data);
++    }
++  } else if (hosts_->IsThisMachine(channel->from.address())) {
++    Deliver(data, channel->from);
++  }
++  return true;
++}
++
++void Socks5UdpRelaySocket::HandleRelayed(base::span<const uint8_t> datagram) {
++  // RSV(2) FRAG(1) ATYP(1) ADDR PORT(2). Fragments are optional to support.
++  if (datagram.size() < 4 || datagram[0] || datagram[1] || datagram[2]) {
++    return;
++  }
++  size_t address_size;
++  if (datagram[3] == kAddressIPv4) {
++    address_size = net::IPAddress::kIPv4AddressSize;
++  } else if (datagram[3] == kAddressIPv6) {
++    address_size = net::IPAddress::kIPv6AddressSize;
++  } else {
++    return;
++  }
++  const size_t header_size = 4 + address_size + 2;
++  if (datagram.size() <= header_size) {
++    return;
++  }
++  const net::IPEndPoint source(
++      net::IPAddress(datagram.subspan(4u, address_size)),
++      base::U16FromBigEndian(
++          datagram.subspan(4 + address_size).first<2u>()));
++  const auto payload = datagram.subspan(header_size);
++  Deliver(payload, KnownSource(source, payload));
++}
++
++void Socks5UdpRelaySocket::Deliver(base::span<const uint8_t> payload,
++                                   const net::IPEndPoint& from) {
++  if (!payload.empty() && received_.size() < kMaxReceived) {
++    received_.emplace_back(payload, from);
++  }
++}
++
++int Socks5UdpRelaySocket::TakePacket(net::IOBuffer* buf,
++                                     int buf_len,
++                                     net::IPEndPoint* address) {
++  if (received_.empty()) {
++    return std::exchange(receive_error_, net::OK);
++  }
++  const Packet packet = std::move(received_.front());
++  received_.pop_front();
++  if (packet.data.size() > base::checked_cast<size_t>(buf_len)) {
++    return net::ERR_MSG_TOO_BIG;
++  }
++  buf->first(packet.data.size()).copy_from(packet.data);
++  *address = packet.from;
++  return base::checked_cast<int>(packet.data.size());
++}
++
++void Socks5UdpRelaySocket::CompleteRecv() {
++  if (recv_callback_.is_null() ||
++      (received_.empty() && receive_error_ == net::OK)) {
++    return;
++  }
++  const int result =
++      TakePacket(recv_buffer_.get(), recv_buffer_length_, recv_address_);
++  recv_buffer_.reset();
++  recv_address_ = nullptr;
++  std::move(recv_callback_).Run(result);
++  // |this| may be gone.
++}
++
++net::IPEndPoint Socks5UdpRelaySocket::KnownSource(
++    const net::IPEndPoint& source,
++    base::span<const uint8_t> payload) {
++  if (auto query = named_queries_.find(StunTransactionId(payload));
++      query != named_queries_.end()) {
++    const net::IPEndPoint placeholder = query->second;
++    named_queries_.erase(query);
++    resolved_.insert_or_assign(placeholder, source);
++    placeholder_of_.insert_or_assign(source, placeholder);
++    return placeholder;
++  }
++  auto it = placeholder_of_.find(source);
++  return it == placeholder_of_.end() ? source : it->second;
++}
++
++std::vector<uint8_t> Socks5UdpRelaySocket::Frame(
++    base::span<const uint8_t> payload,
++    const net::IPEndPoint& destination) {
++  std::vector<uint8_t> frame = {0, 0, 0};
++  net::IPAddress address = destination.address();
++  uint16_t port = destination.port();
++  const std::string* host = hosts_->HostFor(address);
++  if (host) {
++    const std::string id = StunTransactionId(payload);
++    if (!id.empty()) {
++      if (named_queries_.size() >= kMaxNamedQueries) {
++        named_queries_.erase(named_queries_.begin());
++      }
++      named_queries_.insert_or_assign(id, destination);
++    }
++    // Keep to the address that answered: TURN state lives on one server.
++    if (auto it = resolved_.find(destination); it != resolved_.end()) {
++      address = it->second.address();
++      port = it->second.port();
++      host = nullptr;
++    } else if (id.empty()) {
++      return {};
++    }
++  }
++  if (host) {
++    frame.push_back(kAddressDomain);
++    frame.push_back(base::checked_cast<uint8_t>(host->size()));
++    frame.insert(frame.end(), host->begin(), host->end());
++  } else {
++    if (address.IsIPv4MappedIPv6()) {
++      address = net::ConvertIPv4MappedIPv6ToIPv4(address);
++    }
++    frame.push_back(address.IsIPv4() ? kAddressIPv4 : kAddressIPv6);
++    frame.insert(frame.end(), address.bytes().begin(), address.bytes().end());
++  }
++  const auto network_port = base::U16ToBigEndian(port);
++  frame.insert(frame.end(), network_port.begin(), network_port.end());
++  frame.insert(frame.end(), payload.begin(), payload.end());
++  return frame;
++}
++
++void Socks5UdpRelaySocket::FlushToRelay() {
++  while (state_ == State::kRelaying && !relay_write_pending_ &&
++         !outgoing_.empty()) {
++    relay_write_buffer_ =
++        base::MakeRefCounted<net::VectorIOBuffer>(std::move(outgoing_.front()));
++    outgoing_.pop_front();
++    const int result = relay_.socket->SendTo(
++        relay_write_buffer_.get(), relay_write_buffer_->size(),
++        relay_endpoint_,
++        base::BindOnce(&Socks5UdpRelaySocket::OnRelayWrite,
++                       weak_factory_.GetWeakPtr()));
++    // A failed write is a lost datagram.
++    relay_write_pending_ = result == net::ERR_IO_PENDING;
++  }
++}
++
++void Socks5UdpRelaySocket::OnRelayWrite(int result) {
++  relay_write_pending_ = false;
++  FlushToRelay();
++}
++
++int Socks5UdpRelaySocket::SetReceiveBufferSize(int32_t size) {
++  receive_buffer_size_ = size;
++  if (relay_.socket) {
++    relay_.socket->SetReceiveBufferSize(size);
++  }
++  return host_.socket->SetReceiveBufferSize(size);
++}
++
++int Socks5UdpRelaySocket::SetSendBufferSize(int32_t size) {
++  send_buffer_size_ = size;
++  if (relay_.socket) {
++    relay_.socket->SetSendBufferSize(size);
++  }
++  return host_.socket->SetSendBufferSize(size);
++}
++
++void Socks5UdpRelaySocket::AllowAddressReuse() {
++  host_.socket->AllowAddressReuse();
++}
++
++void Socks5UdpRelaySocket::AllowBroadcast() {
++  host_.socket->AllowBroadcast();
++}
++
++void Socks5UdpRelaySocket::AllowAddressSharingForMulticast() {
++  host_.socket->AllowAddressSharingForMulticast();
++}
++
++// Multicast would leave this machine around the proxy.
++int Socks5UdpRelaySocket::JoinGroup(const net::IPAddress& group_address) const {
++  return net::ERR_NOT_IMPLEMENTED;
++}
++
++int Socks5UdpRelaySocket::LeaveGroup(
++    const net::IPAddress& group_address) const {
++  return net::ERR_NOT_IMPLEMENTED;
++}
++
++int Socks5UdpRelaySocket::SetMulticastInterface(uint32_t interface_index) {
++  return net::ERR_NOT_IMPLEMENTED;
++}
++
++int Socks5UdpRelaySocket::SetMulticastTimeToLive(int time_to_live) {
++  return net::ERR_NOT_IMPLEMENTED;
++}
++
++int Socks5UdpRelaySocket::SetMulticastLoopbackMode(bool loopback) {
++  return net::ERR_NOT_IMPLEMENTED;
++}
++
++int Socks5UdpRelaySocket::SetDiffServCodePoint(net::DiffServCodePoint dscp) {
++  if (relay_.socket) {
++    relay_.socket->SetDiffServCodePoint(dscp);
++  }
++  return host_.socket->SetDiffServCodePoint(dscp);
++}
++
++void Socks5UdpRelaySocket::DetachFromThread() {
++  host_.socket->DetachFromThread();
++}
++
++void Socks5UdpRelaySocket::Close() {
++  FailRelay();
++  host_.socket->Close();
++}
++
++int Socks5UdpRelaySocket::GetPeerAddress(net::IPEndPoint* address) const {
++  return host_.socket->GetPeerAddress(address);
++}
++
++int Socks5UdpRelaySocket::GetLocalAddress(net::IPEndPoint* address) const {
++  return host_.socket->GetLocalAddress(address);
++}
++
++void Socks5UdpRelaySocket::UseNonBlockingIO() {
++  host_.socket->UseNonBlockingIO();
++}
++
++int Socks5UdpRelaySocket::SetDoNotFragment() {
++  return host_.socket->SetDoNotFragment();
++}
++
++int Socks5UdpRelaySocket::SetRecvTos() {
++  return host_.socket->SetRecvTos();
++}
++
++int Socks5UdpRelaySocket::SetTos(net::DiffServCodePoint dscp,
++                                 net::EcnCodePoint ecn) {
++  if (relay_.socket) {
++    relay_.socket->SetTos(dscp, ecn);
++  }
++  return host_.socket->SetTos(dscp, ecn);
++}
++
++void Socks5UdpRelaySocket::SetMsgConfirm(bool confirm) {
++  host_.socket->SetMsgConfirm(confirm);
++}
++
++const net::NetLogWithSource& Socks5UdpRelaySocket::NetLog() const {
++  return host_.socket->NetLog();
++}
++
++// The markings of relayed datagrams are the proxy's, not the sender's.
++net::DscpAndEcn Socks5UdpRelaySocket::GetLastTos() const {
++  return net::DscpAndEcn(net::DSCP_DEFAULT, net::ECN_DEFAULT);
++}
++
++}  // namespace network

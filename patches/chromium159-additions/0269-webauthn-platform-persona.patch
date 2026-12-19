@@ -1,0 +1,71 @@
+diff --git a/content/browser/webauth/authenticator_common_impl.cc b/content/browser/webauth/authenticator_common_impl.cc
+--- a/content/browser/webauth/authenticator_common_impl.cc
++++ b/content/browser/webauth/authenticator_common_impl.cc
+@@ -19,6 +19,7 @@
+ #include "base/barrier_callback.h"
+ #include "base/check.h"
+ #include "base/check_op.h"
++#include "base/command_line.h"
+ #include "base/containers/flat_set.h"
+ #include "base/containers/span.h"
+ #include "base/containers/to_vector.h"
+@@ -42,6 +43,7 @@
+ #include "base/task/sequenced_task_runner.h"
+ #include "base/time/time.h"
+ #include "base/timer/timer.h"
++#include "base/uxr_config.h"
+ #include "build/build_config.h"
+ #include "components/device_event_log/device_event_log.h"
+ #include "components/webauthn/core/browser/common_utils.h"
+@@ -162,6 +164,26 @@
+ 
+ namespace {
+ 
++// Whether the claimed machine has Windows Hello or Touch ID. Empty when the
++// host answers for itself.
++std::optional<bool> ClaimedPlatformAuthenticator() {
++  const std::string value =
++      base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
++          "uxr-webauthn-uvpaa");
++  if (value == "true" || value == "false") {
++    return value == "true";
++  }
++  switch (base::GetUxrForeignPlatformFromSwitches()) {
++    case base::UxrForeignPlatform::kWindows:
++    case base::UxrForeignPlatform::kMac:
++      return true;
++    case base::UxrForeignPlatform::kLinux:
++      return false;
++    case base::UxrForeignPlatform::kNone:
++      return std::nullopt;
++  }
++}
++
+ const char kImmediateTimeoutWhileWaitingForUi[] =
+     "WebAuthentication.GetAssertion.Immediate.TimeoutWhileWaitingForUi";
+ 
+@@ -2286,6 +2308,13 @@
+ 
+ void AuthenticatorCommonImpl::IsHybridTransportSupported(
+     base::OnceCallback<void(bool)> callback) {
++  // Phones connect over Bluetooth, which a claimed Windows or Mac laptop has.
++  const auto claimed = base::GetUxrForeignPlatformFromSwitches();
++  if (claimed == base::UxrForeignPlatform::kWindows ||
++      claimed == base::UxrForeignPlatform::kMac) {
++    std::move(callback).Run(true);
++    return;
++  }
+   if (!device::BluetoothAdapterFactory::Get()->IsLowEnergySupported()) {
+     std::move(callback).Run(false);
+     return;
+@@ -2339,6 +2368,10 @@
+     std::move(callback).Run(*is_uvpaa_override);
+     return;
+   }
++  if (const std::optional<bool> claimed = ClaimedPlatformAuthenticator()) {
++    std::move(callback).Run(*claimed);
++    return;
++  }
+ 
+   // Record IsUVPAA result in a UMA metric, but only if they're not the
+   // WebAuthenticationDelegate override value, so that results from the testing

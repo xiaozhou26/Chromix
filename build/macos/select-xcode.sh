@@ -6,7 +6,8 @@ select_macos_xcode() {
   local minimum_sdk=26 minimum_minor=0
   local repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
   if [[ "$(cat "$repo/CHROMIUM_MACOS_VERSION")" = 156.0.8078.79 ||
-        "$(cat "$repo/CHROMIUM_MACOS_VERSION")" = 157.0.8103.78 ]]; then
+        "$(cat "$repo/CHROMIUM_MACOS_VERSION")" = 157.0.8103.78 ||
+        "$(cat "$repo/CHROMIUM_MACOS_VERSION")" = 159.0.8154.58 ]]; then
     minimum_sdk=26.5
     minimum_minor=5
   fi

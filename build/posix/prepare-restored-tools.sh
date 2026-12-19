@@ -90,7 +90,8 @@ if [ "$PLATFORM" = macos ]; then
   if [ "$BINDGEN_NATIVE" != 1 ]; then
     python3 tools/rust/build_bindgen.py --skip-test
   fi
-  if [ "$(cat "$REPO/CHROMIUM_MACOS_VERSION")" = 157.0.8103.78 ]; then
+  case "$(cat "$REPO/CHROMIUM_MACOS_VERSION")" in 157.0.8103.78|159.0.8154.58) CRUBIT_PROBE=1 ;; *) CRUBIT_PROBE=0 ;; esac
+  if [ "$CRUBIT_PROBE" = 1 ]; then
     # Resource replacement removes the donor's host-built Crubit executable.
     probe_crubit() {
       python3 - "$REPO" "$SRC" "$ARCH" <<'PYCRUBIT'

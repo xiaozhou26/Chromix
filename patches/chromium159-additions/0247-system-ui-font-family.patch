@@ -1,0 +1,58 @@
+diff --git a/third_party/blink/renderer/platform/fonts/font_cache.cc b/third_party/blink/renderer/platform/fonts/font_cache.cc
+--- a/third_party/blink/renderer/platform/fonts/font_cache.cc
++++ b/third_party/blink/renderer/platform/fonts/font_cache.cc
+@@ -35,6 +35,7 @@
+ #include <memory>
+ 
+ #include "base/byte_size.h"
++#include "base/containers/span.h"
+ #include "base/debug/alias.h"
+ #include "base/feature_list.h"
+ #include "base/notreached.h"
+@@ -141,6 +142,26 @@
+   return nullptr;
+ }
+ 
++// The families system-ui stands for on the OS this launch presents, in order of
++// preference. Empty when the host resolves it as that OS does.
++base::span<const char* const> UxrForeignSystemUiFamilies() {
++  static constexpr const char* kWindows[] = {"Segoe UI"};
++  static constexpr const char* kMac[] = {"SF Pro Text", "Helvetica Neue",
++                                         "Helvetica"};
++  static constexpr const char* kLinux[] = {"Ubuntu", "Cantarell",
++                                           "DejaVu Sans"};
++  switch (base::UxrConfig::GetInstance().ForeignPlatform()) {
++    case base::UxrForeignPlatform::kWindows:
++      return kWindows;
++    case base::UxrForeignPlatform::kMac:
++      return kMac;
++    case base::UxrForeignPlatform::kLinux:
++      return kLinux;
++    case base::UxrForeignPlatform::kNone:
++      return {};
++  }
++}
++
+ bool UxrFontFamilyAllowed(const AtomicString& family) {
+   // Explicit policy uses the resolved family below, not the requested alias.
+   if (!base::UxrConfig::GetInstance().Get("uxr-font-policy").empty())
+@@ -298,6 +319,19 @@
+ 
+   TRACE_EVENT0("fonts", "FontCache::GetFontPlatformData");
+ 
++  // Only an installed face can stand in. Without one, system-ui stays the
++  // host's rather than becoming an unresolvable family.
++  if (creation_params.CreationType() == FontFaceCreationType::kFamily &&
++      creation_params.Family() == font_family_names::kSystemUi) {
++    for (const char* family : UxrForeignSystemUiFamilies()) {
++      if (const FontPlatformData* data = GetFontPlatformData(
++              font_description, FontFaceCreationParams(AtomicString(family)),
++              AlternateFontName::kNoAlternate)) {
++        return data;
++      }
++    }
++  }
++
+ #if !BUILDFLAG(IS_MAC)
+   if (creation_params.CreationType() == FontFaceCreationType::kFamily &&
+       creation_params.Family() == font_family_names::kSystemUi) {

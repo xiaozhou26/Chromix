@@ -109,7 +109,7 @@ class PrepareRestoredBuildTest(unittest.TestCase):
                 for name, content in fixture["sources"].items():
                     self.write(self.src / mac154.DEVTOOLS / name, content)
                 # Package integrity and native probes have separate generator tests.
-                packages = mock.patch.object(mac154, "package_identity", side_effect=lambda src, key: {"fixture": key})
+                packages = mock.patch.object(mac154, "package_identity", side_effect=lambda src, key, **_: {"fixture": key})
                 probes = mock.patch.object(mac154, "smoke", return_value={})
                 packages.start()
                 probes.start()

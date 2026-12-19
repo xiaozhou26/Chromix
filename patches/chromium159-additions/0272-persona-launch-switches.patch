@@ -1,0 +1,212 @@
+diff --git a/chrome/app/chrome_main.cc b/chrome/app/chrome_main.cc
+--- a/chrome/app/chrome_main.cc
++++ b/chrome/app/chrome_main.cc
+@@ -6,6 +6,7 @@
+ 
+ #include <stdint.h>
+ 
++#include <algorithm>
+ #include <iostream>
+ #include <vector>
+ #include <memory>
+@@ -24,6 +25,7 @@
+ #include "base/no_destructor.h"
+ #include "base/sampling_heap_profiler/poisson_allocation_sampler.h"
+ #include "base/time/time.h"
++#include "base/uxr_config.h"
+ #include "build/build_config.h"
+ #if !defined(BUILDING_CHROME_RENDERER)
+ #include "chrome/app/chrome_main_delegate.h"
+@@ -199,6 +201,32 @@
+       command_line->RemoveSwitch(key);
+       command_line->AppendSwitchNative(key, value);
+     }
++    // Without --fingerprint=<seed> every launch draws a new identity and keeps
++    // it until the browser exits. A relaunch copies this command line, so what
++    // the previous run drew is listed here and dropped before drawing again.
++    constexpr char kDrawn[] = "uxr-launch-drawn";
++    for (const auto& key : base::SplitString(
++             command_line->GetSwitchValueASCII(kDrawn), ",",
++             base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {
++      command_line->RemoveSwitch(key);
++    }
++    command_line->RemoveSwitch(kDrawn);
++    if (command_line->GetSwitchValueASCII("fingerprint").empty() &&
++        command_line->GetSwitchValueASCII("uxr-fingerprint-seed").empty() &&
++        command_line->GetSwitchValueASCII("uxr-canvas-seed").empty()) {
++      std::vector<std::string> drawn;
++      for (const char* key :
++           {"fingerprint", "uxr-fingerprint-seed", "uxr-canvas-seed",
++            "uxr-audio-seed", "uxr-hw-concurrency", "uxr-device-memory",
++            "uxr-screen-width", "uxr-screen-height", "uxr-taskbar-height"}) {
++        if (!command_line->HasSwitch(key))
++          drawn.push_back(key);
++      }
++      command_line->AppendSwitchASCII(kDrawn, base::JoinString(drawn, ","));
++    }
++    if (!command_line->HasSwitch("fingerprint"))
++      command_line->AppendSwitch("fingerprint");
++
+     // Canonicalize public booleans identically for direct and SDK launches.
+     for (const char* key : {"fingerprint-noise", "fingerprint-sapi-voices",
+                             "fingerprint-allow-3p-cookies", "fingerprint-windows-font-metrics",
+@@ -251,6 +279,18 @@
+       {"fingerprint-taskbar-height",      "uxr-taskbar-height"},
+       {"fingerprint-windows-font-metrics", "uxr-windows-font-metrics"},
+       {"fingerprint-webrtc-ip",           "uxr-webrtc-ip"},
++      {"fingerprint-webrtc-udp-proxy",    "uxr-webrtc-udp-proxy"},
++      {"fingerprint-media-devices",       "uxr-media-devices"},
++      {"fingerprint-microphones",         "uxr-microphones"},
++      {"fingerprint-speakers",            "uxr-speakers"},
++      {"fingerprint-cameras",             "uxr-cameras"},
++      {"fingerprint-microphone-labels",   "uxr-microphone-labels"},
++      {"fingerprint-speaker-labels",      "uxr-speaker-labels"},
++      {"fingerprint-camera-labels",       "uxr-camera-labels"},
++      {"fingerprint-webauthn-uvpaa",      "uxr-webauthn-uvpaa"},
++      {"fingerprint-audio-sample-rate",   "uxr-audio-sample-rate"},
++      {"fingerprint-audio-output-latency", "uxr-audio-output-latency"},
++      {"fingerprint-audio-max-channel-count", "uxr-audio-max-channel-count"},
+       {"fingerprint-geolocation",         "uxr-geolocation"},
+       {"fingerprint-codec-h264",          "uxr-codec-h264"},
+       {"fingerprint-codec-vp8",           "uxr-codec-vp8"},
+@@ -421,9 +461,74 @@
+       }
+       const bool mac = platform == "macos" || platform == "macintel";
+       const bool win = platform == "windows" || platform == "win32";
+-      // Public launch defaults are independent of noise seeds. Explicit
+-      // synthetic tests retain their opt-in, seeded hardware/geometry pools.
++      // The seed picks common desktop values, so one seed is one identity and
++      // another seed another one. Explicit fields win. Explicit synthetic tests
++      // retain their opt-in, seeded hardware/geometry pools.
+       if (command_line->GetSwitchValueASCII("uxr-synthetic-device-tests") != "true") {
++        const auto valid_seed = [&](const char* key, uint64_t* out) {
++          const std::string text = command_line->GetSwitchValueASCII(key);
++          return !text.empty() &&
++                 text.find_first_not_of("0123456789") == std::string::npos &&
++                 base::StringToUint64(text, out) && *out != 0;
++        };
++        uint64_t seed = 0;
++        if (public_fingerprint && valid_seed("uxr-fingerprint-seed", &seed)) {
++          // SplitMix64: stable across standard libraries and platforms.
++          const auto pick = [seed](uint64_t salt, size_t size) {
++            uint64_t z = (seed ^ salt) + 0x9E3779B97F4A7C15ULL;
++            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
++            z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
++            return static_cast<size_t>((z ^ (z >> 31)) % size);
++          };
++          struct Pair { const char* first; const char* second; };
++          if (!command_line->HasSwitch("uxr-hw-concurrency") &&
++              !command_line->HasSwitch("uxr-device-memory")) {
++            // Cores with the memory sold with them, in deviceMemory buckets.
++            static constexpr Pair kPcs[] = {
++                {"4", "8"},   {"8", "8"},   {"8", "16"},  {"8", "16"},
++                {"12", "16"}, {"12", "16"}, {"12", "32"}, {"16", "16"},
++                {"16", "32"}, {"20", "32"}, {"24", "32"}};
++            static constexpr Pair kMacs[] = {
++                {"8", "8"}, {"8", "16"}, {"8", "16"}, {"12", "16"}, {"12", "32"}};
++            constexpr uint64_t kSalt = 0x6d616368696e65ULL;
++            const Pair& machine = mac ? kMacs[pick(kSalt, std::size(kMacs))]
++                                      : kPcs[pick(kSalt, std::size(kPcs))];
++            append_default("uxr-hw-concurrency", machine.first);
++            append_default("uxr-device-memory", machine.second);
++          }
++          bool explicit_geometry = false;
++          for (const char* key :
++               {"uxr-screen-width", "uxr-screen-height", "uxr-screen-avail-width",
++                "uxr-screen-avail-height", "uxr-taskbar-height",
++                "uxr-viewport-width", "uxr-viewport-height", "uxr-outer-width",
++                "uxr-outer-height", "uxr-window-x", "uxr-window-y"}) {
++            explicit_geometry |= command_line->HasSwitch(key);
++          }
++          if (!explicit_geometry) {
++            // None is smaller than the fixed default below, so windows sized
++            // for that default still fit the screen.
++            static constexpr Pair kPcScreens[] = {
++                {"1920", "1080"}, {"1920", "1080"}, {"1920", "1080"},
++                {"1920", "1080"}, {"1920", "1200"}, {"2560", "1440"},
++                {"2560", "1440"}, {"2560", "1600"}, {"3440", "1440"}};
++            static constexpr Pair kMacScreens[] = {
++                {"1440", "900"}, {"1440", "900"}, {"1680", "1050"},
++                {"1920", "1080"}, {"2560", "1440"}};
++            constexpr uint64_t kSalt = 0x73637265656eULL;
++            const Pair& screen =
++                mac ? kMacScreens[pick(kSalt, std::size(kMacScreens))]
++                    : kPcScreens[pick(kSalt, std::size(kPcScreens))];
++            append_default("uxr-screen-width", screen.first);
++            append_default("uxr-screen-height", screen.second);
++          }
++          // Canvas, WebGL and audio readback follow the seed too. A policy
++          // rejects the whole persona without its own usable seed.
++          uint64_t unused = 0;
++          if (valid_seed("uxr-canvas-seed", &unused))
++            append_default("uxr-pixel-noise", "seeded");
++          if (valid_seed("uxr-audio-seed", &unused))
++            append_default("uxr-audio-render", "isolated");
++        }
+         if (public_fingerprint) {
+           append_default("uxr-hw-concurrency", "8");
+           append_default("uxr-device-memory", "8");
+@@ -449,7 +554,7 @@
+       const std::string value = base::ToLowerASCII(
+           command_line->GetSwitchValueASCII("fingerprint-sapi-voices"));
+       if (value == "false" || value == "0" || value == "off")
+-        command_line->RemoveSwitch("uxr-voices");
++        set_switch("uxr-voices", "false");
+       else
+         set_switch("uxr-voices", "true");
+     }
+@@ -555,8 +660,52 @@
+       command_line->AppendSwitchASCII(kDisableFeatures, disabled);
+     }
+ 
+-    // Apply the native socket policy for direct browser launches too. HTTP
+-    // proxying or SOCKS TCP authentication cannot carry arbitrary WebRTC UDP.
++    // The claimed machine's microphones, cameras and speakers, recorded from
++    // Chromium's fake capture backend. On by default when the claimed OS is not
++    // this one: the host's devices carry its labels, and a server has none.
++    const std::string devices = base::ToLowerASCII(
++        command_line->GetSwitchValueASCII("uxr-media-devices"));
++    if (devices == "persona" ||
++        ((devices.empty() || devices == "auto") &&
++         base::GetUxrForeignPlatformFromSwitches() !=
++             base::UxrForeignPlatform::kNone)) {
++      set_switch("uxr-media-devices", "persona");
++      if (!command_line->HasSwitch("use-fake-device-for-media-stream")) {
++        // One camera, or as many as are named or asked for.
++        std::string cameras = command_line->GetSwitchValueASCII("uxr-cameras");
++        if (cameras.empty()) {
++          cameras = base::NumberToString(std::max<size_t>(
++              1, base::SplitString(
++                     command_line->GetSwitchValueUTF8("uxr-camera-labels"), "|",
++                     base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)
++                     .size()));
++        }
++        command_line->AppendSwitchASCII("use-fake-device-for-media-stream",
++                                        "device-count=" + cameras);
++      }
++    } else if (!devices.empty()) {
++      set_switch("uxr-media-devices", "native");
++    }
++
++    // Behind a single SOCKS5 proxy, WebRTC UDP goes through the proxy's relay.
++    // A caller that asked for another IP handling policy keeps it, and
++    // --fingerprint-webrtc-udp-proxy=off keeps UDP disabled as below.
++    if (!command_line->HasSwitch(switches::kNoProxyServer) &&
++        !command_line->HasSwitch("uxr-webrtc-udp-proxy") &&
++        (!command_line->HasSwitch(switches::kForceWebRtcIPHandlingPolicy) ||
++         command_line->GetSwitchValueASCII(
++             switches::kForceWebRtcIPHandlingPolicy) ==
++             "disable_non_proxied_udp")) {
++      const std::string proxy = base::ToLowerASCII(
++          command_line->GetSwitchValueASCII(switches::kProxyServer));
++      if ((proxy.starts_with("socks5://") || proxy.starts_with("socks://")) &&
++          proxy.find_first_of(",;= ") == std::string::npos) {
++        set_switch("uxr-webrtc-udp-proxy", "socks5");
++      }
++    }
++
++    // Apply the native socket policy for direct browser launches too. Other
++    // proxies cannot carry arbitrary WebRTC UDP.
+     // An explicit caller policy retains Chromium's normal precedence.
+     if (!command_line->HasSwitch(switches::kNoProxyServer) &&
+         (command_line->HasSwitch(switches::kProxyServer) ||

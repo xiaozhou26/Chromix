@@ -1,0 +1,31 @@
+diff --git a/third_party/blink/renderer/platform/p2p/filtering_network_manager.cc b/third_party/blink/renderer/platform/p2p/filtering_network_manager.cc
+--- a/third_party/blink/renderer/platform/p2p/filtering_network_manager.cc
++++ b/third_party/blink/renderer/platform/p2p/filtering_network_manager.cc
+@@ -9,6 +9,7 @@
+ #include "base/location.h"
+ #include "base/logging.h"
+ #include "base/task/single_thread_task_runner.h"
++#include "base/uxr_config.h"
+ #include "media/base/media_permission.h"
+ #include "third_party/blink/renderer/platform/p2p/ipc_network_manager.h"
+ #include "third_party/blink/renderer/platform/wtf/functional.h"
+@@ -40,6 +41,10 @@
+   // If the feature is not enabled, just return ALLOWED as it's requested.
+   if (!media_permission_) {
+     started_permission_check_ = true;
++    // This machine's addresses are not those of a machine at the proxy's exit.
++    if (base::IsUxrWebRtcUdpProxied()) {
++      return;
++    }
+     set_enumeration_permission(ENUMERATION_ALLOWED);
+     VLOG(3) << "media_permission is not passed, granting permission";
+     return;
+@@ -157,7 +162,7 @@
+ 
+   --pending_permission_checks_;
+ 
+-  if (granted)
++  if (granted && !base::IsUxrWebRtcUdpProxied())
+     set_enumeration_permission(ENUMERATION_ALLOWED);
+ 
+   // If the IP permission status changed *and* we have an up-to-date network

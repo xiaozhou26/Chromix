@@ -1,0 +1,89 @@
+diff --git a/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc b/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
+--- a/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
++++ b/third_party/blink/renderer/core/html/canvas/canvas_async_blob_creator.cc
+@@ -211,8 +211,6 @@
+     }
+ 
+     if (skia_image_->peekPixels(&src_data_)) {
+-      static_bitmap_image_loaded_ = true;
+-
+       // Ensure that the size of the to-be-encoded-image does not pass the
+       // maximum size supported by the encoders.
+       int max_dimension = ImageEncoder::MaxDimension(mime_type_);
+@@ -222,6 +220,15 @@
+                            std::min(info.height(), max_dimension));
+         src_data_.reset(info, src_data_.addr(), src_data_.rowBytes());
+       }
++      // All scheduling paths consume the same once-prepared pixels.
++      image_data_buffer_ =
++          ImageDataBuffer::Create(src_data_, image_->GetHdrMetadata());
++      if (image_data_buffer_) {
++        src_data_ = image_data_buffer_->GetPixmap();
++        static_bitmap_image_loaded_ = true;
++      } else {
++        src_data_.reset();
++      }
+     }
+   }
+ 
+@@ -241,6 +248,9 @@
+   context_.Clear();
+   callback_.Clear();
+   script_promise_resolver_.Clear();
++  encoder_.reset();
++  src_data_.reset();
++  image_data_buffer_.reset();
+   image_ = nullptr;
+   skia_image_ = nullptr;
+   encoded_image_.clear();
+@@ -316,9 +326,8 @@
+       // we do not need to use background task runner to reduce load on main.
+       // So we just directly encode images on the worker thread.
+       Vector<unsigned char> encoded_image;
+-      if (!EncodeImage(
+-              ImageDataBuffer::Create(src_data_, image_->GetHdrMetadata()),
+-              mime_type_, quality, &encoded_image)) {
++      if (!EncodeImage(std::move(image_data_buffer_), mime_type_, quality,
++                       &encoded_image)) {
+         context_->GetTaskRunner(TaskType::kCanvasBlobSerialization)
+             ->PostTask(
+                 FROM_HERE,
+@@ -337,13 +346,11 @@
+       // Off-thread case, see (2a) in function comment.
+ 
+       worker_pool::PostTask(
+-          FROM_HERE,
+-          CrossThreadBindOnce(
+-              &CanvasAsyncBlobCreator::EncodeImageOnEncoderThread,
+-              MakeCrossThreadHandle(this), parent_frame_task_runner_,
+-              skia_image_,
+-              ImageDataBuffer::Create(src_data_, image_->GetHdrMetadata()),
+-              mime_type_, quality));
++          FROM_HERE, CrossThreadBindOnce(
++                         &CanvasAsyncBlobCreator::EncodeImageOnEncoderThread,
++                         MakeCrossThreadHandle(this), parent_frame_task_runner_,
++                         skia_image_, std::move(image_data_buffer_),
++                         mime_type_, quality));
+     }
+   } else {
+     // Progressive encoding case, see (1) in function comment.
+@@ -369,8 +376,7 @@
+ 
+ void CanvasAsyncBlobCreator::InitiateEncoding(double quality,
+                                               base::TimeTicks deadline) {
+-  if (idle_task_status_ == kIdleTaskSwitchedToImmediateTask ||
+-      idle_task_status_ == kIdleTaskFailed) {
++  if (idle_task_status_ != kIdleTaskNotStarted) {
+     return;
+   }
+   RecordInitiateEncodingTimeHistogram(
+@@ -391,8 +397,7 @@
+ }
+ 
+ void CanvasAsyncBlobCreator::IdleEncodeRows(base::TimeTicks deadline) {
+-  if (idle_task_status_ == kIdleTaskSwitchedToImmediateTask ||
+-      idle_task_status_ == kIdleTaskFailed) {
++  if (idle_task_status_ != kIdleTaskStarted) {
+     return;
+   }
+ 

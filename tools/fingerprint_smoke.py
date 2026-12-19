@@ -437,7 +437,9 @@ def browser_args(scenario: dict, origin: str, no_sandbox: bool) -> list[str]:
         seed = scenario["seed"] if scenario["mode"] == "on" else "off"
         args += ["--uxr-synthetic-device-tests=true",
                  f"--fingerprint={seed}", f"--fingerprint-platform={PLATFORMS[scenario['platform']]['platform']}",
-                 f"--fingerprint-locale={scenario['locale']}"]
+                 f"--fingerprint-locale={scenario['locale']}",
+                 # A claimed foreign OS otherwise brings its own microphones and camera.
+                 "--uxr-media-devices=native"]
     if no_sandbox:
         args.append("--no-sandbox")
     return args

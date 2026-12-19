@@ -1,0 +1,35 @@
+diff --git a/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc b/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc
+--- a/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc
++++ b/third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.cc
+@@ -4,8 +4,11 @@
+ 
+ #include "third_party/blink/renderer/modules/webaudio/realtime_audio_destination_handler.h"
+ 
++#include <algorithm>
++
+ #include "base/feature_list.h"
+ #include "base/metrics/histogram_macros.h"
++#include "base/uxr_config.h"
+ #include "media/base/output_device_info.h"
+ #include "third_party/blink/public/common/features.h"
+ #include "third_party/blink/public/platform/modules/webrtc/webrtc_logging.h"
+@@ -214,7 +217,18 @@
+   // Channel capacity remains bounded by the active audio backend.
+   // `platform_destination_` is null when its creation failed. The context is
+   // then rejected, but the inspector can still query it during teardown.
+-  return platform_destination_ ? platform_destination_->MaxChannelCount() : 0;
++  if (!platform_destination_) {
++    return 0;
++  }
++  // A claimed count can hide channels of the backend, not add any.
++  const uint32_t native = platform_destination_->MaxChannelCount();
++  int claimed = 0;
++  if (base::UxrConfig::GetInstance().GetInt("uxr-audio-max-channel-count",
++                                            &claimed) &&
++      claimed > 0) {
++    return std::min(native, static_cast<uint32_t>(claimed));
++  }
++  return native;
+ }
+ 
+ double RealtimeAudioDestinationHandler::SampleRate() const {

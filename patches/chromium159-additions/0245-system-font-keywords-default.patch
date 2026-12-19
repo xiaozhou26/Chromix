@@ -1,0 +1,50 @@
+diff --git a/third_party/blink/renderer/core/layout/layout_theme_font_provider_default.cc b/third_party/blink/renderer/core/layout/layout_theme_font_provider_default.cc
+--- a/third_party/blink/renderer/core/layout/layout_theme_font_provider_default.cc
++++ b/third_party/blink/renderer/core/layout/layout_theme_font_provider_default.cc
+@@ -26,7 +26,6 @@
+ #include "third_party/blink/renderer/core/layout/layout_theme_font_provider.h"
+ 
+ #include "third_party/blink/renderer/core/css_value_keywords.h"
+-#include "base/strings/string_util.h"
+ #include "base/uxr_config.h"
+ #include "third_party/blink/renderer/platform/fonts/font_cache.h"
+ #include "third_party/blink/renderer/platform/fonts/font_description.h"
+@@ -38,6 +37,23 @@
+ // static
+ const AtomicString& LayoutThemeFontProvider::SystemFontFamily(
+     CSSValueID system_font_id) {
++  // Chrome for Windows takes these three keywords from NONCLIENTMETRICS; the
++  // other three are DefaultGUIFont() on every desktop OS.
++  if (base::UxrConfig::GetInstance().ForeignPlatform() ==
++      base::UxrForeignPlatform::kWindows) {
++    switch (system_font_id) {
++      case CSSValueID::kSmallCaption:
++      case CSSValueID::kMenu:
++      case CSSValueID::kStatusBar: {
++        DEFINE_THREAD_SAFE_STATIC_LOCAL(
++            const AtomicString, windows_ui_font,
++            (AtomicString::FromLiteral<"Segoe UI">()));
++        return windows_ui_font;
++      }
++      default:
++        break;
++    }
++  }
+   return DefaultGUIFont();
+ }
+ 
+@@ -45,6 +61,14 @@
+ float LayoutThemeFontProvider::SystemFontSize(CSSValueID system_font_id,
+                                               const Document* document) {
+   switch (system_font_id) {
++    case CSSValueID::kSmallCaption:
++    case CSSValueID::kMenu:
++    case CSSValueID::kStatusBar:
++      // Segoe UI 9pt, reported in CSS pixels at any display scale.
++      return base::UxrConfig::GetInstance().ForeignPlatform() ==
++                     base::UxrForeignPlatform::kWindows
++                 ? 12.0f
++                 : DefaultFontSize(document);
+     case CSSValueID::kWebkitMiniControl:
+     case CSSValueID::kWebkitSmallControl:
+     case CSSValueID::kWebkitControl:

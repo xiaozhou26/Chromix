@@ -36,7 +36,7 @@ on:
         options: [staged, single]
         default: staged
       use_upstream_cache:
-        description: 'Linux157 requires false: exact downstream fresh source; no upstream donor'
+        description: 'Linux157 and 159 require false: they build from source without an upstream donor'
         type: boolean
         default: false
   push:

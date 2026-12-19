@@ -3,4 +3,4 @@
 # ungoogled-chromium-windows release; see build/ungoogled-revisions.psd1.
 #
 # major  version           channel
-157      157.0.8103.78      pinned core; Windows/macOS releases; Linux downstream configuration
+159      159.0.8154.58      pinned ungoogled releases (Linux/Windows/macOS)

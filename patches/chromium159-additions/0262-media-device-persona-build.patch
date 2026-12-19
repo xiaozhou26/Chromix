@@ -1,0 +1,12 @@
+diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -1744,6 +1744,8 @@
+     "renderer_host/media/media_devices_dispatcher_host.h",
+     "renderer_host/media/media_devices_manager.cc",
+     "renderer_host/media/media_devices_manager.h",
++    "renderer_host/media/uxr_media_devices.cc",
++    "renderer_host/media/uxr_media_devices.h",
+     "renderer_host/media/media_stream_dispatcher_host.cc",
+     "renderer_host/media/media_stream_dispatcher_host.h",
+     "renderer_host/media/media_stream_manager.cc",

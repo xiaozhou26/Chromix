@@ -1,0 +1,23 @@
+diff --git a/third_party/blink/renderer/modules/webcodecs/video_encoder.cc b/third_party/blink/renderer/modules/webcodecs/video_encoder.cc
+--- a/third_party/blink/renderer/modules/webcodecs/video_encoder.cc
++++ b/third_party/blink/renderer/modules/webcodecs/video_encoder.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "third_party/blink/renderer/modules/webcodecs/video_encoder.h"
+ 
++#include "media/base/supported_types.h"
++
+ #include <algorithm>
+ #include <optional>
+ #include <string>
+@@ -462,6 +464,10 @@
+ 
+ bool VerifyCodecSupportStatic(VideoEncoderTraits::ParsedConfig* config,
+                               String* js_error_message) {
++  if (!media::IsUxrVideoCodecAllowed(config->codec)) {
++    *js_error_message = "Codec disabled by launch policy.";
++    return false;
++  }
+   if (config->not_supported_error_message) {
+     *js_error_message = *config->not_supported_error_message;
+     return false;

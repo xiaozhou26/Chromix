@@ -1,0 +1,44 @@
+diff --git a/base/uxr_config.h b/base/uxr_config.h
+--- a/base/uxr_config.h
++++ b/base/uxr_config.h
+@@ -8,6 +8,7 @@
+ #include <cstdint>
+ #include <map>
+ #include <string>
++#include <string_view>
+ 
+ #include "base/base_export.h"
+ #include "base/containers/flat_map.h"
+@@ -53,6 +54,24 @@
+   bool capability_overrides = false;
+ };
+ 
++// The OS a launch presents, when this build runs on another one. kNone covers
++// no persona, an unknown name and a persona for the host's own OS: the real
++// backends already answer as that OS does.
++enum class UxrForeignPlatform { kNone, kWindows, kMac, kLinux };
++
++// Takes the "uxr-ua-platform" and "uxr-platform" values. For the browser
++// process, which has the launch switches but no published snapshot.
++BASE_EXPORT UxrForeignPlatform
++GetUxrForeignPlatform(std::string_view ua_platform, std::string_view platform);
++
++// The same from this process's launch switches.
++BASE_EXPORT UxrForeignPlatform GetUxrForeignPlatformFromSwitches();
++
++// Whether WebRTC UDP goes through the SOCKS5 proxy's relay or nowhere. Read
++// from the launch switches: the network service has no persona snapshot, and
++// this has to hold with the persona off too.
++BASE_EXPORT bool IsUxrWebRtcUdpProxied();
++
+ class BASE_EXPORT UxrConfig {
+  public:
+   static constexpr uint32_t kSchemaVersion = 1;
+@@ -70,6 +89,7 @@
+   flat_map<std::string, std::string> Snapshot() const;
+   UxrDisplayConfig Display() const;
+   UxrGpuBackendPolicy GpuBackendPolicy() const;
++  UxrForeignPlatform ForeignPlatform() const;
+   // Optional shared, whole-millisecond grid for V8 and Blink clocks. Zero
+   // retains Chromium's native privacy resolution. Internal scheduling is not
+   // quantized; only web-exposed clock values use these helpers.

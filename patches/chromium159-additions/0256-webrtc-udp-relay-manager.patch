@@ -1,0 +1,134 @@
+diff --git a/services/network/p2p/socket_manager.cc b/services/network/p2p/socket_manager.cc
+--- a/services/network/p2p/socket_manager.cc
++++ b/services/network/p2p/socket_manager.cc
+@@ -15,6 +15,7 @@
+ #include "base/memory/raw_ptr.h"
+ #include "base/task/single_thread_task_runner.h"
+ #include "base/task/thread_pool.h"
++#include "base/uxr_config.h"
+ #include "net/base/address_family.h"
+ #include "net/base/address_list.h"
+ #include "net/base/net_errors.h"
+@@ -23,6 +24,7 @@
+ #include "net/base/network_interfaces.h"
+ #include "net/base/port_util.h"
+ #include "net/base/sys_addrinfo.h"
++#include "net/base/url_util.h"
+ #include "net/dns/dns_util.h"
+ #include "net/dns/host_resolver.h"
+ #include "net/http/http_network_session.h"
+@@ -33,6 +35,7 @@
+ #include "net/url_request/url_request_context.h"
+ #include "net/url_request/url_request_context_getter.h"
+ #include "services/network/p2p/socket.h"
++#include "services/network/p2p/socket_udp.h"
+ #include "services/network/proxy_resolving_client_socket_factory.h"
+ #include "services/network/public/cpp/p2p_param_traits.h"
+ #include "third_party/webrtc/media/base/rtp_utils.h"
+@@ -184,6 +187,9 @@
+           this,
+           std::move(trusted_socket_manager_receiver)),
+       socket_manager_receiver_(this, std::move(socket_manager_receiver)) {
++  if (base::IsUxrWebRtcUdpProxied()) {
++    relay_hosts_ = std::make_unique<P2PRelayHosts>();
++  }
+   trusted_socket_manager_receiver_.set_disconnect_handler(base::BindOnce(
+       &P2PSocketManager::OnConnectionError, base::Unretained(this)));
+   socket_manager_receiver_.set_disconnect_handler(base::BindOnce(
+@@ -293,6 +299,13 @@
+ 
+ void P2PSocketManager::DoGetDefaultLocalAddresses(
+     net::NetworkInterfaceList list) {
++  if (relay_hosts_) {
++    std::set<net::IPAddress> addresses;
++    for (const net::NetworkInterface& network : list) {
++      addresses.insert(network.address);
++    }
++    relay_hosts_->SetLocalAddresses(std::move(addresses));
++  }
+   DefaultLocalAddresses* default_local_addresses = new DefaultLocalAddresses();
+   GetDefaultLocalAddress(
+       AF_INET,
+@@ -406,6 +419,27 @@
+     std::optional<net::AddressFamily> address_family,
+     bool enable_mdns,
+     mojom::P2PSocketManager::GetHostAddressCallback callback) {
++  if (relay_hosts_) {
++    // The proxy resolves names. Asking this machine's resolver would show the
++    // servers a page uses to the network the proxy is there to keep them from.
++    net::IPAddress address;
++    if (address.AssignFromIPLiteral(host_name)) {
++      std::move(callback).Run(net::IPAddressList({address}));
++      return;
++    }
++    const bool is_mdns = enable_mdns && HasLocalTld(host_name + ".");
++    if (!is_mdns && !net::HostStringIsLocalhost(host_name)) {
++      net::IPAddressList addresses;
++      if (address_family != net::ADDRESS_FAMILY_IPV6) {
++        address = relay_hosts_->PlaceholderFor(host_name);
++        if (!address.empty()) {
++          addresses.push_back(address);
++        }
++      }
++      std::move(callback).Run(addresses);
++      return;
++    }
++  }
+   if (dns_requests_.size() >= kMaxSimultaneousDnsRequests) {
+     LOG(WARNING) << "Too many concurrent DNS requests";
+     std::move(callback).Run(net::IPAddressList());
+@@ -459,11 +493,40 @@
+     LOG(ERROR) << "Too many sockets created";
+     return;
+   }
+-  std::unique_ptr<P2PSocket> socket = P2PSocket::Create(
+-      this, std::move(client), std::move(receiver), type,
+-      net::NetworkTrafficAnnotationTag(traffic_annotation),
+-      url_request_context_->net_log(), proxy_resolving_socket_factory_.get(),
+-      &throttler_, devtools_token);
++  std::unique_ptr<P2PSocket> socket;
++  P2PHostAndIPEndPoint remote = remote_address;
++  if (relay_hosts_ && type == P2P_SOCKET_UDP) {
++    const net::NetworkTrafficAnnotationTag tag(traffic_annotation);
++    socket = std::make_unique<P2PSocketUdp>(
++        this, std::move(client), std::move(receiver), &throttler_, tag,
++        url_request_context_->net_log(),
++        base::BindRepeating(
++            [](net::URLRequestContext* context, P2PRelayHosts* hosts,
++               const net::NetworkAnonymizationKey& key,
++               const net::NetworkTrafficAnnotationTag& tag,
++               net::NetLog* net_log)
++                -> std::unique_ptr<net::DatagramServerSocket> {
++              return std::make_unique<Socks5UdpRelaySocket>(context, hosts, key,
++                                                            tag, net_log);
++            },
++            base::Unretained(url_request_context_.get()),
++            base::Unretained(relay_hosts_.get()), network_anonymization_key_,
++            tag),
++        devtools_token);
++  } else {
++    if (relay_hosts_ && remote.hostname.empty()) {
++      // A placeholder means something to the proxy only as the name it is for.
++      if (const std::string* host =
++              relay_hosts_->HostFor(remote.ip_address.address())) {
++        remote.hostname = *host;
++      }
++    }
++    socket = P2PSocket::Create(
++        this, std::move(client), std::move(receiver), type,
++        net::NetworkTrafficAnnotationTag(traffic_annotation),
++        url_request_context_->net_log(), proxy_resolving_socket_factory_.get(),
++        &throttler_, devtools_token);
++  }
+ 
+   if (!socket)
+     return;
+@@ -474,7 +537,7 @@
+   // Init() may call SocketManager::DestroySocket(), so it must be called after
+   // adding the socket to |sockets_|.
+   socket_ptr->Init(local_address, port_range.min_port, port_range.max_port,
+-                   remote_address, network_anonymization_key_);
++                   remote, network_anonymization_key_);
+ }
+ 
+ void P2PSocketManager::StartRtpDump(bool incoming, bool outgoing) {

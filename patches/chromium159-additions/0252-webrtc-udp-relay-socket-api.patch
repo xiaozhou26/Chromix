@@ -1,0 +1,230 @@
+diff --git a/services/network/p2p/socks5_udp_relay_socket.h b/services/network/p2p/socks5_udp_relay_socket.h
+new file mode 100644
+--- /dev/null
++++ b/services/network/p2p/socks5_udp_relay_socket.h
+@@ -0,0 +1,225 @@
++// Copyright 2026. WebRTC UDP over a SOCKS5 proxy (RFC 1928 UDP ASSOCIATE).
++#ifndef SERVICES_NETWORK_P2P_SOCKS5_UDP_RELAY_SOCKET_H_
++#define SERVICES_NETWORK_P2P_SOCKS5_UDP_RELAY_SOCKET_H_
++
++#include <stddef.h>
++#include <stdint.h>
++
++#include <map>
++#include <memory>
++#include <optional>
++#include <set>
++#include <string>
++#include <vector>
++
++#include "base/component_export.h"
++#include "base/containers/circular_deque.h"
++#include "base/containers/span.h"
++#include "base/memory/raw_ptr.h"
++#include "base/memory/scoped_refptr.h"
++#include "base/memory/weak_ptr.h"
++#include "base/timer/timer.h"
++#include "net/base/completion_once_callback.h"
++#include "net/base/host_port_pair.h"
++#include "net/base/io_buffer.h"
++#include "net/base/ip_address.h"
++#include "net/base/ip_endpoint.h"
++#include "net/base/net_errors.h"
++#include "net/base/network_anonymization_key.h"
++#include "net/dns/host_resolver.h"
++#include "net/log/net_log_with_source.h"
++#include "net/proxy_resolution/proxy_info.h"
++#include "net/proxy_resolution/proxy_resolution_request.h"
++#include "net/socket/datagram_server_socket.h"
++#include "net/socket/socks5_client_socket.h"
++#include "net/socket/stream_socket.h"
++#include "net/socket/udp_server_socket.h"
++#include "net/traffic_annotation/network_traffic_annotation.h"
++
++namespace net {
++class NetLog;
++class URLRequestContext;
++}  // namespace net
++
++namespace network {
++
++// What the relayed sockets of one P2PSocketManager share.
++class COMPONENT_EXPORT(NETWORK_SERVICE) P2PRelayHosts {
++ public:
++  P2PRelayHosts();
++  P2PRelayHosts(const P2PRelayHosts&) = delete;
++  P2PRelayHosts& operator=(const P2PRelayHosts&) = delete;
++  ~P2PRelayHosts();
++
++  // libwebrtc addresses STUN and TURN servers by IP, but resolving a name here
++  // would ask this machine's resolver. The placeholder stands for |host| until
++  // the proxy resolves it. Empty when |host| cannot be sent to a proxy.
++  net::IPAddress PlaceholderFor(const std::string& host);
++  // Null unless |address| is a placeholder.
++  const std::string* HostFor(const net::IPAddress& address) const;
++
++  void SetLocalAddresses(std::set<net::IPAddress> addresses);
++  // Whether a datagram to |address| never leaves this machine.
++  bool IsThisMachine(const net::IPAddress& address) const;
++
++ private:
++  std::map<std::string, net::IPAddress> placeholders_;
++  std::map<net::IPAddress, std::string> hosts_;
++  std::set<net::IPAddress> local_addresses_;
++};
++
++// The socket under a P2PSocketUdp while WebRTC UDP goes through a SOCKS5 proxy.
++// Every datagram that would leave this machine goes through a UDP ASSOCIATE
++// relay or nowhere, the local network included: a machine at the proxy's exit
++// has none of this one's. Datagrams wait while the association is made. When
++// the proxy carries no UDP they are dropped, as behind a firewall; there is no
++// direct fallback. Only traffic within this machine, such as a page's loopback
++// connection, uses the host socket.
++class COMPONENT_EXPORT(NETWORK_SERVICE) Socks5UdpRelaySocket final
++    : public net::DatagramServerSocket {
++ public:
++  // |context| and |hosts| must outlive this.
++  Socks5UdpRelaySocket(
++      net::URLRequestContext* context,
++      P2PRelayHosts* hosts,
++      const net::NetworkAnonymizationKey& network_anonymization_key,
++      const net::NetworkTrafficAnnotationTag& traffic_annotation,
++      net::NetLog* net_log);
++  Socks5UdpRelaySocket(const Socks5UdpRelaySocket&) = delete;
++  Socks5UdpRelaySocket& operator=(const Socks5UdpRelaySocket&) = delete;
++  ~Socks5UdpRelaySocket() override;
++
++  // net::DatagramServerSocket:
++  int Listen(const net::IPEndPoint& address) override;
++  int RecvFrom(net::IOBuffer* buf,
++               int buf_len,
++               net::IPEndPoint* address,
++               net::CompletionOnceCallback callback) override;
++  int SendTo(net::IOBuffer* buf,
++             int buf_len,
++             const net::IPEndPoint& address,
++             net::CompletionOnceCallback callback) override;
++  int SetReceiveBufferSize(int32_t size) override;
++  int SetSendBufferSize(int32_t size) override;
++  void AllowAddressReuse() override;
++  void AllowBroadcast() override;
++  void AllowAddressSharingForMulticast() override;
++  int JoinGroup(const net::IPAddress& group_address) const override;
++  int LeaveGroup(const net::IPAddress& group_address) const override;
++  int SetMulticastInterface(uint32_t interface_index) override;
++  int SetMulticastTimeToLive(int time_to_live) override;
++  int SetMulticastLoopbackMode(bool loopback) override;
++  int SetDiffServCodePoint(net::DiffServCodePoint dscp) override;
++  void DetachFromThread() override;
++
++  // net::DatagramSocket:
++  void Close() override;
++  int GetPeerAddress(net::IPEndPoint* address) const override;
++  int GetLocalAddress(net::IPEndPoint* address) const override;
++  void UseNonBlockingIO() override;
++  int SetDoNotFragment() override;
++  int SetRecvTos() override;
++  int SetTos(net::DiffServCodePoint dscp, net::EcnCodePoint ecn) override;
++  void SetMsgConfirm(bool confirm) override;
++  const net::NetLogWithSource& NetLog() const override;
++  net::DscpAndEcn GetLastTos() const override;
++
++ private:
++  enum class State { kAssociating, kRelaying, kFailed };
++
++  struct Channel {
++    Channel();
++    ~Channel();
++    std::unique_ptr<net::UDPServerSocket> socket;
++    scoped_refptr<net::IOBufferWithSize> buffer;
++    net::IPEndPoint from;
++    int consecutive_errors = 0;
++    bool reading = false;
++  };
++
++  struct Packet {
++    Packet(base::span<const uint8_t> payload, const net::IPEndPoint& source);
++    Packet(Packet&&);
++    Packet& operator=(Packet&&);
++    ~Packet();
++    std::vector<uint8_t> data;
++    net::IPEndPoint from;
++  };
++
++  // The association, one step per callback.
++  void StartAssociation();
++  void OnProxyResolved(int result);
++  void OnProxyHostResolved(int result);
++  void OnProxyConnected(int result);
++  void OnAssociated(int result);
++  void WatchControlConnection();
++  void OnControlRead(int result);
++  void FailRelay();
++
++  // These may delete |this| by completing a RecvFrom().
++  void Read(Channel* channel);
++  void OnRead(Channel* channel, int result);
++  void CompleteRecv();
++
++  // Returns false when |channel| must not be read again for now.
++  bool HandleRead(Channel* channel, int result);
++  void HandleRelayed(base::span<const uint8_t> datagram);
++  void Deliver(base::span<const uint8_t> payload, const net::IPEndPoint& from);
++  int TakePacket(net::IOBuffer* buf, int buf_len, net::IPEndPoint* address);
++
++  // The address libwebrtc knows |source| by.
++  net::IPEndPoint KnownSource(const net::IPEndPoint& source,
++                              base::span<const uint8_t> payload);
++  // Empty when the datagram has to be dropped.
++  std::vector<uint8_t> Frame(base::span<const uint8_t> payload,
++                             const net::IPEndPoint& destination);
++  void FlushToRelay();
++  void OnRelayWrite(int result);
++
++  const raw_ptr<net::URLRequestContext> context_;
++  const raw_ptr<P2PRelayHosts> hosts_;
++  const net::NetworkAnonymizationKey network_anonymization_key_;
++  const net::NetworkTrafficAnnotationTag traffic_annotation_;
++  const raw_ptr<net::NetLog> net_log_;
++
++  State state_ = State::kAssociating;
++  Channel host_;
++  Channel relay_;
++  net::IPEndPoint relay_endpoint_;
++  int32_t receive_buffer_size_ = 0;
++  int32_t send_buffer_size_ = 0;
++
++  base::OneShotTimer association_timer_;
++  net::ProxyInfo proxy_info_;
++  std::unique_ptr<net::ProxyResolutionRequest> proxy_request_;
++  std::unique_ptr<net::HostResolver::ResolveHostRequest> host_request_;
++  std::optional<net::SOCKS5ClientSocket::Credentials> credentials_;
++  std::unique_ptr<net::StreamSocket> transport_;
++  // The association lives exactly as long as this connection.
++  std::unique_ptr<net::SOCKS5ClientSocket> control_;
++  scoped_refptr<net::IOBufferWithSize> control_buffer_;
++
++  // Framed datagrams on their way to the relay.
++  base::circular_deque<std::vector<uint8_t>> outgoing_;
++  scoped_refptr<net::IOBuffer> relay_write_buffer_;
++  bool relay_write_pending_ = false;
++
++  // A named server answers from the address the proxy resolved. The STUN
++  // transaction ID ties that answer to the placeholder the request went to.
++  std::map<std::string, net::IPEndPoint> named_queries_;
++  std::map<net::IPEndPoint, net::IPEndPoint> resolved_;
++  std::map<net::IPEndPoint, net::IPEndPoint> placeholder_of_;
++
++  base::circular_deque<Packet> received_;
++  int receive_error_ = net::OK;
++  scoped_refptr<net::IOBuffer> recv_buffer_;
++  int recv_buffer_length_ = 0;
++  raw_ptr<net::IPEndPoint> recv_address_ = nullptr;
++  net::CompletionOnceCallback recv_callback_;
++
++  base::WeakPtrFactory<Socks5UdpRelaySocket> weak_factory_{this};
++};
++
++}  // namespace network
++
++#endif  // SERVICES_NETWORK_P2P_SOCKS5_UDP_RELAY_SOCKET_H_

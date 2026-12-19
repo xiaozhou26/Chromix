@@ -1,0 +1,24 @@
+diff --git a/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc b/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
+--- a/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
++++ b/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
+@@ -1103,8 +1103,9 @@
+                    kDefaultPublicAndPrivateInterfaces);
+           break;
+         case mojom::blink::WebRtcIpHandlingPolicy::kDisableNonProxiedUdp:
+-          port_config.enable_multiple_routes = false;
+-          port_config.enable_nonproxied_udp = false;
++          // With a SOCKS5 relay no UDP is non-proxied, so it needs no disabling.
++          port_config.enable_multiple_routes = base::IsUxrWebRtcUdpProxied();
++          port_config.enable_nonproxied_udp = base::IsUxrWebRtcUdpProxied();
+           break;
+         case mojom::blink::WebRtcIpHandlingPolicy::kDefault:
+           port_config.enable_multiple_routes = true;
+@@ -1140,7 +1141,7 @@
+     port_config.enable_multiple_routes = false;
+   }
+ 
+-  if (uxr_policy == "obfuscate") {
++  if (uxr_policy == "obfuscate" || base::IsUxrWebRtcUdpProxied()) {
+     allow_mdns_obfuscation = true;
+   }
+ 

@@ -35,8 +35,8 @@ try {
 使用本地已核验的二进制时设置 `CLOAKBROWSER_BINARY_PATH`。本页本地页面示例需要调用者自行启动测试服务器。
 
 - `--fingerprint-pixel-noise=seeded` 显式请求像素扰动；内部别名为 `--uxr-pixel-noise`。
-- 未指定时保持原有 native 默认行为，不自动打开 synthetic、远程 Canvas bridge 或 GPU 能力覆盖。
-- SDK 普通启动会生成 seed；显式 seed 使用非零十进制 uint64。持久化 profile 复用既有 seed。
+- 从 Chromium 159 起未指定时默认 `seeded`，157 及更早版本默认 `native`。两者都不自动打开 synthetic、远程 Canvas bridge 或 GPU 能力覆盖。
+- 浏览器和 SDK 每次启动都会生成新的随机 seed，运行期间不变；显式 seed 使用非零十进制 uint64。持久化 profile 只有传 `persist_fingerprint=True` / `persistFingerprint: true` 才复用既有 seed。
 - 关闭 SDK 默认参数后，必须显式提供有效 seed。模式只接受 `native`、`seeded`，非法配置启动前拒绝。
 - `--fingerprint-noise=false` 和 `--fingerprint=off` 优先关闭像素扰动。
 - 显式 `native` 表示不请求这项新扰动；旧 synthetic 测试开关仍按原有规则工作。完全原生对照请同时避免 synthetic 参数。

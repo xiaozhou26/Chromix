@@ -1,0 +1,26 @@
+diff --git a/content/browser/renderer_host/media/audio_output_authorization_handler.cc b/content/browser/renderer_host/media/audio_output_authorization_handler.cc
+--- a/content/browser/renderer_host/media/audio_output_authorization_handler.cc
++++ b/content/browser/renderer_host/media/audio_output_authorization_handler.cc
+@@ -11,6 +11,7 @@
+ #include "content/browser/media/media_devices_permission_checker.h"
+ #include "content/browser/media/media_devices_util.h"
+ #include "content/browser/renderer_host/media/audio_input_device_manager.h"
++#include "content/browser/renderer_host/media/uxr_media_devices.h"
+ #include "content/public/browser/browser_task_traits.h"
+ #include "content/public/browser/browser_thread.h"
+ #include "content/public/browser/media_device_id.h"
+@@ -306,8 +307,12 @@
+        enumeration[static_cast<size_t>(MediaDeviceType::kMediaAudioOutput)]) {
+     if (DoesRawMediaDeviceIDMatchHMAC(salt_and_origin, device_id,
+                                       device_info.device_id)) {
+-      GetDeviceParameters(std::move(trace_scope), std::move(cb),
+-                          device_info.device_id);
++      // The claimed machine's speakers all play on the host's default output.
++      GetDeviceParameters(
++          std::move(trace_scope), std::move(cb),
++          UxrMediaDevicesEnabled()
++              ? std::string(media::AudioDeviceDescription::kDefaultDeviceId)
++              : device_info.device_id);
+       return;
+     }
+   }

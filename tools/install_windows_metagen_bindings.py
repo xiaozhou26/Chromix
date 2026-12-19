@@ -51,6 +51,16 @@ V8_157_DOMAIN_HASHES = {
     **V8_157_HASHES,
     "compile_flags.py": "fd03623336a1cafd81c43f213b70ec90f175e52b6328cd23e1af19aff2527957",
 }
+CHROMIUM159_VERSION = "159.0.8154.58"
+V8_159_REVISION = "f2f87d7723b08e31fde6cca9148937ce907309cf"
+V8_159_HASHES = {
+    **V8_157_HASHES,
+    "cpp_hier.py": "a236d3f698918e3209d2f09e775a17833ee429f024a44f67c670968491b2058c",
+    "layout_extract.py": "abf0732bc978843ab5c86911a90a65cc6d9980b32aa344199608553e1a9588de",
+    "layout_ir.py": "e21a477a833e24a29949a9637b853a95c97bb754061f1749a89fa1ab08da88a2",
+    "metagen.py": "2befd4fe372782afeed339e9feeb52f33ccaca98adb6e4030d0ecbba0508b537",
+}
+V8_159_DOMAIN_HASHES = {**V8_159_HASHES, "compile_flags.py": V8_157_DOMAIN_HASHES["compile_flags.py"]}
 HASHES = {
     "__init__.py": "961d8ad419dc7aa10d8d7b75e5fcd624cc681403a55ce99ad14ae4fe4a7be749",
     "cindex.py": "0d572be5704bd7065420166bbe5e5b3fb5943423bd73ba6e40e4f8e9253c3f08",
@@ -67,8 +77,12 @@ PINS = {
     CHROMIUM156_VERSION: {"v8_revision": V8_156_REVISION, "target_cpus": ("x64", "arm64"),
                           "scripts_sha256": V8_156_HASHES},
     CHROMIUM157_VERSION: {"v8_revision": V8_157_REVISION, "target_cpus": ("x64", "arm64"),
-                          "scripts_sha256": V8_157_HASHES},
+                          "scripts_sha256": V8_157_HASHES, "domain_sha256": V8_157_DOMAIN_HASHES},
+    CHROMIUM159_VERSION: {"v8_revision": V8_159_REVISION, "target_cpus": ("x64", "arm64"),
+                          "scripts_sha256": V8_159_HASHES, "domain_sha256": V8_159_DOMAIN_HASHES},
 }
+# These releases generate layouts.json and take both native libclang GN arguments.
+LAYOUT_VERSIONS = (CHROMIUM157_VERSION, CHROMIUM159_VERSION)
 AMD64 = 0x8664
 
 
@@ -200,10 +214,10 @@ def action_contract(commands: str, out: Path, version: str | None = None) -> dic
                 if word in options or index + 1 == len(argv) or argv[index + 1].startswith("--"):
                     raise ValueError(f"invalid metagen option: {word}")
                 options[word] = argv[index + 1]
-        if version == CHROMIUM157_VERSION:
+        if version in LAYOUT_VERSIONS:
             modes = [word for word in argv[2:] if word.startswith("--driver-mode")]
             if modes != ["--driver-mode=cl"] or "--clang-builtin-headers-dir" in argv:
-                raise ValueError("Windows157 metagen requires explicit driver-mode=cl and resource directory")
+                raise ValueError("Windows metagen requires explicit driver-mode=cl and resource directory")
         def absolute(value):
             path = Path(value)
             return Path(os.path.abspath(path if path.is_absolute() else out / path))
@@ -339,8 +353,8 @@ def validate_sources(src: Path, version: str) -> dict[str, str]:
             raise ValueError("V8 metagen source SHA256 mismatch: " + name)
         actual[name] = digest(path.read_bytes())
         allowed = {expected}
-        if version == CHROMIUM157_VERSION:
-            allowed.add(V8_157_DOMAIN_HASHES[name])
+        if "domain_sha256" in pin:
+            allowed.add(pin["domain_sha256"][name])
         if actual[name] not in allowed:
             raise ValueError("V8 metagen source SHA256 mismatch: " + name)
     return actual
@@ -374,7 +388,7 @@ def probe(bindings: Path, library: Path, src: Path, version: str | None = None) 
         raise ValueError("libclang API cursor preflight failed")
     sys.path.insert(0, str(src / "v8/tools"))
     importlib.import_module("metagen.cpp_hier")
-    if chromium_version == CHROMIUM157_VERSION:
+    if chromium_version in LAYOUT_VERSIONS:
         importlib.import_module("metagen.layout_ir")
         importlib.import_module("metagen.layout_extract")
     return {"python": sys.executable, "bindings": cindex.__file__, "library": str(library),
@@ -386,7 +400,7 @@ def configure(src: Path, out: Path, version: str) -> dict:
         return {"status": "unchanged"}
     path = out / "args.gn"
     text = path.read_text(encoding="utf-8")
-    if version == CHROMIUM157_VERSION:
+    if version in LAYOUT_VERSIONS:
         validate_sources(src, version)
         library = src.resolve() / "third_party/llvm-build/Release+Asserts/bin/libclang.dll"
         validate_library(local(library))
@@ -401,7 +415,7 @@ def configure(src: Path, out: Path, version: str) -> dict:
             expression = r'(?m)^(\s*' + key + r'\s*=\s*)"([^"\r\n]*)"(\s*(?:#[^\r\n]*)?)$'
             found = list(re.finditer(expression, text))
             if len(found) != 1 or found[0][2] not in (destination, donor):
-                raise ValueError("Windows157 unverified native metagen argument: " + key)
+                raise ValueError("Windows unverified native metagen argument: " + key)
             match = found[0]
             text = text[:match.start()] + match[1] + '"' + destination + '"' + match[3] + text[match.end():]
         if text == path.read_text(encoding="utf-8"):
@@ -439,12 +453,12 @@ def install(src: Path, out: Path, ninja: Path, version: str, *, download: bool) 
     commands = subprocess.run([str(ninja), "-C", str(out), "-t", "commands", TARGET],
                               check=True, text=True, capture_output=True, timeout=120).stdout
     contract = action_contract(commands, out, version)
-    if version == CHROMIUM157_VERSION:
+    if version in LAYOUT_VERSIONS:
         layouts = subprocess.run([str(ninja), "-C", str(out), "-t", "commands",
                                   "gen/v8/metagen/layouts.json"], check=True, text=True,
                                  capture_output=True, timeout=120).stdout
         if action_contract(layouts, out, version) != contract:
-            raise ValueError("Windows157 metagen layout and instance-type actions differ")
+            raise ValueError("Windows metagen layout and instance-type actions differ")
     runtime = run_json([contract["python"], "-I", "-c",
                         "import json,runpy; print(json.dumps(runpy.run_path("
                         + repr(str(Path(__file__).resolve())) + ")['runtime_info']()))"], cwd=out)

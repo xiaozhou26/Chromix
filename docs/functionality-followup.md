@@ -249,7 +249,7 @@ fixture，检查 window/iframe/worker、错误密码和认证降级，不解析�
    仍需真实设备覆盖、实际切换/故障及精确适配器绑定。
 3. 字体完整 shaping/rasterization；真实设备池的 reviewed 全设备样本。
 4. 屏幕物理切换、媒体/音频图/权限/编解码的统一实际设备模型。
-5. UDP ASSOCIATE、真实 ICE/TURN/DNS/IPv6 路由和 packet/process 归因。
+5. UDP ASSOCIATE（159 已有源码实现）的真实代理验证、真实 ICE/TURN/DNS/IPv6 路由和 packet/process 归因。
 6. TLS/HTTP persona、H2 流控及完整外部传输策略。已有真实回环 TLS 恢复/复用、
    H2 GOAWAY 和 QUIC/H3 探针入口，不等于浏览器原生验收或完成 QUIC migration / 0-RTT / Alt-Svc。
 7. 原生 portable-cookie 数据库模式、transparent-proxy 可观测协议及后端。

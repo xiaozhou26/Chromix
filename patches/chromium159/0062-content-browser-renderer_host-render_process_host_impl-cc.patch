@@ -1,0 +1,26 @@
+diff --git a/content/browser/renderer_host/render_process_host_impl.cc b/content/browser/renderer_host/render_process_host_impl.cc
+--- a/content/browser/renderer_host/render_process_host_impl.cc
++++ b/content/browser/renderer_host/render_process_host_impl.cc
+@@ -3892,6 +3892,22 @@
+       *base::CommandLine::ForCurrentProcess();
+   PropagateBrowserCommandLineToRenderer(browser_command_line, command_line);
+ 
++  // Locale initialization precedes the renderer's persona IPC.
++  static const char* const kUxrStartupSwitches[] = {
++      "uxr-languages", "uxr-fingerprint-off", "uxr-ua-brand",
++      "uxr-ua-brand-version", "uxr-ua-full-version", "uxr-ua-os",
++      "uxr-ua-platform", "uxr-ua-platform-version", "uxr-ua-arch",
++      "uxr-ua-bitness", "uxr-ua-model", "uxr-ua-wow64"};
++  command_line->CopySwitchesFrom(browser_command_line, kUxrStartupSwitches);
++
++  // V8 cannot read the renderer's base::UxrConfig during flag initialization.
++  if (browser_command_line.HasSwitch(
++          "uxr-devtools-runtime-suppression")) {
++    AppendToCommaSeparatedSwitch(
++        command_line, blink::switches::kJavaScriptFlags,
++        "--uxr-devtools-runtime-suppression");
++  }
++
+   // Pass on the browser locale.
+   const base::i18n::LanguageTag locale =
+       GetContentClient()->browser()->GetApplicationLocale();

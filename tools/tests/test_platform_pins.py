@@ -59,12 +59,12 @@ def save(root, values):
 
 
 @pytest.mark.parametrize("platform,version,core,overlay", [
-    ("linux", "157.0.8103.78", "8c886dffc6ade39d8f7df5d64ace5a8824b455e1",
-     "6f0aa178c2394fc0a177edc0fd64e41f402a0418"),
-    ("macos", "157.0.8103.78", "8c886dffc6ade39d8f7df5d64ace5a8824b455e1",
-     "84768e74ece113d9e68e5d774808afe6c3a8fbe6"),
-    ("windows", "157.0.8103.78", "8c886dffc6ade39d8f7df5d64ace5a8824b455e1",
-     "20e9a348fc616bd73a366fbd5d8881613d6c5cb0"),
+    ("linux", "159.0.8154.58", "a0d83e70ad876025e7727266318c9e8d23b98a3b",
+     "30be1fbf9fb2923fd9442c1ace559d5370ebb450"),
+    ("macos", "159.0.8154.58", "a0d83e70ad876025e7727266318c9e8d23b98a3b",
+     "74f46527e541c176e5237e8e7069c954211f4ec6"),
+    ("windows", "159.0.8154.58", "a0d83e70ad876025e7727266318c9e8d23b98a3b",
+     "c1ce31f871301152b3f3bd7b298fbdd1bcc03add"),
 ])
 def test_checked_in_target_pins(platform, version, core, overlay):
     result = pins.load_pins(pins.ROOT, platform)
@@ -72,24 +72,15 @@ def test_checked_in_target_pins(platform, version, core, overlay):
     assert result["UngoogledVersion"] == version + "-1"
     assert result["UngoogledCommit"] == core
     assert result["Ungoogled" + pins.PLATFORMS[platform] + "Commit"] == overlay
-    suffix = "-1" if platform == "linux" else "-1.1"
-    expected_platform = "156.0.8078.79-1" if platform == "linux" else version + suffix
+    expected_platform = version + ("-2" if platform == "linux" else "-1.1")
     assert result["Ungoogled" + pins.PLATFORMS[platform] + "Version"] == expected_platform
-    assert (pins.ROOT / "CHROMIUM_VERSION").read_text().strip() == "157.0.8103.78"
-    assert (pins.ROOT / "UNGOOGLED_VERSION").read_text().strip() == "157.0.8103.78-1"
-    assert (pins.ROOT / "UNGOOGLED_WINDOWS_VERSION").read_text().strip() == "157.0.8103.78-1.1"
+    assert (pins.ROOT / "CHROMIUM_VERSION").read_text().strip() == "159.0.8154.58"
+    assert (pins.ROOT / "UNGOOGLED_VERSION").read_text().strip() == "159.0.8154.58-1"
+    assert (pins.ROOT / "UNGOOGLED_WINDOWS_VERSION").read_text().strip() == "159.0.8154.58-1.1"
     shared = pins.load_shared_pins(pins.ROOT)
-    assert shared["ChromiumVersion"] == "157.0.8103.78"
-    assert shared["UngoogledVersion"] == "157.0.8103.78-1"
-    assert shared["UngoogledCommit"] == "8c886dffc6ade39d8f7df5d64ace5a8824b455e1"
-    if platform == "linux":
-        source = json.loads((pins.ROOT / "build/linux/157.0.8103.78/source.json").read_text())
-        assert source["chromium_version"] == version
-        assert source["core_commit"] == core
-        assert source["platform_commit"] == overlay
-        assert source["platform_ref"] == expected_platform
-        assert source["platform_core_gitlink"] == "28a211ab4ab6b83d919966a4f58a6df23cf4fb29"
-        assert source["official_platform_tag"] is None
+    assert shared["ChromiumVersion"] == "159.0.8154.58"
+    assert shared["UngoogledVersion"] == "159.0.8154.58-1"
+    assert shared["UngoogledCommit"] == "a0d83e70ad876025e7727266318c9e8d23b98a3b"
 
 
 @pytest.mark.parametrize("platform", pins.PLATFORMS)

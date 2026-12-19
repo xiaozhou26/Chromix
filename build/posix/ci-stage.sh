@@ -243,6 +243,11 @@ if [ "$LINUX157_RECOVERY" = 1 ] && [ "$LINUX157_FRESH" -ne 1 ]; then
   die "checkpoint recovery requires exact Linux157 pins"
 fi
 
+LINUX_VERSION="${LINUX_VERSION:-}"
+if [ "$PLATFORM:${LINUX_VERSION%$'\r'}:${CHROMIX_USE_UPSTREAM_CACHE:-0}" = linux:159.0.8154.58:1 ]; then
+  die "Linux159 builds from source; set use_upstream_cache to false"
+fi
+
 # Historical donor mode remains mandatory when explicitly selected.
 if [ "${CHROMIX_USE_UPSTREAM_CACHE:-0}" = 1 ]; then
   # Own snapshots take precedence, but cold snapshots cannot satisfy this mode.
@@ -361,7 +366,7 @@ MAC157_CHECKPOINT=0
 if [ "$PLATFORM" = macos ] && [ -z "$UNCHANGED_HELPER" ] &&
     [ -f "$REPO/CHROMIUM_MACOS_VERSION" ]; then
   read -r MACOS_VERSION < "$REPO/CHROMIUM_MACOS_VERSION"
-  if [[ "$MACOS_VERSION" = 157.* ]]; then
+  if [[ "$MACOS_VERSION" =~ ^15[79]\. ]]; then
     MAC157_CHECKPOINT=1
     # A restored receipt cannot qualify a failed preparation in this invocation.
     rm -f "$WORK/fingerprint-diagnostics/mac157-native-ready.json"
@@ -657,7 +662,7 @@ CHROMIUM_VERSION_PIN="$(python3 "$REPO/tools/platform_pins.py" --repo "$REPO" \
   --platform "$PLATFORM" --field ChromiumVersion)"
 if [ "$PLATFORM" = macos ]; then
   # Frozen mac156 continuations retain their original blocking runtime contract.
-  if [ -z "$UNCHANGED_HELPER" ] && { [[ "$CHROMIUM_VERSION_PIN" = 157.* ]] ||
+  if [ -z "$UNCHANGED_HELPER" ] && { [[ "$CHROMIUM_VERSION_PIN" =~ ^15[79]\. ]] ||
       [ "${CHROMIX_MACOS_COMPILE_RELEASE:-0}" = 1 ]; }; then
     finish_macos_compile_release
   fi

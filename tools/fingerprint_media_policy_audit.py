@@ -22,7 +22,7 @@ API_KEYS = ('encoderSupported', 'decoderSupported', 'recorderSupported', 'mseSup
 
 def case_args(name):
     # Empty ICE servers need host UDP; the ungoogled default disables it.
-    return [*BASE_ARGS, '--fingerprint-audio-render=native',
+    return [*BASE_ARGS, '--fingerprint=42', '--fingerprint-audio-render=native',
             '--webrtc-ip-handling-policy=default_public_and_private_interfaces',
             *['--fingerprint-codec-' + family + '=disabled' for family in CASES[name]]]
 

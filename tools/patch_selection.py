@@ -164,6 +164,26 @@ MACOS152_OVERRIDES = {
         "d35e08b61cdfbddf12960b670c33bd662e977d84d9aa79ce66e17b30286cead5"),
 }
 
+VERSION159 = "159.0.8154.58"
+CORE159 = "a0d83e70ad876025e7727266318c9e8d23b98a3b"
+PLATFORM159_COMMITS = {
+    "windows": "c1ce31f871301152b3f3bd7b298fbdd1bcc03add",
+    "macos": "74f46527e541c176e5237e8e7069c954211f4ec6",
+    "linux": "30be1fbf9fb2923fd9442c1ace559d5370ebb450",
+}
+# Portable Linux published its exact 159 release as revision -2 of core -1.
+PLATFORM159_VERSIONS = {
+    platform: VERSION159 + ("-2" if platform == "linux" else "-1.1")
+    for platform in PLATFORM159_COMMITS
+}
+PATCH_COUNTS159 = {"windows": 265, "macos": 261, "linux": 259}
+OVERRIDE159_ROOT = "patches/chromium159"
+ADDITIONS159_ROOT = "patches/chromium159-additions"
+MANIFEST159 = "build/patch-selection-159.json"
+MANIFEST159_SHA256 = "5f3d51e67ef086e07e4adf529ca4375334325792f8b29c3acec2761aaf4f9781"
+REVIEW159 = "patches/chromium159/manifest.json"
+REVIEW159_SHA256 = "612689d91705e88de92aa0274b507b96322db9b2a1d838baa6a963afab20952d"
+
 
 class SelectionError(ValueError):
     """Patch selection cannot establish a complete, matching stack."""
@@ -685,6 +705,69 @@ def select157(repo: Path, platform: str, series: bytes, names: list[str]) -> tup
             [entry["path"] for entry in additions], selection)
 
 
+def select159(repo: Path, platform: str, series: bytes, names: list[str]) -> tuple[list[str], list[str], dict]:
+    """Select the 159 stack; the pinned manifest SHA256 fixes every path and patch hash."""
+    raw = read(repo, MANIFEST159)
+    if digest(raw) != MANIFEST159_SHA256:
+        raise SelectionError("changed Chromium 159 selection manifest")
+    raw_review = read(repo, REVIEW159)
+    if digest(raw_review) != REVIEW159_SHA256:
+        raise SelectionError("changed Chromium 159 patch review")
+    manifest, review = json.loads(raw), json.loads(raw_review)
+    if (manifest["kind"] != "chromium159-patch-selection"
+            or manifest["chromium_version"] != VERSION159 or manifest["core_commit"] != CORE159
+            or set(manifest["platforms"]) != set(PLATFORM159_COMMITS)):
+        raise SelectionError("unreviewed Chromium 159 manifest identity")
+    if (digest(series) != manifest["base_series_sha256"]
+            or names != [entry["path"] for entry in manifest["base_patches"]]):
+        raise SelectionError("changed Chromium 159 base series")
+    for target, entry in manifest["platforms"].items():
+        if (entry["version"] != PLATFORM159_VERSIONS[target] or entry["commit"] != PLATFORM159_COMMITS[target]
+                or entry["core_gitlink"] != CORE159 or entry["selection_status"] != "reviewed-patches"
+                or len(names) + len(entry["additions"]) != PATCH_COUNTS159[target]):
+            raise SelectionError("unreviewed Chromium 159 platform identity: " + target)
+        if entry["additions"] != [{key: patch[key] for key in ("path", "sha256")}
+                                  for patch in review["additions"][target]]:
+            raise SelectionError("Chromium 159 additions disagree with fixed patch review: " + target)
+    if (manifest["base_patches"] != review["base_patches"]
+            or manifest["overrides"] != [{key: entry[key] for key in ("path", "original_sha256", "sha256")}
+                                         for entry in review["overrides"]]):
+        raise SelectionError("Chromium 159 selection disagrees with fixed patch review")
+
+    def inventory(root, entries, *, base=False):
+        directory = repo / root
+        if directory.is_symlink() or not directory.is_dir():
+            raise SelectionError("missing or linked Chromium 159 patch directory: " + root)
+        actual = {root + "/" + path.name for path in directory.iterdir()
+                  if not base or path.suffix == ".patch"}
+        if actual != {entry["path"] for entry in entries}:
+            raise SelectionError("partial or unexpected Chromium 159 patch inventory: " + root)
+        for entry in entries:
+            if digest(read(repo, entry["path"])) != entry["sha256"]:
+                raise SelectionError("changed Chromium 159 patch: " + entry["path"])
+
+    review_identity = {"path": REVIEW159, "sha256": REVIEW159_SHA256}
+    manifest_identity = {"path": MANIFEST159, "sha256": MANIFEST159_SHA256}
+    inventory("patches", manifest["base_patches"], base=True)
+    inventory(OVERRIDE159_ROOT, [*manifest["overrides"], review_identity])
+    inventory(ADDITIONS159_ROOT, [patch for entry in manifest["platforms"].values()
+                                  for patch in entry["additions"]])
+    overrides = {Path(entry["path"]).name: entry["path"] for entry in manifest["overrides"]}
+    additions = manifest["platforms"][platform]["additions"]
+    selection = {
+        "schema_version": 1, "version": VERSION159, "platform": platform,
+        "core_commit": CORE159, "platform_commit": PLATFORM159_COMMITS[platform],
+        "base_series_sha256": digest(series), "manifest": manifest_identity,
+        "review_manifest": review_identity, "core_gitlink": CORE159,
+        "selection_status": manifest["platforms"][platform]["selection_status"],
+        "overrides": manifest["overrides"],
+        "additions": {"schema_version": 1, "kind": manifest["kind"],
+                      "manifest": manifest_identity, "patches": additions},
+    }
+    return ([overrides.get(Path(name).name, name) for name in names],
+            [entry["path"] for entry in additions], selection)
+
+
 def select(repo: Path, platform: str | None = None, *, src: Path | None = None,
            core: Path | None = None) -> tuple[dict, list[tuple[str, bytes]]]:
     """Return raw selected-byte identity and ordered (physical path, bytes)."""
@@ -718,6 +801,7 @@ def select(repo: Path, platform: str | None = None, *, src: Path | None = None,
               MACOS154_ADDITIONS_ROOT, MACOS154_ADDITIONS_MANIFEST,
               WINDOWS155_ADDITIONS_ROOT, WINDOWS155_ADDITIONS_MANIFEST,
               OVERRIDE157_ROOT, ADDITIONS157_ROOT, MANIFEST157,
+              OVERRIDE159_ROOT, ADDITIONS159_ROOT, MANIFEST159,
               *(OVERRIDE157_ROOT + "-" + target for target in PLATFORM157_COMMITS),
               OVERRIDE156_ROOT, ADDITIONS156_ROOT, MANIFEST156,
               *(OVERRIDE156_ROOT + "-" + target for target in PLATFORM156_COMMITS))):
@@ -726,13 +810,13 @@ def select(repo: Path, platform: str | None = None, *, src: Path | None = None,
     macos152 = platform == "macos" and version == MACOS152_VERSION
     if src is not None and version is not None:
         source_version_path = Path(src) / "chrome/VERSION"
-        if version in (VERSION, VERSION155, VERSION156, VERSION157) or macos152 or source_version_path.is_symlink():
+        if version in (VERSION, VERSION155, VERSION156, VERSION157, VERSION159) or macos152 or source_version_path.is_symlink():
             observed = source_version(Path(src))
             if observed != version:
                 raise SelectionError("source version does not match selected repository pins")
     if core is not None and version is not None:
         core_version_path = Path(core) / "chromium_version.txt"
-        if version in (VERSION, VERSION155, VERSION156, VERSION157) or macos152 or core_version_path.is_symlink():
+        if version in (VERSION, VERSION155, VERSION156, VERSION157, VERSION159) or macos152 or core_version_path.is_symlink():
             observed = read(Path(core), "chromium_version.txt").decode("ascii").strip()
             if observed != version:
                 raise SelectionError("core version does not match selected repository pins")
@@ -794,6 +878,15 @@ def select(repo: Path, platform: str | None = None, *, src: Path | None = None,
                 or pins[prefix + "Version"] != PLATFORM157_VERSIONS[platform]):
             raise SelectionError("Chromium 157 core/platform pins do not match reviewed overrides")
         selected, additions157, selection = select157(repo, platform, series, names)
+    elif version == VERSION159:
+        if platform not in PLATFORM159_COMMITS:
+            raise SelectionError("Chromium 159 overrides require Windows, Linux, or macOS")
+        prefix = "Ungoogled" + PLATFORMS[platform]
+        if (pins["UngoogledCommit"] != CORE159 or pins["UngoogledVersion"] != VERSION159 + "-1"
+                or pins[prefix + "Commit"] != PLATFORM159_COMMITS[platform]
+                or pins[prefix + "Version"] != PLATFORM159_VERSIONS[platform]):
+            raise SelectionError("Chromium 159 core/platform pins do not match reviewed overrides")
+        selected, additions159, selection = select159(repo, platform, series, names)
     elif macos152:
         if (pins["UngoogledCommit"] != MACOS152_CORE
                 or pins["UngoogledVersion"] != MACOS152_VERSION + "-1"
@@ -850,6 +943,11 @@ def select(repo: Path, platform: str | None = None, *, src: Path | None = None,
         if not effective_series.endswith(b"\n"):
             effective_series += b"\n"
         effective_series += "".join(name + "\n" for name in additions157).encode("utf-8")
+    if version == VERSION159:
+        selected = [*selected, *additions159]
+        if not effective_series.endswith(b"\n"):
+            effective_series += b"\n"
+        effective_series += "".join(name + "\n" for name in additions159).encode("utf-8")
     patches = [(name, read(repo, name)) for name in selected]
     identity = {"series_sha256": digest(effective_series),
                 "patches": [{"path": name, "sha256": digest(raw)} for name, raw in patches]}

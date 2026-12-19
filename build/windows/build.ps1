@@ -28,10 +28,12 @@ $Fresh156 = $Revisions.ChromiumVersion -eq "156.0.8078.79" -and
 $Fresh157 = $Revisions.ChromiumVersion -eq "157.0.8103.78" -and
   -not (Test-Path (Join-Path $Src ".chromix-upstream-restored.json"))
 if ($Fresh157 -and $Arch -ne "x64") { throw "Windows157 ARM64 requires its exact upstream cache" }
-$FreshSource = $Fresh156 -or $Fresh157
-$FreshHelper = if ($Fresh157) { "tools\windows157_fresh.py" } else { "tools\windows156_fresh.py" }
-$FreshLabel = if ($Fresh157) { "Windows157" } else { "Windows156" }
-$FreshOverlay = if ($Fresh157) { "windows157-native.gn" } else { "windows156-native.gn" }
+$Fresh159 = $Revisions.ChromiumVersion -eq "159.0.8154.58"
+$FreshSource = $Fresh156 -or $Fresh157 -or $Fresh159
+$FreshMajor = if ($Fresh159) { "159" } elseif ($Fresh157) { "157" } else { "156" }
+$FreshHelper = "tools\windows${FreshMajor}_fresh.py"
+$FreshLabel = "Windows$FreshMajor"
+$FreshOverlay = "windows$FreshMajor-native.gn"
 if ($FreshSource) {
   if (-not $FreshNative -and -not $Resume) { throw "$FreshLabel first source build requires explicit -FreshNative" }
   if ($env:CHROMIX_BUILD_PROFILE -and $env:CHROMIX_BUILD_PROFILE -ne "native") { throw "$FreshLabel fresh requires native PGO2" }
@@ -126,9 +128,9 @@ for relative, keys in RESTORED.items():
       --platform windows --arch $Arch --workdir $WorkDir
     if ($LASTEXITCODE -ne 0) { throw "restored build preparation failed (exit $LASTEXITCODE)" }
   }
-  if ($Fresh157) {
-    python (Join-Path $Repo "tools\windows157_tools.py") --phase prepare --repo $Repo --workdir $WorkDir --arch $Arch
-    if ($LASTEXITCODE -ne 0) { throw "Windows157 Crubit/MINIBRANCH preparation failed" }
+  if ($Fresh157 -or $Fresh159) {
+    python (Join-Path $Repo "tools\windows${FreshMajor}_tools.py") --phase prepare --repo $Repo --workdir $WorkDir --arch $Arch
+    if ($LASTEXITCODE -ne 0) { throw "$FreshLabel Crubit/MINIBRANCH preparation failed" }
   }
   $gn = Join-Path $Out "gn.exe"
   if (-not (Test-Path $gn)) {
@@ -166,7 +168,7 @@ for relative, keys in RESTORED.items():
     }
   }
 
-  $needsMetagen = $Revisions.ChromiumVersion -in @("156.0.8078.79", "157.0.8103.78")
+  $needsMetagen = $Revisions.ChromiumVersion -in @("156.0.8078.79", "157.0.8103.78", "159.0.8154.58")
   $metagenBindings = Join-Path $Repo "tools\install_windows_metagen_bindings.py"
   if ($needsMetagen) {
     & python -X utf8 $metagenBindings --configure --src $Src --out $Out `
@@ -180,9 +182,10 @@ for relative, keys in RESTORED.items():
       --chromium-version $Revisions.ChromiumVersion --download
     if ($LASTEXITCODE -ne 0) { throw "Windows metagen bindings/API preflight failed" }
   }
-  if ($Revisions.ChromiumVersion -eq "157.0.8103.78") {
-    python (Join-Path $Repo "tools\windows157_tools.py") --phase probe --repo $Repo --workdir $WorkDir --arch $Arch
-    if ($LASTEXITCODE -ne 0) { throw "Windows157 native host generators/PGO validation failed" }
+  if ($Revisions.ChromiumVersion -in @("157.0.8103.78", "159.0.8154.58")) {
+    $major = ([version]$Revisions.ChromiumVersion).Major
+    python (Join-Path $Repo "tools\windows${major}_tools.py") --phase probe --repo $Repo --workdir $WorkDir --arch $Arch
+    if ($LASTEXITCODE -ne 0) { throw "Windows$major native host generators/PGO validation failed" }
   }
 
   if (Test-Path (Join-Path $Src ".chromix-upstream-restored.json")) {

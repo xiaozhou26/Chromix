@@ -66,8 +66,18 @@ BINDGEN_154_SCOPED_ENV = b'''        env = os.environ.copy()
                 env["DYLD_LIBRARY_PATH"] = library_path
 '''
 # Digests are after the complete pinned core/mac patch series and domain rules.
-# At 154/155/156/157 neither series nor the domain file list touches this wrapper.
+# At 154/155/156/157/159 neither series nor the domain file list touches this wrapper.
 BINDGEN_REPAIRS = {
+    "159.0.8154.58": {
+        "core_version": "159.0.8154.58-1",
+        "core_revision": "a0d83e70ad876025e7727266318c9e8d23b98a3b",
+        "macos_version": "159.0.8154.58-1.1",
+        "macos_revision": "74f46527e541c176e5237e8e7069c954211f4ec6",
+        "original_sha256": "0312746c2a16abbd36afa99ae00be9a04c616967bca1f1b14306e057a622cf59",
+        "patched_sha256": "732ed60ade9b832c1fd99c46e510509420fa8ec9279af8060b10301d1c7e324a",
+        "original_env": BINDGEN_154_ORIGINAL_ENV,
+        "scoped_env": BINDGEN_154_SCOPED_ENV,
+    },
     "152.0.7977.82": {
         "core_version": "152.0.7977.82-1",
         "core_revision": "e71b91c6e336d0f25cfc6b9ef09298a9d2506e24",

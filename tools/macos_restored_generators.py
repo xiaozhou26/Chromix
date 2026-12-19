@@ -29,6 +29,10 @@ PINS156 = ("156.0.8078.79", "28a211ab4ab6b83d919966a4f58a6df23cf4fb29",
            "31f01756a43d55b2c4211e73ca329bfab4ebfcb2")
 PINS157 = ("157.0.8103.78", "8c886dffc6ade39d8f7df5d64ace5a8824b455e1",
            "84768e74ece113d9e68e5d774808afe6c3a8fbe6")
+PINS159 = ("159.0.8154.58", "a0d83e70ad876025e7727266318c9e8d23b98a3b",
+           "74f46527e541c176e5237e8e7069c954211f4ec6")
+# WebUI compiles with the Node lock's JavaScript TypeScript on these releases.
+NODE_TYPESCRIPT_PINS = (PINS157, PINS159)
 DEVTOOLS = "third_party/devtools-frontend/src"
 PACKAGES = DEVTOOLS + "/third_party/chromix-macos/node_modules"
 # npm integrity plus SHA256 of the archive and sorted JSON [path, mode, SHA256] file inventory.
@@ -192,6 +196,23 @@ SOURCE157_REPAIRS = {
            else SOURCE_REPAIRS[name][2])
     for name, hashes in SOURCE157_HASHES.items()
 }
+
+
+# DevTools 40da9a2f224cd64c35cc55d804891e70885339ba after the exact core/mac series.
+# The replaced 157 blocks are unchanged; only the surrounding source moved.
+SOURCE159_HASHES = dict(SOURCE157_HASHES, **{
+    'scripts/build/esbuild.js': ('b67a2e9878fad68d99e9a0f0dfb51717220e8325ad4968f67f869babe2343c05',
+                                 '984307e79b1ff1eaa81fc2453d8f9e4f415f805d357a95dd77f3bb77daa5421d'),
+    'scripts/build/ninja/bundle.gni': ('dce24ed8b3ff1a58845660353afd888977eeaef9d1e7e487917ea310f86ac38a',
+                                       '7375a09015c0c3fc4ea51791c7e154c8f6123f4f6af11d6f2abce9432a622b6c'),
+    'scripts/build/typescript/typescript.gni': ('202b250dde285f3fd0a30c97d97d13816a8f740c93d2129da74785422ce764a7',
+                                                '202b250dde285f3fd0a30c97d97d13816a8f740c93d2129da74785422ce764a7'),
+    'scripts/build/typescript/typescript_vars.gni': ('d2c549053142554f66b7419f292eb87f0f12ec822ebe53d6d184848ae16495fd',
+                                                     'b548f0ada251a1189389ea1d399243b4d9c798eca3df781ed125d8e4e6fb3997'),
+})
+SOURCE159_REPAIRS = {
+    name: (*hashes, SOURCE157_REPAIRS[name][2]) for name, hashes in SOURCE159_HASHES.items()
+}
 # WebUI uses the Node lock's JS compiler; DevTools still requires native TypeScript 7.
 # Installed bytes include the exact core domain substitutions, unlike the npm archive.
 NODE_TYPESCRIPT157 = {'package': 'typescript',
@@ -252,6 +273,12 @@ NODE_TYPESCRIPT157_SOURCES = {'third_party/node/package-lock.json': '1b55dfde6cf
  'tools/typescript/ts_library.gni': '0b3a2f9a2ba95d7f83ebedbf406f8f85416e588287d49e159df11cf54eba2584',
  'ui/webui/webui_features.gni': '8464840f48fb8d083c1b8a266f6030ccfdacc113b218a43eea57ea9881230560'}
 
+# The Node lock and JS TypeScript recipe did not change at 159; two callers did.
+NODE_TYPESCRIPT159_SOURCES = dict(NODE_TYPESCRIPT157_SOURCES, **{
+    'tools/typescript/ts_library.py': 'f238c935513e666a5df05f837df6e955a4b75ca57e17d2acc14f83962b972ba4',
+    'ui/webui/webui_features.gni': '32eecb3b35244653b0086f252ce7315cd48b6d21f2a6d422cf398e9b8e6aafc1',
+})
+
 
 # Chromium applies its DOM patch and npm filters before core domain substitution.
 NODE_TYPESCRIPT157_OFFICIAL = {'version': '6.0.2',
@@ -266,6 +293,14 @@ NODE_TYPESCRIPT157_OFFICIAL = {'version': '6.0.2',
                    'npm_exclude.txt': 'a62e4d0583bec328f37d2e9c058984c4d73865cb032f7bf7512190b22bd33c84',
                    'clean_json_attrs.py': '7d992a787a5349ee7ddb0e1216cd220a17641602374f7762f61cfd260910e525',
                    'typescript.patch': '894efe30aaadf1d482a9560e41026c9c63a3707d14f667b83a594ab8fb1d5916'}}
+
+# 159 ships a new node_modules archive whose TypeScript files and modes are identical.
+NODE_TYPESCRIPT159_OFFICIAL = dict(
+    NODE_TYPESCRIPT157_OFFICIAL,
+    archive_sha256='5b5e38c58094ee898b1eceb29df7d3a2a2e6b07add6a05b4c554eef0dfb56465',
+    archive_url='https://storage.googleapis.com/chromium-nodejs/8b170cc9b6a9725b4082b7b2255ca797bc80ea5f'
+                '?generation=1792004641957491',
+    archive_size=11436046)
 
 
 # Both files survive Chromium's Node package filters and are used by WebUI tsconfig.
@@ -285,9 +320,9 @@ def manifest_digest(pins=PINS) -> str:
     repairs = source_repairs(pins)
     value = {"pins": pins, "archives": ARCHIVES,
              "sources": {name: entry[:2] for name, entry in repairs.items()}}
-    if pins == PINS157:
-        value.update(node_typescript=NODE_TYPESCRIPT157, node_sources=NODE_TYPESCRIPT157_SOURCES,
-                     node_typescript_official=NODE_TYPESCRIPT157_OFFICIAL,
+    if pins in NODE_TYPESCRIPT_PINS:
+        value.update(node_typescript=NODE_TYPESCRIPT157, node_sources=node_typescript_sources(pins),
+                     node_typescript_official=node_typescript_official(pins),
                      trusted_types=TRUSTED_TYPES157)
     return sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode())
 
@@ -301,7 +336,17 @@ def source_repairs(pins):
         return SOURCE156_REPAIRS
     if pins == PINS157:
         return SOURCE157_REPAIRS
+    if pins == PINS159:
+        return SOURCE159_REPAIRS
     raise ValueError("macOS generators require exact reviewed pins")
+
+
+def node_typescript_sources(pins) -> dict:
+    return NODE_TYPESCRIPT159_SOURCES if pins == PINS159 else NODE_TYPESCRIPT157_SOURCES
+
+
+def node_typescript_official(pins) -> dict:
+    return NODE_TYPESCRIPT159_OFFICIAL if pins == PINS159 else NODE_TYPESCRIPT157_OFFICIAL
 
 
 def check_pins(repo: Path) -> tuple:
@@ -320,7 +365,7 @@ def package_keys(host_arch: str, pins=PINS) -> tuple[str, ...]:
         raise ValueError("unsupported macOS generator host")
     source_repairs(pins)
     keys = ("esbuild", "typescript", "esbuild-" + host_arch, "typescript-" + host_arch)
-    return keys + (("node-typescript157",) if pins == PINS157 else ())
+    return keys + (("node-typescript157",) if pins in NODE_TYPESCRIPT_PINS else ())
 
 
 def archive_entry(key: str) -> dict:
@@ -383,7 +428,7 @@ def archive_files(data: bytes, key: str) -> dict[str, tuple[bytes, int]]:
     return files
 
 
-def package_identity(src: Path, key: str, *, relative: str | None = None) -> dict | None:
+def package_identity(src: Path, key: str, *, relative: str | None = None, pins=PINS157) -> dict | None:
     relative = package_path(key) if relative is None else relative
     root = safe.safe_path(src, relative)
     if not root.exists():
@@ -409,12 +454,12 @@ def package_identity(src: Path, key: str, *, relative: str | None = None) -> dic
     actual_tree = tree_digest(records)
     if directories != expected_dirs:
         raise ValueError(f"unknown macOS generator package bytes/inventory: {key}")
-    official = NODE_TYPESCRIPT157_OFFICIAL
+    official = node_typescript_official(pins)
     if (key == "node-typescript157" and len(records) == official["files"]
             and actual_tree == official["tree_sha256"]):
         return {"path": relative, "tree_sha256": actual_tree,
                 "archive_sha256": official["archive_sha256"], "version": official["version"],
-                "variant": "chromium157-official-patched-pruned-domains"}
+                "variant": f"chromium{pins[0].split('.')[0]}-official-patched-pruned-domains"}
     expected_tree = entry.get("installed_tree_sha256", entry["tree_sha256"])
     if len(records) != entry["files"] or actual_tree != expected_tree:
         raise ValueError(f"unknown macOS generator package bytes/inventory: {key}")
@@ -478,8 +523,8 @@ def atomic_replace(src: Path, relative: str, expected: bytes, replacement: bytes
             safe._close_all(ancestors)
 
 
-def install_package(src: Path, key: str, files: dict, *, before_publish=None) -> None:
-    if package_identity(src, key) is not None:
+def install_package(src: Path, key: str, files: dict, *, pins=PINS157, before_publish=None) -> None:
+    if package_identity(src, key, pins=pins) is not None:
         return
     relative = package_path(key)
     parent_relative, name = relative.rsplit("/", 1)
@@ -505,14 +550,14 @@ def install_package(src: Path, key: str, files: dict, *, before_publish=None) ->
         if before_publish:
             before_publish(src / relative)
         safe._assert_directory_chain(src, relative, chain)
-        package_identity(src, key, relative=staged_relative)
+        package_identity(src, key, relative=staged_relative, pins=pins)
         _rename(parent, temporary, name)
         os.fsync(parent)
     finally:
         # The private staging directory may remain after failure; never traverse a replaced parent to clean it.
         os.close(parent)
         safe._close_all(ancestors)
-    package_identity(src, key)
+    package_identity(src, key, pins=pins)
 
 
 def source_plan(src: Path, pins=PINS) -> tuple[dict, list]:
@@ -554,10 +599,10 @@ def smoke(src: Path, host_arch: str, *, pins=PINS) -> dict:
         raise ValueError("macOS generator probes require the matching native host")
     paths = native_paths(host_arch)
     identities = {}
-    if pins == PINS157:
+    if pins in NODE_TYPESCRIPT_PINS:
         for relative, expected in TRUSTED_TYPES157.items():
             if sha256(safe.read_verified(src, relative)) != expected:
-                raise ValueError(f"unknown macOS157 Trusted Types declaration: {relative}")
+                raise ValueError(f"unknown macOS Trusted Types declaration: {relative}")
             identities[relative] = {"path": relative, "sha256": expected}
     for name, relative in paths.items():
         path = safe.regular(src, relative)
@@ -585,7 +630,7 @@ def smoke(src: Path, host_arch: str, *, pins=PINS) -> dict:
     identities["esbuild"]["version"] = versions["esbuild"]
     identities["tsc"]["version"] = versions["typescript_native"]
     node_tsc = None
-    if pins == PINS157:
+    if pins in NODE_TYPESCRIPT_PINS:
         node_tsc = str(safe.regular(src, package_path("node-typescript157") + "/bin/tsc"))
         versions["node_typescript"] = run([node, node_tsc, "--version"], src)
         if versions["node_typescript"] != "Version 6.0.2":
@@ -601,7 +646,7 @@ def smoke(src: Path, host_arch: str, *, pins=PINS) -> dict:
             raise ValueError("TypeScript direct native compilation probe mismatch")
         if node_tsc:
             # The production WebUI tsconfig loads these globals for Chromium's patched DOM.
-            official = package_identity(src, "node-typescript157").get("variant")
+            official = package_identity(src, "node-typescript157", pins=pins).get("variant")
             sample = (
                 "export function trusted(html: TrustedHTML, url: TrustedScriptURL): void {\n"
                 "  const htmlValue: TrustedHTML = html;\n"
@@ -641,13 +686,13 @@ def prepare(src: Path, *, host_arch: str, repo: Path, repair=False, before_publi
     pins = check_pins(repo)
     keys = package_keys(host_arch, pins)
     sources, changes = source_plan(src, pins)
-    if pins == PINS157:
-        for name, expected in NODE_TYPESCRIPT157_SOURCES.items():
+    if pins in NODE_TYPESCRIPT_PINS:
+        for name, expected in node_typescript_sources(pins).items():
             digest = sha256(safe.read_verified(src, name))
             if digest != expected:
-                raise ValueError(f"unknown macOS157 Node TypeScript source: {name}")
+                raise ValueError(f"unknown macOS{pins[0].split('.')[0]} Node TypeScript source: {name}")
             sources[name] = {"sha256": digest, "original_sha256": expected, "repaired_sha256": expected}
-    packages = {key: package_identity(src, key) for key in keys}
+    packages = {key: package_identity(src, key, pins=pins) for key in keys}
     missing = any(value is None for value in packages.values())
     result = {"manifest_sha256": manifest_digest(pins), "pins": list(pins), "host_arch": host_arch,
               "sources": sources, "packages": packages, "install_needed": missing,
@@ -656,15 +701,15 @@ def prepare(src: Path, *, host_arch: str, repo: Path, repair=False, before_publi
         return result
     if missing:
         raise ValueError("pinned macOS generator packages must be installed before finish")
-    probe = smoke(src, host_arch, pins=pins) if pins == PINS157 else smoke(src, host_arch)
+    probe = smoke(src, host_arch, pins=pins) if pins in NODE_TYPESCRIPT_PINS else smoke(src, host_arch)
     for name, original, repaired, metadata in changes:
         atomic_replace(src, name, original, repaired, expected_metadata=metadata, before_publish=before_publish)
     repaired_sources, changes = source_plan(src, pins)
     sources.update(repaired_sources)
-    if pins == PINS157 and any(sha256(safe.read_verified(src, name)) != expected
-                              for name, expected in NODE_TYPESCRIPT157_SOURCES.items()):
-        raise ValueError("macOS157 Node TypeScript sources changed during preparation")
-    if changes or {key: package_identity(src, key) for key in keys} != packages:
+    if pins in NODE_TYPESCRIPT_PINS and any(sha256(safe.read_verified(src, name)) != expected
+                                            for name, expected in node_typescript_sources(pins).items()):
+        raise ValueError("macOS Node TypeScript sources changed during preparation")
+    if changes or {key: package_identity(src, key, pins=pins) for key in keys} != packages:
         raise ValueError("macOS generator inputs changed during preparation")
     result = dict(result, sources=sources, repair_needed=False)
     probe = dict(probe, schema_version=1, host_arch=host_arch,
