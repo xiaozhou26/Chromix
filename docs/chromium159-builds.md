@@ -18,7 +18,7 @@ Linux 不用上游缓存：上游产物写死了它容器里的绝对路径和�
 
 ## 补丁
 
-原 224 个基础补丁及各历史版本清单字节不变。159 有 58 个重基的覆盖补丁，加上各平台附加补丁后：Windows 270、macOS 266、Linux 264。哈希由 `build/patch-selection-159.json` 和 `patches/chromium159/manifest.json` 固定。
+原 224 个基础补丁及各历史版本清单字节不变。159 有 58 个重基的覆盖补丁，加上各平台附加补丁后：Windows 278、macOS 274、Linux 272。哈希由 `build/patch-selection-159.json` 和 `patches/chromium159/manifest.json` 固定。
 
 ```bash
 python3 patches/chromium159-verification/verify.py
@@ -26,7 +26,7 @@ python3 patches/chromium159-verification/verify.py
 
 该脚本在官方源文件上依次应用 core、平台和 Chromix 补丁，再完整反向、正向各一遍，六种情形（三平台 × 是否做域名替换）的结果记录在 `patches/chromium159-verification/verified.json`。
 
-`0273` 修正 `0266` 中写错的字符串函数名（首次编译发现），单独追加而不改旧补丁，这样已编译的检查点可以接着用。`0274` 同样追加：网页未设语速时按 1 倍计算（Linux x64 成品实测发现慢了 3 倍）。`0275`、`0276` 让 SOCKS5 UDP 中继真正生效：页面进程原先读不到开关；本构建没有 mDNS，所以走代理时不给网页本机候选地址，避免暴露本机 IP。`0277` 在 Linux 上默认保留软件 WebGL（SwiftShader），159 上游取消了它。
+`0273` 修正 `0266` 中写错的字符串函数名（首次编译发现），单独追加而不改旧补丁，这样已编译的检查点可以接着用。`0274` 同样追加：网页未设语速时按 1 倍计算（Linux x64 成品实测发现慢了 3 倍）。`0275`、`0276` 让 SOCKS5 UDP 中继真正生效：页面进程原先读不到开关；本构建没有 mDNS，所以走代理时不给网页本机候选地址，避免暴露本机 IP。`0277` 在 Linux 上默认保留软件 WebGL（SwiftShader），159 上游取消了它。`0278`–`0285` 在无头模式和软件渲染时给网页一块按种子随机的显卡。
 
 ### 从检查点续编
 

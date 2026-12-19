@@ -1,0 +1,23 @@
+diff --git a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc b/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc
+--- a/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc
+@@ -24,6 +24,7 @@
+ #include "third_party/blink/renderer/core/html/html_image_element.h"
+ #include "third_party/blink/renderer/core/html/media/html_video_element.h"
+ #include "third_party/blink/renderer/core/imagebitmap/image_bitmap.h"
++#include "third_party/blink/renderer/modules/webgl/gpu_fingerprint.h"
+ #include "third_party/blink/renderer/modules/webgl/webgl_active_info.h"
+ #include "third_party/blink/renderer/modules/webgl/webgl_buffer.h"
+ #include "third_party/blink/renderer/modules/webgl/webgl_fence_sync.h"
+@@ -4886,6 +4887,11 @@
+     return ScriptValue::CreateNull(script_state->GetIsolate());
+   if (ungoogled::CurrentPersona().webgl_real ||
+       ungoogled::CurrentPersona().webgl_native_capabilities) {
++    if (const auto limit =
++            GetGLLimitForFingerprint(drawing_buffer_->ContextInfo(), pname)) {
++      return WebGLAny(script_state,
++                      ClampPersonaLimit(ContextGL(), pname, *limit));
++    }
+     switch (pname) {
+       case GL_MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS:
+       case GL_MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS:

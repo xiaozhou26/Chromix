@@ -136,8 +136,33 @@ def test_software_guard_is_preserved_and_not_counted_as_custom_success(api):
     report = analyze(rows)
     assert report['status'] == 'incomplete'
     assert any(c['check'].endswith('/software-guard') and c['status'] == 'passed' for c in report['checks'])
-    update_snapshots(rows, 4, api, lambda s: s['identity'].update(unmaskedVendor=VENDOR, unmaskedRenderer=RENDERER))
+    # One mode alone may not rename it to something nobody asked for.
+    update_snapshots(rows, 4, api, lambda s: s['identity'].update(unmaskedVendor='Other', unmaskedRenderer='Other GPU'))
     assert analyze(rows)['status'] == 'failed'
+
+
+@pytest.mark.parametrize('native', ['ANGLE SwiftShader', 'ANGLE NVIDIA'])
+def test_headless_and_software_contexts_present_a_gpu(native):
+    def build():
+        rows = launches()
+        for index, launch in enumerate(rows):
+            names = {'native-identity': ('Google', native)}.get(launch['mode'],
+                (VENDOR, RENDERER) if launch['mode'].endswith('identity') else ('Seeded', 'Seeded GPU %d' % index))
+            for api in ('webgl', 'webgl2'):
+                update_snapshots(rows, index, api, lambda s: s['identity'].update(
+                    unmaskedVendor=names[0], unmaskedRenderer=names[1]))
+        return rows
+
+    def status(rows):
+        return diagnostic.compare_launches(rows, VENDOR, RENDERER, headless=native != 'ANGLE SwiftShader')['status']
+
+    assert status(build()) == 'passed'
+    rows = build()
+    update_snapshots(rows, 0, 'webgl', lambda s: s['identity'].update(unmaskedRenderer='Google SwiftShader'))
+    assert status(rows) == 'failed'
+    rows = build()
+    update_snapshots(rows, 0, 'webgl', lambda s: s['limits'].update(MAX_TEXTURE_SIZE=8192))
+    assert status(rows) == 'incomplete'
 
 
 def test_ignored_flags_are_incomplete_not_a_false_pass_or_hardware_claim():

@@ -1,0 +1,20 @@
+diff --git a/third_party/blink/renderer/modules/webgpu/gpu_adapter_info.cc b/third_party/blink/renderer/modules/webgpu/gpu_adapter_info.cc
+--- a/third_party/blink/renderer/modules/webgpu/gpu_adapter_info.cc
++++ b/third_party/blink/renderer/modules/webgpu/gpu_adapter_info.cc
+@@ -47,6 +47,16 @@
+        config.Get("uxr-fingerprint-enabled") != "true" &&
+        !config.Has("uxr-webgl-vendor") && !config.Has("uxr-webgl-renderer")))
+     return;
++  // Headless mode names one GPU to pages, whichever the machine has.
++  const auto* presented = ungoogled::CurrentPresentedGpu();
++  if (presented && presented->headless && !presented->webgpu_vendor.empty()) {
++    vendor_ = String(presented->webgpu_vendor.c_str());
++    architecture_ = String(presented->webgpu_architecture.c_str());
++    device_ = String();
++    description_ = String();
++    driver_ = String();
++    return;
++  }
+   const auto& persona = ungoogled::CurrentPersona();
+   // WebGL names cannot certify this adapter: hybrid systems may select a
+   // different GPU. Public mode keeps the complete native Dawn identity.

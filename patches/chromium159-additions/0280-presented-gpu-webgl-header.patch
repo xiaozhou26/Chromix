@@ -1,0 +1,31 @@
+diff --git a/third_party/blink/renderer/modules/webgl/gpu_fingerprint.h b/third_party/blink/renderer/modules/webgl/gpu_fingerprint.h
+--- a/third_party/blink/renderer/modules/webgl/gpu_fingerprint.h
++++ b/third_party/blink/renderer/modules/webgl/gpu_fingerprint.h
+@@ -14,11 +14,27 @@
+ // The caller must pass this context's
+ // provider metadata and unmodified GL_RENDERER, including after restoration.
+ // No launch-global mutation or assumption about a WebGPU/other-context adapter.
++// In headless mode and for software rendering the launch's seeded GPU is
++// presented instead.
+ std::optional<std::string> GetGLVendorStringForFingerprint(
+     const Platform::WebGLContextInfo&, std::string_view native_renderer);
+ std::optional<std::string> GetGLRendererStringForFingerprint(
+     const Platform::WebGLContextInfo&, std::string_view native_renderer);
+ 
++// What a context that presents such a GPU reports in addition, so that its
++// other answers fit that GPU. A page is never promised anything the renderer
++// behind it cannot do.
++
++// The GPU's own value for a GL_MAX_* query, to be lowered to and never raised
++// to. nullopt leaves the native value.
++std::optional<int> GetGLLimitForFingerprint(const Platform::WebGLContextInfo&,
++                                            unsigned pname);
++// Whether the ETC and ASTC extensions have to be hidden.
++bool HidesMobileTexturesForFingerprint(const Platform::WebGLContextInfo&);
++// Whether low and medium precision have to read as 32 bits, as ANGLE reports
++// them on every backend these GPUs use. SwiftShader computes with 32 bits too.
++bool HasFullPrecisionForFingerprint(const Platform::WebGLContextInfo&);
++
+ }  // namespace blink
+ 
+ #endif  // THIRD_PARTY_BLINK_RENDERER_MODULES_WEBGL_GPU_FINGERPRINT_H_

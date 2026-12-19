@@ -1,0 +1,236 @@
+diff --git a/components/ungoogled/persona_profile.cc b/components/ungoogled/persona_profile.cc
+--- a/components/ungoogled/persona_profile.cc
++++ b/components/ungoogled/persona_profile.cc
+@@ -5,8 +5,10 @@
+ #include <cstddef>
+ #include <cstdint>
+ #include <limits>
++#include <memory>
+ #include <mutex>
+ #include <random>
++#include <string_view>
+ 
+ #include "base/strings/string_util.h"
+ #include "base/uxr_config.h"
+@@ -70,6 +72,140 @@
+     {"Google Inc. (AMD)",
+      "ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 5500M, "
+      "Unspecified Version)", "amd", "rdna-1", 35},
++}};
++
++// GPUs presented in headless mode and for software rendering. Kept apart from
++// the pools above, whose picks synthetic device tests depend on. Names are
++// spelled as ANGLE gives them to WebGL: without commas inside a part, and with
++// the short OpenGL version on Linux.
++constexpr std::array<WebGLGPU, 17> kPresentedWindowsGPUs = {{
++    {"Google Inc. (NVIDIA)",
++     "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 (0x00002504) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "nvidia", "ampere", 10},
++    {"Google Inc. (NVIDIA)",
++     "ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 (0x00002882) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "nvidia", "lovelace", 10},
++    {"Google Inc. (NVIDIA)",
++     "ANGLE (NVIDIA, NVIDIA GeForce GTX 1650 (0x00001F82) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "nvidia", "turing", 8},
++    {"Google Inc. (NVIDIA)",
++     "ANGLE (NVIDIA, NVIDIA GeForce RTX 3050 (0x00002507) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "nvidia", "ampere", 5},
++    {"Google Inc. (NVIDIA)",
++     "ANGLE (NVIDIA, NVIDIA GeForce RTX 2060 (0x00001F08) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "nvidia", "turing", 5},
++    {"Google Inc. (NVIDIA)",
++     "ANGLE (NVIDIA, NVIDIA GeForce GTX 1660 SUPER (0x000021C4) "
++     "Direct3D11 vs_5_0 ps_5_0, D3D11)",
++     "nvidia", "turing", 5},
++    {"Google Inc. (NVIDIA)",
++     "ANGLE (NVIDIA, NVIDIA GeForce RTX 3070 (0x00002484) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "nvidia", "ampere", 5},
++    {"Google Inc. (NVIDIA)",
++     "ANGLE (NVIDIA, NVIDIA GeForce RTX 4070 (0x00002786) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "nvidia", "lovelace", 5},
++    {"Google Inc. (NVIDIA)",
++     "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "nvidia", "pascal", 4},
++    {"Google Inc. (Intel)",
++     "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x00003E92) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "intel", "gen-9", 8},
++    {"Google Inc. (Intel)",
++     "ANGLE (Intel, Intel(R) UHD Graphics 770 (0x00004680) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "intel", "gen-12-lp", 6},
++    {"Google Inc. (Intel)",
++     "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x00009A49) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "intel", "gen-12-lp", 8},
++    {"Google Inc. (Intel)",
++     "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x000046A6) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "intel", "gen-12-lp", 6},
++    {"Google Inc. (Intel)",
++     "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 "
++     "vs_5_0 ps_5_0, D3D11)",
++     "intel", "gen-9", 5},
++    {"Google Inc. (AMD)",
++     "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 "
++     "ps_5_0, D3D11)",
++     "amd", "gcn-5", 5},
++    {"Google Inc. (AMD)",
++     "ANGLE (AMD, AMD Radeon RX 6600 (0x000073FF) Direct3D11 vs_5_0 "
++     "ps_5_0, D3D11)",
++     "amd", "rdna-2", 4},
++    {"Google Inc. (AMD)",
++     "ANGLE (AMD, AMD Radeon RX 6700 XT (0x000073DF) Direct3D11 vs_5_0 "
++     "ps_5_0, D3D11)",
++     "amd", "rdna-2", 3},
++}};
++constexpr std::array<WebGLGPU, 8> kPresentedLinuxGPUs = {{
++    {"Google Inc. (Intel)",
++     "ANGLE (Intel, Mesa Intel(R) UHD Graphics 630 (CFL GT2), OpenGL "
++     "4.6)",
++     "intel", "gen-9", 20},
++    {"Google Inc. (Intel)",
++     "ANGLE (Intel, Mesa Intel(R) UHD Graphics 620 (KBL GT2), OpenGL "
++     "4.6)",
++     "intel", "gen-9", 12},
++    {"Google Inc. (Intel)",
++     "ANGLE (Intel, Mesa Intel(R) Xe Graphics (TGL GT2), OpenGL 4.6)",
++     "intel", "gen-12-lp", 18},
++    {"Google Inc. (Intel)",
++     "ANGLE (Intel, Mesa Intel(R) UHD Graphics 770 (ADL-S GT1), OpenGL "
++     "4.6)",
++     "intel", "gen-12-lp", 10},
++    {"Google Inc. (NVIDIA Corporation)",
++     "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 3060/PCIe/SSE2, "
++     "OpenGL 4.5.0)",
++     "nvidia", "ampere", 12},
++    {"Google Inc. (NVIDIA Corporation)",
++     "ANGLE (NVIDIA Corporation, NVIDIA GeForce GTX 1650/PCIe/SSE2, "
++     "OpenGL 4.5.0)",
++     "nvidia", "turing", 9},
++    {"Google Inc. (NVIDIA Corporation)",
++     "ANGLE (NVIDIA Corporation, NVIDIA GeForce RTX 4060/PCIe/SSE2, "
++     "OpenGL 4.5.0)",
++     "nvidia", "lovelace", 9},
++    {"Google Inc. (AMD)",
++     "ANGLE (AMD, AMD Radeon RX 6600 (radeonsi navi23 LLVM 19.1.7), "
++     "OpenGL 4.6)",
++     "amd", "rdna-2", 10},
++}};
++constexpr std::array<WebGLGPU, 7> kPresentedMacArmGPUs = {{
++    {"Google Inc. (Apple)",
++     "ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)",
++     "apple", "metal-3", 25},
++    {"Google Inc. (Apple)",
++     "ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)",
++     "apple", "metal-3", 20},
++    {"Google Inc. (Apple)",
++     "ANGLE (Apple, ANGLE Metal Renderer: Apple M3, Unspecified Version)",
++     "apple", "metal-3", 15},
++    {"Google Inc. (Apple)",
++     "ANGLE (Apple, ANGLE Metal Renderer: Apple M1 Pro, Unspecified "
++     "Version)",
++     "apple", "metal-3", 12},
++    {"Google Inc. (Apple)",
++     "ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified "
++     "Version)",
++     "apple", "metal-3", 8},
++    {"Google Inc. (Apple)",
++     "ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Pro, Unspecified "
++     "Version)",
++     "apple", "metal-3", 8},
++    {"Google Inc. (Apple)",
++     "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
++     "apple", "metal-3", 12},
+ }};
+ 
+ std::string GpuPlatform(const base::UxrConfig& config) {
+@@ -328,6 +464,68 @@
+   return p;
+ }
+ 
++std::unique_ptr<PresentedGpu> BuildPresentedGpu() {
++  const base::UxrConfig& config = base::UxrConfig::GetInstance();
++  if (config.Get("uxr-gpu-backend") == "native" ||
++      config.Get("uxr-synthetic-device-tests") == "true" ||
++      ConfigSwitchEnabled(config, "uxr-fingerprint-off") ||
++      ConfigSwitchEnabled(config, "uxr-webgl-real") ||
++      ConfigSwitchEnabled(config, "uxr-disable-gpu-fingerprint")) {
++    return nullptr;
++  }
++  auto presented = std::make_unique<PresentedGpu>();
++  presented->vendor = config.Get("uxr-webgl-vendor");
++  presented->renderer = config.Get("uxr-webgl-renderer");
++  if (presented->vendor.empty() || presented->renderer.empty()) {
++    const bool named =
++        !presented->vendor.empty() || !presented->renderer.empty();
++    const uint64_t seed = SeedFromConfig(config);
++    if (!SupportsSeededWebGLPool(config) ||
++        (!named && (seed == 0 ||
++                    !ConfigSwitchEnabled(config, "uxr-fingerprint-enabled")))) {
++      return nullptr;
++    }
++    std::string hint = GpuVendorToken(presented->renderer);
++    if (hint.empty())
++      hint = GpuVendorToken(presented->vendor);
++    if (named && hint.empty())
++      return nullptr;  // Nothing says what the missing half would be.
++    const std::string platform = GpuPlatform(config);
++    const WebGLGPU* gpu = nullptr;
++    if (platform == "linux" || platform == "linux x86_64") {
++      gpu = PickWebGLGPU(kPresentedLinuxGPUs, seed, hint, presented->renderer);
++    } else if (platform == "windows" || platform == "win32") {
++      gpu =
++          PickWebGLGPU(kPresentedWindowsGPUs, seed, hint, presented->renderer);
++    } else {
++      // Knows which architecture the persona's Mac has.
++      gpu = SelectSeededWebGLGPU(config);
++      if (gpu && std::string_view(gpu->webgpu_vendor) == "apple") {
++        gpu =
++            PickWebGLGPU(kPresentedMacArmGPUs, seed, hint, presented->renderer);
++      }
++    }
++    if (!gpu)
++      return nullptr;
++    if (!named) {
++      presented->webgpu_vendor = gpu->webgpu_vendor;
++      presented->webgpu_architecture = gpu->webgpu_architecture;
++    }
++    if (presented->vendor.empty())
++      presented->vendor = gpu->vendor;
++    if (presented->renderer.empty())
++      presented->renderer = gpu->renderer;
++  }
++  presented->headless = config.Get("uxr-headless") == "true";
++  const std::string& renderer = presented->renderer;
++  presented->direct3d = renderer.find("Direct3D11") != std::string::npos;
++  presented->metal = renderer.find("Metal") != std::string::npos;
++  presented->mobile_textures =
++      renderer.find("Mesa Intel") != std::string::npos ||
++      (presented->metal && GpuVendorToken(renderer) == "apple");
++  return presented;
++}
++
+ }  // namespace
+ 
+ const PersonaProfile& CurrentPersona() {
+@@ -337,4 +535,11 @@
+   return *profile;
+ }
+ 
++const PresentedGpu* CurrentPresentedGpu() {
++  static const PresentedGpu* presented = nullptr;
++  static std::once_flag once;
++  std::call_once(once, [] { presented = BuildPresentedGpu().release(); });
++  return presented;
++}
++
+ }  // namespace ungoogled

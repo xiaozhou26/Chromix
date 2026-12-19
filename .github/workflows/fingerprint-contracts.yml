@@ -26,6 +26,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  presented-gpu:
+    name: Compile and run the GPU selection of Chromium 159
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install pytest
+      - name: No skipped test counts as a pass
+        run: |
+          python -m pytest -q -rs tools/tests/test_chromium159_presented_gpu.py | tee result.txt
+          exit_code=${PIPESTATUS[0]}
+          if grep -q SKIPPED result.txt; then exit 1; fi
+          exit "$exit_code"
+
   contracts:
     name: SDK and extracted-method contracts (${{ matrix.os }})
     strategy:

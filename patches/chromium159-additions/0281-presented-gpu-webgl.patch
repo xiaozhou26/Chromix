@@ -1,0 +1,169 @@
+diff --git a/third_party/blink/renderer/modules/webgl/gpu_fingerprint.cc b/third_party/blink/renderer/modules/webgl/gpu_fingerprint.cc
+--- a/third_party/blink/renderer/modules/webgl/gpu_fingerprint.cc
++++ b/third_party/blink/renderer/modules/webgl/gpu_fingerprint.cc
+@@ -4,9 +4,51 @@
+ 
+ #include "base/strings/string_util.h"
+ #include "components/ungoogled/persona_profile.h"
++#include "third_party/angle/include/GLES3/gl3.h"
+ 
+ namespace blink {
+ namespace {
++
++bool IsSoftwareRenderer(const Platform::WebGLContextInfo& info,
++                        std::string_view native_renderer) {
++  if (info.angle_implementation == gl::ANGLEImplementation::kSwiftShader ||
++      info.angle_implementation == gl::ANGLEImplementation::kD3D11Warp) {
++    return true;
++  }
++  // The provider's GPU-process metadata precedes any JS identity override.
++  // GPU compositing is NOT evidence that this WebGL context is hardware.
++  if (info.vendor_id == 0x1414 && info.device_id == 0x008c)
++    return true;  // Microsoft Basic Render Driver.
++  // Native GL/Mesa software paths do not always carry an ANGLE CPU enum.
++  // Only query the actual context string, never an already presented identity.
++  const std::string renderer = base::ToLowerASCII(native_renderer);
++  for (std::string_view software : {"swiftshader", "llvmpipe", "softpipe",
++                                    "lavapipe", "software rasterizer",
++                                    "software renderer", "basic render driver"}) {
++    if (renderer.find(software) != std::string::npos)
++      return true;
++  }
++  return false;
++}
++
++// Null when the context keeps its own identity.
++const ungoogled::PresentedGpu* PresentedGpuFor(
++    const Platform::WebGLContextInfo& info,
++    std::string_view native_renderer) {
++  const auto* gpu = ungoogled::CurrentPresentedGpu();
++  if (!gpu || native_renderer.empty() ||
++      info.angle_implementation == gl::ANGLEImplementation::kNull) {
++    return nullptr;
++  }
++  return gpu->headless || IsSoftwareRenderer(info, native_renderer) ? gpu
++                                                                    : nullptr;
++}
++
++// The metadata has the same name and costs no round trip to the GPU process.
++const ungoogled::PresentedGpu* PresentedGpuFor(
++    const Platform::WebGLContextInfo& info) {
++  return PresentedGpuFor(info, info.renderer_info.Utf8());
++}
+ 
+ bool CanPresentWebGLIdentity(const Platform::WebGLContextInfo& info,
+                             std::string_view native_renderer) {
+@@ -17,34 +59,16 @@
+   // Public explicit strings remain presentation-only; measured mode is native.
+   if (persona.webgl_native_capabilities && !persona.webgl_identity_explicit)
+     return false;
+-  switch (info.angle_implementation) {
+-    case gl::ANGLEImplementation::kSwiftShader:
+-    case gl::ANGLEImplementation::kD3D11Warp:
+-    case gl::ANGLEImplementation::kNull:
+-      return false;
+-    default:
+-      break;
+-  }
+-  // The provider's GPU-process metadata precedes any JS identity override.
+-  // GPU compositing is NOT evidence that this WebGL context is hardware.
+-  if (info.vendor_id == 0x1414 && info.device_id == 0x008c)
+-    return false;  // Microsoft Basic Render Driver.
+-  // Native GL/Mesa software paths do not always carry an ANGLE CPU enum.
+-  // Only query the actual context string, never an already presented identity.
+-  const std::string renderer = base::ToLowerASCII(native_renderer);
+-  for (std::string_view software : {"swiftshader", "llvmpipe", "softpipe",
+-                                    "lavapipe", "software rasterizer",
+-                                    "software renderer", "basic render driver"}) {
+-    if (renderer.find(software) != std::string::npos)
+-      return false;
+-  }
+-  return true;
++  return info.angle_implementation != gl::ANGLEImplementation::kNull &&
++         !IsSoftwareRenderer(info, native_renderer);
+ }
+ 
+ }  // namespace
+ 
+ std::optional<std::string> GetGLVendorStringForFingerprint(
+     const Platform::WebGLContextInfo& info, std::string_view native_renderer) {
++  if (const auto* gpu = PresentedGpuFor(info, native_renderer))
++    return gpu->vendor;
+   if (!CanPresentWebGLIdentity(info, native_renderer))
+     return std::nullopt;
+   return ungoogled::CurrentPersona().webgl_vendor;
+@@ -52,9 +76,74 @@
+ 
+ std::optional<std::string> GetGLRendererStringForFingerprint(
+     const Platform::WebGLContextInfo& info, std::string_view native_renderer) {
++  if (const auto* gpu = PresentedGpuFor(info, native_renderer))
++    return gpu->renderer;
+   if (!CanPresentWebGLIdentity(info, native_renderer))
+     return std::nullopt;
+   return ungoogled::CurrentPersona().webgl_renderer;
+ }
+ 
++std::optional<int> GetGLLimitForFingerprint(
++    const Platform::WebGLContextInfo& info, unsigned pname) {
++  // Limits ANGLE derives from Direct3D 11 and Metal rather than from the GPU.
++  // On OpenGL they come from the driver, and SwiftShader's are plausible there.
++  struct Limit {
++    unsigned pname;
++    int direct3d;
++    int metal;
++  };
++  // Direct3D: 12 blocks of 65536 bytes a stage; Metal: 16 of 16384 bytes.
++  static constexpr Limit kLimits[] = {
++      {GL_MAX_VERTEX_UNIFORM_VECTORS, 4096, 1024},
++      {GL_MAX_VERTEX_UNIFORM_COMPONENTS, 16384, 4096},
++      {GL_MAX_FRAGMENT_UNIFORM_VECTORS, 1024, 1024},
++      {GL_MAX_FRAGMENT_UNIFORM_COMPONENTS, 4096, 4096},
++      {GL_MAX_VERTEX_UNIFORM_BLOCKS, 12, 16},
++      {GL_MAX_FRAGMENT_UNIFORM_BLOCKS, 12, 16},
++      {GL_MAX_COMBINED_UNIFORM_BLOCKS, 24, 32},
++      {GL_MAX_UNIFORM_BUFFER_BINDINGS, 24, 32},
++      {GL_MAX_UNIFORM_BLOCK_SIZE, 65536, 16384},
++      {GL_MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS, 212992, 69632},
++      {GL_MAX_COMBINED_FRAGMENT_UNIFORM_COMPONENTS, 200704, 69632},
++      {GL_MAX_VARYING_VECTORS, 30, 30},
++      {GL_MAX_VARYING_COMPONENTS, 120, 120},
++      {GL_MAX_VERTEX_OUTPUT_COMPONENTS, 120, 120},
++      {GL_MAX_FRAGMENT_INPUT_COMPONENTS, 120, 120},
++      {GL_MAX_TRANSFORM_FEEDBACK_INTERLEAVED_COMPONENTS, 120, 128},
++      {GL_MAX_TEXTURE_IMAGE_UNITS, 16, 16},
++      {GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS, 16, 16},
++      {GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, 32, 32},
++      {GL_MAX_TEXTURE_LOD_BIAS, 2, 15},
++  };
++  for (const Limit& limit : kLimits) {
++    if (limit.pname != pname)
++      continue;
++    const auto* gpu = PresentedGpuFor(info);
++    if (!gpu || (!gpu->direct3d && !gpu->metal))
++      return std::nullopt;
++    if (gpu->metal)
++      return limit.metal;
++    // ANGLE leaves one vertex constant register unused on NVIDIA.
++    if (gpu->vendor.find("NVIDIA") != std::string::npos) {
++      if (pname == GL_MAX_VERTEX_UNIFORM_VECTORS)
++        return limit.direct3d - 1;
++      if (pname == GL_MAX_VERTEX_UNIFORM_COMPONENTS ||
++          pname == GL_MAX_COMBINED_VERTEX_UNIFORM_COMPONENTS) {
++        return limit.direct3d - 4;
++      }
++    }
++    return limit.direct3d;
++  }
++  return std::nullopt;
++}
++
++bool HidesMobileTexturesForFingerprint(const Platform::WebGLContextInfo& info) {
++  const auto* gpu = PresentedGpuFor(info);
++  return gpu && !gpu->mobile_textures;
++}
++
++bool HasFullPrecisionForFingerprint(const Platform::WebGLContextInfo& info) {
++  return PresentedGpuFor(info) != nullptr;
++}
++
+ }  // namespace blink

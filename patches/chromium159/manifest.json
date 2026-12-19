@@ -1639,6 +1639,46 @@
         "path": "patches/chromium159-additions/0277-linux-software-webgl.patch",
         "sha256": "134453eb267db56062fee16d303b348d72d95572cdb49f43f849c3205597f356",
         "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0278-presented-gpu-header.patch",
+        "sha256": "61b7a6a01a0d83af67e6178c0114a0bba76351f5b32279340eb09c4d2fa4c038",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0279-presented-gpu.patch",
+        "sha256": "4bcb4a170f7bc6ee3dce726de3488bce56eb09f5fd21438c2ff35d00a6d451a8",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0280-presented-gpu-webgl-header.patch",
+        "sha256": "11552bb1ee288785eafbf5a62e89f588048776a92c288ac7c1d09a635eb090a5",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0281-presented-gpu-webgl.patch",
+        "sha256": "066d41432a5eb703e35cb9b0956c022a451e68be177b7c146553e29cb558ed09",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0282-presented-gpu-webgl1.patch",
+        "sha256": "6a30a7b2d283584b11128c93614cd0e0baaf1ccab7b9c917ee258e586d2c07eb",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0283-presented-gpu-webgl2.patch",
+        "sha256": "e9d3a0f568700f987b6762a8acc23328427efb8c9f3e6275f75592af2fa1f65e",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0284-presented-gpu-webgpu.patch",
+        "sha256": "311123adf53bcb14798f6040d9757530303bf2da132527dde6fff0d917430f79",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0285-presented-gpu-headless.patch",
+        "sha256": "1b8e0af3d63192dbf5968376178ca9560fcb3b494bdd17e848abc1d71d714122",
+        "kind": "new-backend"
       }
     ],
     "macos": [
@@ -1858,6 +1898,46 @@
         "path": "patches/chromium159-additions/0277-linux-software-webgl.patch",
         "sha256": "134453eb267db56062fee16d303b348d72d95572cdb49f43f849c3205597f356",
         "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0278-presented-gpu-header.patch",
+        "sha256": "61b7a6a01a0d83af67e6178c0114a0bba76351f5b32279340eb09c4d2fa4c038",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0279-presented-gpu.patch",
+        "sha256": "4bcb4a170f7bc6ee3dce726de3488bce56eb09f5fd21438c2ff35d00a6d451a8",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0280-presented-gpu-webgl-header.patch",
+        "sha256": "11552bb1ee288785eafbf5a62e89f588048776a92c288ac7c1d09a635eb090a5",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0281-presented-gpu-webgl.patch",
+        "sha256": "066d41432a5eb703e35cb9b0956c022a451e68be177b7c146553e29cb558ed09",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0282-presented-gpu-webgl1.patch",
+        "sha256": "6a30a7b2d283584b11128c93614cd0e0baaf1ccab7b9c917ee258e586d2c07eb",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0283-presented-gpu-webgl2.patch",
+        "sha256": "e9d3a0f568700f987b6762a8acc23328427efb8c9f3e6275f75592af2fa1f65e",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0284-presented-gpu-webgpu.patch",
+        "sha256": "311123adf53bcb14798f6040d9757530303bf2da132527dde6fff0d917430f79",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0285-presented-gpu-headless.patch",
+        "sha256": "1b8e0af3d63192dbf5968376178ca9560fcb3b494bdd17e848abc1d71d714122",
+        "kind": "new-backend"
       }
     ],
     "linux": [
@@ -2064,6 +2144,46 @@
       {
         "path": "patches/chromium159-additions/0277-linux-software-webgl.patch",
         "sha256": "134453eb267db56062fee16d303b348d72d95572cdb49f43f849c3205597f356",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0278-presented-gpu-header.patch",
+        "sha256": "61b7a6a01a0d83af67e6178c0114a0bba76351f5b32279340eb09c4d2fa4c038",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0279-presented-gpu.patch",
+        "sha256": "4bcb4a170f7bc6ee3dce726de3488bce56eb09f5fd21438c2ff35d00a6d451a8",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0280-presented-gpu-webgl-header.patch",
+        "sha256": "11552bb1ee288785eafbf5a62e89f588048776a92c288ac7c1d09a635eb090a5",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0281-presented-gpu-webgl.patch",
+        "sha256": "066d41432a5eb703e35cb9b0956c022a451e68be177b7c146553e29cb558ed09",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0282-presented-gpu-webgl1.patch",
+        "sha256": "6a30a7b2d283584b11128c93614cd0e0baaf1ccab7b9c917ee258e586d2c07eb",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0283-presented-gpu-webgl2.patch",
+        "sha256": "e9d3a0f568700f987b6762a8acc23328427efb8c9f3e6275f75592af2fa1f65e",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0284-presented-gpu-webgpu.patch",
+        "sha256": "311123adf53bcb14798f6040d9757530303bf2da132527dde6fff0d917430f79",
+        "kind": "new-backend"
+      },
+      {
+        "path": "patches/chromium159-additions/0285-presented-gpu-headless.patch",
+        "sha256": "1b8e0af3d63192dbf5968376178ca9560fcb3b494bdd17e848abc1d71d714122",
         "kind": "new-backend"
       }
     ]

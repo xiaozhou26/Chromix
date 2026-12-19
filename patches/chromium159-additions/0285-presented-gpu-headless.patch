@@ -1,0 +1,14 @@
+diff --git a/chrome/app/chrome_main.cc b/chrome/app/chrome_main.cc
+--- a/chrome/app/chrome_main.cc
++++ b/chrome/app/chrome_main.cc
+@@ -471,6 +471,10 @@
+                  text.find_first_not_of("0123456789") == std::string::npos &&
+                  base::StringToUint64(text, out) && *out != 0;
+         };
++        // Headless mode presents a GPU picked by the seed, real GPU or not.
++        // Page processes only learn the mode from the persona.
++        if (public_fingerprint && headless::IsHeadlessMode())
++          set_switch("uxr-headless", "true");
+         uint64_t seed = 0;
+         if (public_fingerprint && valid_seed("uxr-fingerprint-seed", &seed)) {
+           // SplitMix64: stable across standard libraries and platforms.

@@ -1,0 +1,33 @@
+diff --git a/components/ungoogled/persona_profile.h b/components/ungoogled/persona_profile.h
+--- a/components/ungoogled/persona_profile.h
++++ b/components/ungoogled/persona_profile.h
+@@ -73,6 +73,29 @@
+ 
+ COMPONENT_EXPORT(UNGOOGLED)
+ const PersonaProfile& CurrentPersona();
++
++// The GPU pages are told about in headless mode and while WebGL is rendered in
++// software, as on a machine without a GPU.
++struct PresentedGpu {
++  std::string vendor;
++  std::string renderer;
++  // WebGPU's names for it. Empty when the launch names the GPU itself.
++  std::string webgpu_vendor;
++  std::string webgpu_architecture;
++  // Headless mode presents it in place of a real GPU too.
++  bool headless = false;
++  // Which of ANGLE's backends the renderer names. Both false on OpenGL.
++  bool direct3d = false;
++  bool metal = false;
++  // Whether this GPU decodes the ETC and ASTC texture formats.
++  bool mobile_textures = false;
++};
++
++// Picked by the fingerprint seed for the claimed OS, or the GPU the launch
++// names. Null when the renderer has to keep its own name: with the fingerprint
++// off, without a seed, or with --fingerprint-gpu-backend=native.
++COMPONENT_EXPORT(UNGOOGLED)
++const PresentedGpu* CurrentPresentedGpu();
+ }  // namespace ungoogled
+ 
+ #endif  // COMPONENTS_UNGOOGLED_PERSONA_PROFILE_H_

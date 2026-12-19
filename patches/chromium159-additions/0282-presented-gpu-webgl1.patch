@@ -1,0 +1,50 @@
+diff --git a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+--- a/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
++++ b/third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc
+@@ -4370,6 +4370,16 @@
+     return false;
+   if (disabled_extensions_.Contains(String(tracker->ExtensionName())))
+     return false;
++  if (drawing_buffer_ &&
++      HidesMobileTexturesForFingerprint(drawing_buffer_->ContextInfo())) {
++    for (const char* name :
++         {"WEBGL_compressed_texture_astc", "WEBGL_compressed_texture_etc",
++          "WEBGL_compressed_texture_etc1"}) {
++      if (tracker->MatchesName(String::FromUtf8(name))) {
++        return false;
++      }
++    }
++  }
+   // Enumeration and getExtension must use the same native-capability filter.
+   if (!ungoogled::CurrentPersona().webgl_real &&
+       base::UxrConfig::GetInstance().Has("uxr-webgl-extensions")) {
+@@ -4552,6 +4562,11 @@
+       case GL_MAX_VERTEX_ATTRIBS:
+       case GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS:
+       case GL_MAX_VERTEX_UNIFORM_VECTORS:
++        if (const auto limit =
++                GetGLLimitForFingerprint(drawing_buffer_->ContextInfo(), pname)) {
++          return WebGLAny(script_state,
++                          ClampPersonaLimit(ContextGL(), pname, *limit));
++        }
+         return GetIntParameter(script_state, pname);
+       default:
+         break;
+@@ -5132,6 +5147,17 @@
+   GLint precision = 0;
+   ContextGL()->GetShaderPrecisionFormat(shader_type, precision_type, range,
+                                         &precision);
++  if (HasFullPrecisionForFingerprint(drawing_buffer_->ContextInfo())) {
++    if (precision_type == GL_LOW_FLOAT || precision_type == GL_MEDIUM_FLOAT) {
++      range[0] = range[1] = 127;
++      precision = 23;
++    } else if (precision_type == GL_LOW_INT ||
++               precision_type == GL_MEDIUM_INT) {
++      range[0] = 31;
++      range[1] = 30;
++      precision = 0;
++    }
++  }
+   return MakeGarbageCollected<WebGLShaderPrecisionFormat>(range[0], range[1],
+                                                           precision);
+ }

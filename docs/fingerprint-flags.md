@@ -20,7 +20,8 @@ described below. Closing the last window does not always end the process (backgr
 mode, macOS); the identity changes only once the process has exited.
 
 The seed picks CPU cores with memory, screen size, and the Canvas/WebGL/audio
-perturbation. It does not vary the GPU name, fonts, user agent or voices. An
+perturbation. It varies the GPU name only in headless mode and without a
+working GPU, and never fonts, user agent or voices. An
 explicit field flag always wins over the seed. This applies from Chromium 159 on;
 older builds kept fixed values and needed `--fingerprint` to be present.
 
@@ -30,7 +31,7 @@ older builds kept fixed values and needed `--fingerprint` to be present.
 | `--fingerprint-platform` | `windows` / `Win32`, `macos` / `MacIntel`, `linux` / `Linux x86_64`. Same-OS generic aliases retain native high-entropy OS fields; cross-OS aliases use declared desktop defaults. |
 | `--fingerprint-gpu-backend` | `native` (ordinary launch default) / `compatibility`. Native suppresses legacy noise, Bridge and capability/identity overrides. Explicit `pixel-noise=seeded` is a separate opt-in readback policy, not an identity override. Synthetic tests default to compatibility unless native is explicit. |
 | `--fingerprint-pixel-noise` | `native` / `seeded`, default **seeded**. Seed-stable RGB perturbation for supported Canvas 8-bit paths and bounded opaque default-framebuffer WebGL RGBA8 TypedArray readback. Requires a valid effective canvas seed; off/global noise=false wins. No automatic synthetic mode, Bridge or GPU identity changes. New patches require a rebuilt binary; see [scope and verification](pixel-noise.md). |
-| `--fingerprint-gpu-vendor` | Explicit WebGL `UNMASKED_VENDOR_WEBGL` presentation in **compatibility** mode on nonsuppressed contexts. Native mode and detected software contexts retain real identity. |
+| `--fingerprint-gpu-vendor` | Explicit WebGL `UNMASKED_VENDOR_WEBGL` presentation in **compatibility** mode on nonsuppressed contexts. Native mode retains the real identity. From 159 on it also applies in the default mode when headless or drawn in software. |
 | `--fingerprint-gpu-renderer` | Explicit WebGL `UNMASKED_RENDERER_WEBGL` presentation under the same compatibility/context guards. Public WebGPU keeps its complete native Dawn identity. |
 | `--fingerprint-hardware-concurrency` | `navigator.hardwareConcurrency`, picked by the seed together with the memory (PC 4–24, Mac 8–12); **8** when only the memory is set. SDK accepts integers 1–128. Does not allocate or emulate CPU cores. |
 | `--fingerprint-device-memory` | `navigator.deviceMemory`, picked by the seed (8, 16 or 32 GB); **8** when only the cores are set; positive values up to 32 are rounded to the nearest supported bucket: 0.25, 0.5, 1, 2, 4, 8, 16, 32. Does not change V8 heap limits. |
@@ -74,7 +75,8 @@ geometry mode. Use `--key=value`, not two separate arguments.
 
 ## Identity templates are not a measured device pool
 
-Ordinary seeded launches no longer present a generated GPU template. Synthetic
+Ordinary seeded launches with a window and a working GPU do not present a
+generated GPU. Synthetic
 tests retain platform-compatible tuples: three Windows, three Linux, three
 macOS ARM and two macOS Intel templates. Their weights are deterministic test
 choices, **not measured market shares**. Explicit public WebGL hints require
@@ -91,19 +93,35 @@ On Linux, Chromix adds `--enable-unsafe-swiftshader` unless you pass
 `--disable-software-rasterizer`. Chromium 159 otherwise gives pages no WebGL in
 headless mode or on a machine without a GPU. Headless mode then always uses
 SwiftShader, as before 159, even next to a GPU; pass `--enable-gpu` to use the
-GPU. With a window it is only the fallback. Pages see SwiftShader as the
-renderer. Upstream calls the switch unsafe because SwiftShader compiles shaders
+GPU. With a window it is only the fallback. Upstream calls the switch unsafe because SwiftShader compiles shaders
 from untrusted pages on the CPU.
+
+In headless mode, and in any context drawn in software, pages are told about a
+GPU picked by the seed for the claimed OS instead of SwiftShader (patches
+`0278`–`0285`, Chromium 159). It is another one on every launch, stays while the
+browser runs and is pinned by `--fingerprint=<seed>`. With a window, a working
+GPU keeps its real name. `--fingerprint-gpu-vendor` and `--fingerprint-gpu-renderer`
+name the GPU themselves; `--fingerprint-gpu-backend=native` and
+`--fingerprint=off` turn this off.
+
+Only the name and what can be adjusted safely follow the choice: limits are
+lowered to those of Direct3D 11 or Metal, ETC/ASTC textures are hidden on GPUs
+without them, and shader precision reads as on a GPU. Limits where SwiftShader is
+below a real GPU stay as they are, for example `MAX_TEXTURE_SIZE` 8192 instead of
+16384, because a page would fail when using more. Drawing speed and the exact
+pixels are still those of the real renderer, and `requestAdapter()` still returns
+null where there is no WebGPU. A detector that checks these can tell.
 
 Patches `0101`/`0102` and `0147` use the actual drawing buffer's provider metadata
 and unmodified `GL_RENDERER`. ANGLE SwiftShader/WARP/null, Microsoft Basic Render
-Driver and recognized native software renderers suppress overrides, even with
-GPU compositing enabled. Context restoration rechecks the current provider; it
+Driver and recognized native software renderers suppress these overrides, even with
+GPU compositing enabled; from 159 on they present the seeded GPU described above. Context restoration rechecks the current provider; it
 does not mutate the launch persona or poison another context's identity.
 
 Patch `0148` preserves the complete native Dawn adapter identity in public mode,
 including when WebGL strings were explicitly configured. WebGL and WebGPU may
-legitimately use different GPUs on hybrid systems. WebGPU template/explicit
+legitimately use different GPUs on hybrid systems. Headless mode is the exception:
+there vendor and architecture name the presented GPU, and limits and features stay native. WebGPU template/explicit
 identity overrides require synthetic mode; fallback adapters still stay native.
 
 Public GPU identity flags preserve actual GL limits, extensions, shader

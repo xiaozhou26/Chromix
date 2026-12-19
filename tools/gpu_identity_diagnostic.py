@@ -129,7 +129,15 @@ def launch_cases(vendor, renderer):
         ('compatibility-identity', ['--fingerprint-gpu-backend=compatibility'], identity))]
 
 
-def compare_launches(launches, vendor, renderer):
+def is_software(identity):
+    return any(s in str(identity.get('unmaskedRenderer')).lower() for s in SOFTWARE_MARKERS)
+
+
+def compare_launches(launches, vendor, renderer, headless=False):
+    """From Chromium 159 on, headless and software contexts present a GPU.
+
+    Only the native backend keeps the real name there, so it is the baseline.
+    """
     checks = []
 
     def check(name, status, **evidence):
@@ -185,7 +193,39 @@ def compare_launches(launches, vendor, renderer):
             else:
                 check(label + '/restore', 'incomplete' if life.get('status') == 'unavailable' else 'failed', evidence=life)
 
+    def presented(api):
+        native = row('native-identity', api).get('ready')
+        if not isinstance(native, dict) or not (headless or is_software(native.get('identity', {}))):
+            return False
+        before = [native['identity'].get(k) for k in ('unmaskedVendor', 'unmaskedRenderer')]
+        for mode in MODES:
+            observed = row(mode, api).get('ready')
+            if mode == 'native-identity' or not isinstance(observed, dict):
+                continue
+            label = mode + '/' + api
+            actual = observed.get('identity', {})
+            after = [actual.get(k) for k in ('unmaskedVendor', 'unmaskedRenderer')]
+            for field in ('vendor', 'renderer', 'version', 'shadingLanguageVersion', 'debugExtension'):
+                equal(label + '/' + field, native['identity'].get(field), actual.get(field))
+            for field in ('limits', 'extensions', 'precision', 'attributes'):
+                if native.get(field) != observed.get(field):
+                    check(label + '/' + field, 'incomplete', reason='adjusted to the presented GPU',
+                          before=native.get(field), after=observed.get(field))
+            if not actual.get('debugExtension'):
+                check(label + '/presented-gpu', 'incomplete', reason='debug renderer extension unavailable')
+            elif after == before:
+                check(label + '/software-guard', 'passed', before=before, after=after)
+                check(label + '/presented-gpu', 'incomplete', reason='real identity kept, as before Chromium 159')
+            elif mode.endswith('identity'):
+                equal(label + '/presented-gpu', [vendor, renderer], after)
+            else:
+                check(label + '/presented-gpu', 'failed' if not all(after) or is_software(actual) else 'passed',
+                      observed=after)
+        return True
+
     for api in ('webgl', 'webgl2'):
+        if presented(api):
+            continue
         baseline = row('default', api).get('ready')
         if not isinstance(baseline, dict):
             check(api + '/comparison', 'incomplete', reason='no default context'); continue
@@ -205,12 +245,8 @@ def compare_launches(launches, vendor, renderer):
             expected = [vendor, renderer]
             before = [native.get('unmaskedVendor'), native.get('unmaskedRenderer')]
             after = [actual.get('unmaskedVendor'), actual.get('unmaskedRenderer')]
-            software_hint = any(s in str(before[1]).lower() for s in SOFTWARE_MARKERS)
             if not native.get('debugExtension') or not actual.get('debugExtension'):
                 check(label + '/custom-identity', 'incomplete', reason='debug renderer extension unavailable')
-            elif software_hint:
-                equal(label + '/software-guard', before, after)
-                check(label + '/custom-identity', 'incomplete', reason='native renderer indicates software; identity must remain native')
             elif before == expected:
                 check(label + '/custom-identity', 'incomplete', reason='requested identity equals baseline; opt-in cannot be distinguished')
             elif after == expected:
@@ -232,6 +268,9 @@ def compare_launches(launches, vendor, renderer):
             check(mode + '/webgpu/comparison', 'incomplete', reason='no default adapter')
         elif mode != 'default':
             for field in ('identity', 'limits', 'features', 'isFallbackAdapter'):
+                if field == 'identity' and headless and baseline.get(field) != item.get(field):
+                    check(mode + '/webgpu/identity', 'incomplete', reason='headless mode names the presented GPU')
+                    continue
                 equal(mode + '/webgpu/' + field, baseline.get(field), item.get(field))
     status = ('failed' if any(c['status'] == 'failed' for c in checks) else
               'incomplete' if any(c['status'] == 'incomplete' for c in checks) else 'passed')
@@ -307,7 +346,7 @@ def collect(browser_path, vendor, renderer, headed=False):
                         launch['status'] = 'failed'
                         launch['error'] = f'close: {type(error).__name__}: {error}'
             report['launches'].append(launch)
-    report.update(compare_launches(report['launches'], vendor, renderer))
+    report.update(compare_launches(report['launches'], vendor, renderer, headless=not headed))
     return report
 
 
