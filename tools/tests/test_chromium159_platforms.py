@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import macos_restored_generators as mac
 import platform_pins
+import linux159_tools as linux_tools
 import windows157_fresh as fresh
 import windows157_tools as windows_tools
 from tools import patch_selection as selection
@@ -131,3 +132,24 @@ def test_linux_uses_chromiums_own_crubit(tmp_path):
     assert values["rust_crubit_root"] == '"//third_party/rust-toolchain"'
     assert values["added_rust_stdlib_libs"] == "[]"
     assert values["use_sysroot"] == "true"
+
+
+def test_linux_tools_are_pinned_and_wired_into_the_build(tmp_path, monkeypatch):
+    source = json.loads((ROOT / "build/linux/157.0.8103.78/source.json").read_text())["downloads"]
+    assert (linux_tools.TYPESCRIPT, linux_tools.ESBUILD_PACKAGE) == (source["tsgo"], source["esbuild"])
+    build = (ROOT / "build/build.sh").read_text()
+    assert build.index("tools/linux159_tools.py") < build.index("sudo ln -sfn") < build.index("domain_substitution.py")
+    for relative in linux_tools.PROGRAMS:
+        assert ":" + relative in build
+
+    monkeypatch.setattr(linux_tools.packages, "download", lambda *_: pytest.fail("downloaded"))
+    for relative in linux_tools.PROGRAMS:
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True)
+        path.write_bytes(b"other")
+        path.chmod(0o755)
+    with pytest.raises(ValueError, match="unexpected Linux159 host tool"):
+        linux_tools.prepare(tmp_path, tmp_path / "cache")
+    monkeypatch.setattr(linux_tools, "PROGRAMS", dict.fromkeys(
+        linux_tools.PROGRAMS, linux_tools.packages.file_hash(path)))
+    linux_tools.prepare(tmp_path, tmp_path / "cache")

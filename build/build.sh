@@ -81,18 +81,19 @@ mkdir -p "third_party/dawn/tools/golang/linux-$GO_ARCH/bin"
 ln -sfn "$(command -v go)" "third_party/dawn/tools/golang/linux-$GO_ARCH/bin/go"
 "third_party/dawn/tools/golang/linux-$GO_ARCH/bin/go" version
 if [ "$LINUX159" = 1 ]; then
-  # portablelinux reads these two from /usr/bin. The source archive ships the
-  # official binaries, so use those rather than whatever npm serves today.
+  # portablelinux reads these two from /usr/bin, where its container has whatever
+  # npm served that day. Use the versions Chromium pins instead.
+  python3 "$REPO/tools/linux159_tools.py" --src "$SRC" --cache "$WORK/download_cache/linux159-tools"
   for entry in esbuild:third_party/devtools-frontend/src/third_party/esbuild/esbuild \
                tsc:third_party/typescript/linux-amd64/src/lib/tsc; do
     binary="$SRC/${entry#*:}"
     target="/usr/bin/${entry%%:*}"
     if [ ! -x "$binary" ]; then
-      echo "the source archive's ${entry%%:*} is missing: $binary" >&2; exit 1
+      echo "${entry%%:*} is missing: $binary" >&2; exit 1
     fi
     cmp -s "$binary" "$target" && continue
     if [ "${GITHUB_ACTIONS:-}" != true ]; then
-      echo "Linux159 needs the archive's ${entry%%:*}; run: sudo ln -sfn '$binary' $target" >&2; exit 1
+      echo "Linux159 needs its pinned ${entry%%:*}; run: sudo ln -sfn '$binary' $target" >&2; exit 1
     fi
     sudo ln -sfn "$binary" "$target"
   done

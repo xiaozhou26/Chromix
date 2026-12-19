@@ -14,7 +14,7 @@
 
 Linux 不用上游缓存：上游产物写死了它容器里的绝对路径和一份没有记录版本的 Rust，无法在别处安全复用。改用 Chromium 官方的 clang 与 Rust 工具链（其中已含 Crubit），因此 GN 参数覆盖为 `rust_crubit_root = "//third_party/rust-toolchain"`、`added_rust_stdlib_libs = []`。ARM64 在 x64 主机上交叉编译，同时安装 amd64 与 arm64 sysroot。
 
-平台补丁把 `esbuild` 和 `tsc` 写死在 `/usr/bin`。CI 会把源码包自带的官方程序链接过去；本地构建时脚本只提示命令，不改系统目录。
+平台补丁把 `esbuild` 和 `tsc` 写死在 `/usr/bin`。精简源码包里没有它们，`tools/linux159_tools.py` 会按固定哈希下载 Chromium 指定的版本（esbuild 0.28.2、TypeScript 7.0.2），CI 再把它们链接过去；本地构建时脚本只提示命令，不改系统目录。
 
 ## 补丁
 
