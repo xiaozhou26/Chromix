@@ -1,54 +1,62 @@
 {
-  "chromium_version": "153.0.8010.36",
-  "source": "https://chromium.googlesource.com/chromium/src/+/refs/tags/153.0.8010.36",
+  "chromium_version": "159.0.8154.58",
+  "source": "https://chromium.googlesource.com/chromium/src/+/refs/tags/159.0.8154.58",
   "sources": {
     "0151": {
       "target": "third_party/blink/renderer/core/inspector/inspector_css_agent.h",
-      "upstream_sha256": "f35f93c4f4c7a75886839bfbb27465dd9d838b5fd759f91a95142ed2f478a131",
+      "upstream_sha256": "1fcb6cc7f9ac3eec3f7e98578468f5015263b4c86c0f9b42c8b7b96ba7fa805e",
       "sections": [
         {
           "line": 83,
           "text": "class StyleRuleKeyframes;\nclass StyleRuleUsageTracker;\n\nclass CORE_EXPORT InspectorCSSAgent final\n    : public InspectorBaseAgent<protocol::CSS::Metainfo>,\n      public InspectorDOMAgent::DOMListener,\n"
         },
         {
-          "line": 447,
+          "line": 455,
           "text": "\n  void CollectPlatformFontsForLayoutObject(\n      LayoutObject*,\n      HashMap<std::pair<int, String>, std::pair<int, String>>*,\n      unsigned descendants_depth);\n\n  InspectorStyleSheet* BindStyleSheet(CSSStyleSheet*);\n"
         }
       ]
     },
     "0152": {
       "target": "third_party/blink/renderer/core/inspector/inspector_css_agent.cc",
-      "upstream_sha256": "74d1b35bc7981621edd8651c7704f0fe27b8a60460eec607e6befae5b5a5886d",
+      "upstream_sha256": "58b5ba9b39a9517e390b9a9c39dabbb5edf2b43369b7fb3c0b3560929e3e165e",
       "sections": [
         {
           "line": 25,
-          "text": "\n#include \"third_party/blink/renderer/core/inspector/inspector_css_agent.h\"\n\n#include <optional>\n#include <utility>\n\n#include \"base/check_deref.h\"\n#include \"third_party/blink/public/common/metrics/document_update_reason.h\"\n#include \"third_party/blink/renderer/core/animation/animation_utils.h\"\n#include \"third_party/blink/renderer/core/animation/css/css_animation.h\"\n"
+          "text": "\n#include \"third_party/blink/renderer/core/inspector/inspector_css_agent.h\"\n\n#include <optional>\n#include <utility>\n\n#include \"base/check_deref.h\"\n#include \"third_party/blink/public/common/dom/dom_node_id.h\"\n#include \"third_party/blink/public/common/metrics/document_update_reason.h\"\n#include \"third_party/blink/renderer/core/animation/animation_utils.h\"\n"
         },
         {
-          "line": 258,
+          "line": 159,
+          "text": "#include \"third_party/blink/renderer/core/svg/svg_element.h\"\n#include \"third_party/blink/renderer/core/view_transition/view_transition.h\"\n#include \"third_party/blink/renderer/platform/bindings/exception_state.h\"\n#include \"third_party/blink/renderer/platform/fonts/font.h\"\n#include \"third_party/blink/renderer/platform/fonts/font_custom_platform_data.h\"\n#include \"third_party/blink/renderer/platform/fonts/shaping/shape_result_view.h\"\n"
+        },
+        {
+          "line": 174,
+          "text": "#include \"third_party/blink/renderer/platform/wtf/text/format.h\"\n#include \"third_party/blink/renderer/platform/wtf/text/strcat.h\"\n#include \"third_party/blink/renderer/platform/wtf/text/string_concatenate.h\"\n\nnamespace blink {\n\n"
+        },
+        {
+          "line": 261,
           "text": "  return uniq_rules;\n}\n\nvoid CollectPlatformFontsFromRunFontDataList(\n    const HeapVector<ShapeResult::RunFontData>& run_font_data_list,\n    HashMap<std::pair<int, String>, std::pair<int, String>>* font_stats) {\n  for (const auto& run_font_data : run_font_data_list) {\n    const auto* simple_font_data = run_font_data.font_data_.Get();\n    String family_name = simple_font_data->PlatformData().FontFamilyName();\n"
         },
         {
-          "line": 271,
+          "line": 274,
           "text": "    if (postscript_name.IsNull()) {\n      postscript_name = \"\";\n    }\n    auto font_key = std::make_pair(simple_font_data->IsCustomFont() ? 1 : 0,\n                                   postscript_name);\n    auto font_stats_it = font_stats->find(font_key);\n    if (font_stats_it == font_stats->end()) {\n      font_stats->insert(\n          font_key, std::make_pair(run_font_data.glyph_count_, family_name));\n    } else {\n      font_stats_it->value.first += run_font_data.glyph_count_;\n    }\n  }\n}\n"
         },
         {
-          "line": 2755,
+          "line": 2780,
           "text": "\nvoid InspectorCSSAgent::CollectPlatformFontsForLayoutObject(\n    LayoutObject* layout_object,\n    HashMap<std::pair<int, String>, std::pair<int, String>>* font_stats,\n    unsigned descendants_depth) {\n  if (!layout_object->IsText()) {\n    if (!descendants_depth)\n"
         },
         {
-          "line": 2807,
+          "line": 2832,
           "text": "  if (!response.IsSuccess())\n    return response;\n\n  // Key: {isCustomFont, postscript_name}\n  // Value: {glyph_count (which accumulates), family_name}\n  HashMap<std::pair<int, String>, std::pair<int, String>> font_stats;\n  LayoutObject* root = node->GetLayoutObject();\n  if (root) {\n    // Iterate upto two layers deep.\n"
         },
         {
-          "line": 2819,
+          "line": 2844,
           "text": "  *platform_fonts =\n      std::make_unique<protocol::Array<protocol::CSS::PlatformFontUsage>>();\n  for (auto& font : font_stats) {\n    std::pair<int, String>& font_description = font.key;\n    std::pair<int, String>& font_value = font.value;\n    bool is_custom_font = font_description.first == 1;\n    (*platform_fonts)\n        ->emplace_back(protocol::CSS::PlatformFontUsage::create()\n                           .setFamilyName(font_value.second)\n                           .setPostScriptName(font_description.second)\n                           .setIsCustomFont(is_custom_font)\n                           .setGlyphCount(font_value.first)\n                           .build());\n  }\n  return protocol::Response::Success();\n}\n"
         }
       ]
     },
     "0153": {
       "target": "third_party/blink/public/devtools_protocol/domains/CSS.pdl",
-      "upstream_sha256": "be7724f102548c0bf5054d11e47a5663b1776e18012e887159222e09a0692e07",
+      "upstream_sha256": "c6a8ac34bdeff2c863d5e6a54d38ac1e0115d6052eba6ad33eb220230661f906",
       "sections": [
         {
           "line": 453,
@@ -137,5 +145,19 @@
       ]
     }
   },
-  "chromium_revision": "507c6ee3e2f3b2ca0e660547e5b9ea4820c67f4c"
+  "chromium_revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+  "offsets": {
+    "0151": {
+      "2": 8
+    },
+    "0152": {
+      "2": 1,
+      "3": 1,
+      "4": 1,
+      "5": 1,
+      "6": 23,
+      "7": 23,
+      "8": 23
+    }
+  }
 }

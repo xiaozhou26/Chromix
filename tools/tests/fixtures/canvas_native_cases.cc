@@ -254,7 +254,7 @@ int main(int argc, char** argv) {
     assert(SkBitmap::allocations == 0);
     MailboxTextureBacking image; std::array<uint8_t, 64> output{};
     assert(image.readPixels(SkImageInfo{2, 2}, output.data(), 16, 0, 0));
-    assert(image.provider.raster.last_stride == 8);  // Caller stride was ignored.
+    assert(image.provider.raster.last_stride == 16);  // Upstream honors the caller's stride now.
     assert(!image.readPixels(SkImageInfo{2, 2}, output.data(), 8, -1, 0));
     assert(image.provider.raster.last_x == -1);  // OOB was forwarded without clipping.
 #endif

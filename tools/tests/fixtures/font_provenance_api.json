@@ -212,6 +212,112 @@
         }
       },
       "skia_revision": "4f574af2444846ceca4d277a8095c5d4229d175f"
+    },
+    "159": {
+      "chromium_revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+      "skia_revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+      "files": {
+        "DEPS": {
+          "revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+          "url": "https://raw.githubusercontent.com/chromium/chromium/dddaafb376caed960222ec039fe068737c3bb2db/DEPS",
+          "sha256": "f002896573e158c74d9fc53fb7fe33e099f352b3cc10bc8855531ef6be33ea7a"
+        },
+        "third_party/blink/renderer/platform/wtf/text/wtf_string.h": {
+          "revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+          "url": "https://raw.githubusercontent.com/chromium/chromium/dddaafb376caed960222ec039fe068737c3bb2db/third_party/blink/renderer/platform/wtf/text/wtf_string.h",
+          "sha256": "bb1f5602c6eb9e503bf99d00538f6711d9a4dd30c59ead3214a93a1a4f7b338c"
+        },
+        "base/containers/span.h": {
+          "revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+          "url": "https://raw.githubusercontent.com/chromium/chromium/dddaafb376caed960222ec039fe068737c3bb2db/base/containers/span.h",
+          "sha256": "770846255b270b28179412593f49719ecf26afad35d6c284ef33202e44678684"
+        },
+        "base/numerics/byte_conversions.h": {
+          "revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+          "url": "https://raw.githubusercontent.com/chromium/chromium/dddaafb376caed960222ec039fe068737c3bb2db/base/numerics/byte_conversions.h",
+          "sha256": "e4fb7e430845bb7c7743baa0d56adaa3b3a238f36265d1c6e12bf2089b75b65b"
+        },
+        "base/strings/string_number_conversions.h": {
+          "revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+          "url": "https://raw.githubusercontent.com/chromium/chromium/dddaafb376caed960222ec039fe068737c3bb2db/base/strings/string_number_conversions.h",
+          "sha256": "dcecf9161bb1e2bd2ee0482e68c199263289bf0a60874cd50d2cc426de6b3b2c"
+        },
+        "third_party/blink/renderer/platform/crypto.h": {
+          "revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+          "url": "https://raw.githubusercontent.com/chromium/chromium/dddaafb376caed960222ec039fe068737c3bb2db/third_party/blink/renderer/platform/crypto.h",
+          "sha256": "78f964c202923f580fcde313269746cae8a5ca7d109ee88319dcd134872a6bc4"
+        },
+        "third_party/skia/include/core/SkTypeface.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/core/SkTypeface.h",
+          "sha256": "73606cd9fe782f9c5522c7809909c9b6e3dcf3e0dae8663a756280f925d91ec3"
+        },
+        "third_party/skia/include/core/SkSpan.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/core/SkSpan.h",
+          "sha256": "badd83b96bbf52b1482809cfe502a6344d731e2b6272a52adb8511330c9dafeb"
+        },
+        "third_party/skia/src/core/SkTypeface.cpp": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/src/core/SkTypeface.cpp",
+          "sha256": "95b823eaee2d6a50031f4f9f4389b839ee2adae9b4386d1b32483eee3e1aaeb5"
+        },
+        "third_party/skia/include/private/SkAssert.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkAssert.h",
+          "sha256": "1bf3b0f45731d1f38bc447407d845bb031dd4f372614c3ffddee07cf67750da8"
+        },
+        "third_party/skia/include/private/SkTo.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkTo.h",
+          "sha256": "a7c7ba4c6510010ca4fc94b9dff3d2a15a45228c428612b6e6c33d64f7a0c3cb"
+        },
+        "third_party/skia/include/private/SkLog.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkLog.h",
+          "sha256": "7bdfc059f62ce5072db54f3c85a09cc5a149b240752dfa9053515fe25d32900d"
+        },
+        "third_party/skia/include/private/SkDebug.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkDebug.h",
+          "sha256": "e7425b888837a560cd005f2ce752979c0d646c663aef92c977d8aabaf676eb34"
+        },
+        "third_party/skia/include/private/SkAttributes.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkAttributes.h",
+          "sha256": "44baf23428b7e9eada7ca63913f90994d27ca34c414b362b75b97fc5968f6db6"
+        },
+        "third_party/skia/include/private/SkAPI.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkAPI.h",
+          "sha256": "7fff0712d60946b882b0aa7a00185b4baf31b2659b65d67d92152b2218ae101f"
+        },
+        "third_party/skia/include/private/SkTFitsIn.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkTFitsIn.h",
+          "sha256": "57a03bcd04f7f3cb237623ef94ad785c5d397ce968b232398d2c3e6fa34f276f"
+        },
+        "third_party/skia/include/private/SkFeatures.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkFeatures.h",
+          "sha256": "d20d246f13400fe5a0e9f335611d825f936fa469e043e967849db673476196d1"
+        },
+        "third_party/skia/include/private/SkLoadUserConfig.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkLoadUserConfig.h",
+          "sha256": "eb0fae79a274c5a8d089f7e14b0414fb6f2b55276f7f3ef9ce529a786acf8450"
+        },
+        "third_party/skia/include/private/SkLogPriority.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/private/SkLogPriority.h",
+          "sha256": "6fcd70ad1a6228067396542a99000d32bc4ea1cc0b50d26694e07e36ffa60bfc"
+        },
+        "third_party/skia/include/config/SkUserConfig.h": {
+          "revision": "0426edc17189413179d678b2cb18ba27d97a364b",
+          "url": "https://raw.githubusercontent.com/google/skia/0426edc17189413179d678b2cb18ba27d97a364b/include/config/SkUserConfig.h",
+          "sha256": "1e6567ccbb1a2e8c41e07ff16eedd245a36c7c5cdd1834dc6e823ec9cc7687f8"
+        }
+      }
     }
   },
   "contents": {
@@ -385,6 +491,125 @@
     },
     "7bdfc059f62ce5072db54f3c85a09cc5a149b240752dfa9053515fe25d32900d": {
       "text": "/*\n * Copyright 2026 Google LLC\n *\n * Use of this source code is governed by a BSD-style license that can be\n * found in the LICENSE file.\n */\n\n#ifndef SkLog_DEFINED\n#define SkLog_DEFINED\n\n#include <cstdarg>\n\n#include \"include/private/SkAPI.h\"\n#include \"include/private/SkAttributes.h\"\n#include \"include/private/SkLoadUserConfig.h\" // IWYU pragma: keep\n#include \"include/private/SkLogPriority.h\"\n\n#if !defined(SkLog)\n// Implemented per platform.\nvoid SkLogVAList(SkLogPriority priority, const char format[], va_list args) SK_PRINTF_LIKE(2, 0);\nvoid SK_SPI SkLog(SkLogPriority priority, const char format[], ...) SK_PRINTF_LIKE(2, 3);\n#endif\n\n#if !defined(SKIA_LOWEST_ACTIVE_LOG_PRIORITY)\n#ifdef SK_DEBUG\n    #define SKIA_LOWEST_ACTIVE_LOG_PRIORITY SkLogPriority::kDebug\n#else\n    #define SKIA_LOWEST_ACTIVE_LOG_PRIORITY SkLogPriority::kInfo\n#endif\n#endif\n\n#define SKIA_LOG(priority, fmt, ...)                                           \\\n    do {                                                                       \\\n        if constexpr (priority <= SKIA_LOWEST_ACTIVE_LOG_PRIORITY) {           \\\n            SkLog(priority, \"[skia] \" fmt \"\\n\", ##__VA_ARGS__);                \\\n        }                                                                      \\\n    } while (0)\n\n#define SKIA_LOG_E(fmt, ...) SKIA_LOG(SkLogPriority::kError, \"** ERROR ** \" fmt, ##__VA_ARGS__)\n#define SKIA_LOG_W(fmt, ...) SKIA_LOG(SkLogPriority::kWarning, \"WARNING - \" fmt, ##__VA_ARGS__)\n#define SKIA_LOG_I(fmt, ...) SKIA_LOG(SkLogPriority::kInfo, fmt, ##__VA_ARGS__)\n#define SKIA_LOG_D(fmt, ...) SKIA_LOG(SkLogPriority::kDebug, fmt, ##__VA_ARGS__)\n\n#endif // SkLog_DEFINED\n"
+    },
+    "f002896573e158c74d9fc53fb7fe33e099f352b3cc10bc8855531ef6be33ea7a": {
+      "sections": [
+        {
+          "line": 325,
+          "text": "  'skia_revision': '0426edc17189413179d678b2cb18ba27d97a364b',\n"
+        }
+      ]
+    },
+    "bb1f5602c6eb9e503bf99d00538f6711d9a4dd30c59ead3214a93a1a4f7b338c": {
+      "sections": [
+        {
+          "line": 96,
+          "text": "  [[nodiscard]] static String FromUtf8(base::span<const uint8_t>);\n  [[nodiscard]] static String FromUtf8(std::string_view s) {\n    // Not `base::as_byte_span(s)`: that is generic and costs several\n    // milliseconds of compile time in every file that includes this header.\n    return FromUtf8(base::as_bytes(base::span<const char>(s)));\n  }\n"
+        },
+        {
+          "line": 152,
+          "text": "  constexpr String() = default;\n"
+        },
+        {
+          "line": 227,
+          "text": "  bool empty() const { return !impl_ || !impl_->length(); }\n"
+        }
+      ]
+    },
+    "770846255b270b28179412593f49719ecf26afad35d6c284ef33202e44678684": {
+      "sections": [
+        {
+          "line": 1739,
+          "text": "template <int&... ExplicitArgumentBarrier, typename T>\n  requires(internal::ByteSpanConstructibleFrom<const T&>)\nconstexpr auto as_byte_span(const T& t LIFETIME_BOUND) {\n  return as_bytes(span(t));\n}\n"
+        },
+        {
+          "line": 1764,
+          "text": "template <int&... ExplicitArgumentBarrier, typename ElementType, size_t Extent>\n  requires(internal::CanSafelyConvertToByteSpan<ElementType>)\nconstexpr auto as_byte_span(const ElementType (&arr LIFETIME_BOUND)[Extent]) {\n  return as_bytes(span<const ElementType, Extent>(arr));\n}\n"
+        }
+      ]
+    },
+    "e4fb7e430845bb7c7743baa0d56adaa3b3a238f36265d1c6e12bf2089b75b65b": {
+      "sections": [
+        {
+          "line": 687,
+          "text": "constexpr std::array<uint8_t, 4u> U32ToBigEndian(uint32_t val) {\n  return ToBigEndian<uint32_t>(val);\n}\n"
+        },
+        {
+          "line": 698,
+          "text": "constexpr std::array<uint8_t, 8u> U64ToBigEndian(uint64_t val) {\n  return ToBigEndian<uint64_t>(val);\n}\n"
+        }
+      ]
+    },
+    "78f964c202923f580fcde313269746cae8a5ca7d109ee88319dcd134872a6bc4": {
+      "sections": [
+        {
+          "line": 22,
+          "text": "enum class HashAlgorithm {\n  kSha256,\n  kMinValue = kSha256,\n  kSha384,\n  kSha512,\n  kMaxValue = kSha512,\n};\n"
+        },
+        {
+          "line": 42,
+          "text": "  explicit Digestor(HashAlgorithm);\n"
+        },
+        {
+          "line": 51,
+          "text": "  bool Update(base::span<const uint8_t>);\n"
+        },
+        {
+          "line": 54,
+          "text": "  bool Finish(DigestValue&);\n"
+        }
+      ]
+    },
+    "73606cd9fe782f9c5522c7809909c9b6e3dcf3e0dae8663a756280f925d91ec3": {
+      "sections": [
+        {
+          "line": 43,
+          "text": "typedef uint32_t SkFontTableTag;\n"
+        },
+        {
+          "line": 187,
+          "text": "    int countTables() const;\n\n    /** Copy into tags[] (allocated by the caller) the list of table tags in\n     *  the font, and return the number. This will be the same as CountTables()\n     *  or 0 if an error occurred. If tags is empty, this only returns the count\n     *  (the same as calling countTables()).\n     */\n    int readTableTags(SkSpan<SkFontTableTag> tags) const;\n\n    /** Given a table tag, return the size of its contents, or 0 if not present\n     */\n    size_t getTableSize(SkFontTableTag) const;\n\n    /** Copy the contents of a table into data (allocated by the caller). Note\n     *  that the contents of the table will be in their native endian order\n     *  (which for most truetype tables is big endian). If the table tag is\n     *  not found, or there is an error copying the data, then 0 is returned.\n     *  If this happens, it is possible that some or all of the memory pointed\n     *  to by data may have been written to, even though an error has occurred.\n     *\n     *  @param tag  The table tag whose contents are to be copied\n     *  @param offset The offset in bytes into the table's contents where the\n     *  copy should start from.\n     *  @param length The number of bytes, starting at offset, of table data\n     *  to copy.\n     *  @param data storage address where the table contents are copied to\n     *  @return the number of bytes actually copied into data. If offset+length\n     *  exceeds the table's size, then only the bytes up to the table's\n     *  size are actually copied, and this is the value returned. If\n     *  offset > the table's size, or tag is not a valid table,\n     *  then 0 is returned.\n     */\n    size_t getTableData(SkFontTableTag tag, size_t offset, size_t length,\n                        void* data) const;\n\n"
+        }
+      ]
+    },
+    "badd83b96bbf52b1482809cfe502a6344d731e2b6272a52adb8511330c9dafeb": {
+      "text": "/*\n * Copyright 2018 Google LLC\n *\n * Use of this source code is governed by a BSD-style license that can be\n * found in the LICENSE file.\n */\n\n#ifndef SkSpan_DEFINED\n#define SkSpan_DEFINED\n\n/*\n *  Define this to keep the bespoke SkSpan implementation, until clients are ready.\n *  When this is not defined, SkSpan becomes just an alias for std::span\n */\n#define SK_USE_LEGACY_SKSPAN\n\n/*\n *  SkSpan handles single POD initialization differently from std::span\n *  This macro allows clients to initialize a span with a single POD that will work with\n *  either implementation of SkSpan.\n *\n *  When we switch to std::span entirely, callsites can remove this macro, and juse type {{a}}\n */\n#ifdef SK_USE_LEGACY_SKSPAN\n    #define SKSPAN_INIT_ONE(elem)   {elem}\n#else\n    #define SKSPAN_INIT_ONE(elem)   {{elem}}\n#endif\n\n#ifdef SK_USE_LEGACY_SKSPAN\n\n#include \"include/private/SkAssert.h\"\n#include \"include/private/SkTFitsIn.h\"\n#include \"include/private/SkTo.h\"\n\n#include <cstddef>\n#include <cstdint>\n#include <initializer_list>\n#include <iterator>\n#include <limits>\n#include <memory>\n#include <utility>\n\n// Having this be an export works around IWYU churn related to\n// https://github.com/include-what-you-use/include-what-you-use/issues/1121\n#include <type_traits> // IWYU pragma: export\n\n// Add macro to check the lifetime of initializer_list arguments. initializer_list has a very\n// short life span, and can only be used as a parameter, and not as a variable.\n#if defined(__clang__) && defined(__has_cpp_attribute) && __has_cpp_attribute(clang::lifetimebound)\n#define SK_CHECK_IL_LIFETIME [[clang::lifetimebound]]\n#else\n#define SK_CHECK_IL_LIFETIME\n#endif\n\ninline constexpr size_t SkDynamicExtent = std::numeric_limits<size_t>::max();\n\ntemplate <typename T, size_t Extent = SkDynamicExtent>\nclass SkSpan;\n\nnamespace sk_span_internal {\n\ntemplate <typename From, typename To>\ninline constexpr bool kLegalDataConversion =\n        std::is_convertible_v<std::remove_reference_t<From>(*)[],\n                              std::remove_reference_t<To>(*)[]>;\n\ntemplate <typename R>\ninline constexpr bool kIsSkSpan = false;\ntemplate <typename T, size_t Extent>\ninline constexpr bool kIsSkSpan<SkSpan<T, Extent>> = true;\n\ntemplate <typename R>\nconstexpr size_t compute_extent() {\n    using U = std::remove_cvref_t<R>;\n    if constexpr (std::is_array_v<U>) {\n        return std::extent_v<U>;\n    } else if constexpr (requires {\n                             U::extent;\n                             requires std::is_convertible_v<decltype(U::extent), size_t>;\n                         }) {\n        return U::extent;\n    } else if constexpr (requires {\n                             std::tuple_size<U>::value;\n                             requires std::is_convertible_v<decltype(std::tuple_size<U>::value),\n                                                            size_t>;\n                         }) {\n        return std::tuple_size<U>::value;\n    } else {\n        return SkDynamicExtent;\n    }\n}\n\ntemplate <typename R>\ninline constexpr size_t kComputedExtent = compute_extent<R>();\n\ntemplate <typename T, typename R>\nconcept CompatibleContainer =\n        !kIsSkSpan<std::remove_cvref_t<R>> &&\n        !std::is_array_v<std::remove_cvref_t<R>> &&\n        requires(R&& r) {\n            std::data(r);\n            std::size(r);\n            requires kLegalDataConversion<std::remove_pointer_t<decltype(std::data(r))>, T>;\n        };\n\ntemplate <typename T, size_t Extent>\nstruct SpanStorage {\n    constexpr SpanStorage(T* ptr, size_t size) : fPtr(ptr) {\n        if (size != Extent) SK_UNLIKELY {\n            SkASSERT_RELEASE(size == Extent);\n            SkUNREACHABLE;\n        }\n    }\n    constexpr size_t size() const { return Extent; }\n    T* fPtr;\n};\n\ntemplate <typename T>\nstruct SpanStorage<T, SkDynamicExtent> {\n    constexpr SpanStorage(T* ptr, size_t size) : fPtr(ptr), fSize(size) {}\n    constexpr size_t size() const { return fSize; }\n    T* fPtr;\n    size_t fSize;\n};\n\n}  // namespace sk_span_internal\n\n/**\n * SkSpan holds a reference to contiguous data of type T along with a count. SkSpan does not own\n * the data itself but is merely a reference, therefore you must take care with the lifetime of\n * the underlying data.\n *\n * SkSpan is a count and a pointer into existing array or data type that stores its data in\n * contiguous memory like std::vector. Any container that works with std::size() and std::data()\n * can be used.\n *\n * SkSpan makes a convenient parameter for a routine to accept array like things. This allows you to\n * write the routine without overloads for all different container types.\n *\n * Example:\n *     void routine(SkSpan<const int> a) { ... }\n *\n *     std::vector v = {1, 2, 3, 4, 5};\n *\n *     routine(a);\n *\n * A word of caution when working with initializer_list, initializer_lists have a lifetime that is\n * limited to the current statement. The following is correct and safe:\n *\n * Example:\n *     routine({1,2,3,4,5});\n *\n * The following is undefined, and will result in erratic execution:\n *\n * Bad Example:\n *     initializer_list l = {1, 2, 3, 4, 5};   // The data behind l dies at the ;.\n *     routine(l);\n */\ntemplate <typename T, size_t Extent>\nclass SkSpan : private sk_span_internal::SpanStorage<T, Extent> {\npublic:\n    static constexpr size_t extent = Extent;\n\n    constexpr SkSpan()\n        requires (Extent == 0 || Extent == SkDynamicExtent)\n            : INHERITED{nullptr, 0} {}\n\n    template <typename Integer>\n        requires std::is_integral_v<Integer>\n    constexpr explicit(Extent != SkDynamicExtent) SkSpan(T* ptr, Integer size)\n            : INHERITED{ptr, SkToSizeT(size)} {\n        // Debug-only: SkASSERT_RELEASE here costs up to 21% in SkParagraph layout (b/520529526)\n        SkASSERT(SkTFitsIn<size_t>(size));\n        SkASSERT(ptr || this->size() == 0);  // disallow nullptr + a nonzero size\n        SkASSERT(this->size() < (std::numeric_limits<size_t>::max() / sizeof(T)));\n    }\n\n    template <typename U, size_t OtherExtent>\n        requires (sk_span_internal::kLegalDataConversion<U, T> &&\n                  (Extent == SkDynamicExtent || OtherExtent == SkDynamicExtent ||\n                   Extent == OtherExtent))\n    constexpr explicit(Extent != SkDynamicExtent && OtherExtent == SkDynamicExtent)\n    SkSpan(const SkSpan<U, OtherExtent>& that)\n            : INHERITED{std::data(that), std::size(that)} {}\n\n    constexpr SkSpan(const SkSpan& o) = default;\n\n    template <size_t N>\n        requires (Extent == SkDynamicExtent || Extent == N)\n    constexpr SkSpan(T (&a)[N]) : SkSpan(a, N) {}\n\n    template <typename Container, size_t N = sk_span_internal::kComputedExtent<Container>>\n        requires (sk_span_internal::CompatibleContainer<T, Container> &&\n                  (Extent == SkDynamicExtent || N == SkDynamicExtent || Extent == N))\n    constexpr explicit(Extent != SkDynamicExtent && N == SkDynamicExtent)\n    SkSpan(Container&& c) : SkSpan(std::data(c), std::size(c)) {}\n\n    constexpr explicit(Extent != SkDynamicExtent)\n    SkSpan(std::initializer_list<T> il SK_CHECK_IL_LIFETIME)\n            : SkSpan(std::data(il), std::size(il)) {}\n\n    constexpr SkSpan& operator=(const SkSpan& that) = default;\n\n    constexpr T& operator[](size_t i) const {\n        return this->fPtr[sk_collection_check_bounds(i, this->size())];\n    }\n    constexpr T& front() const {\n        sk_collection_not_empty(this->empty());\n        return this->fPtr[0];\n    }\n    constexpr T& back() const {\n        sk_collection_not_empty(this->empty());\n        return this->fPtr[this->size() - 1];\n    }\n    constexpr T* begin() const { return this->fPtr; }\n    constexpr T* end() const { return this->fPtr + this->size(); }\n    constexpr auto rbegin() const { return std::make_reverse_iterator(this->end()); }\n    constexpr auto rend() const { return std::make_reverse_iterator(this->begin()); }\n    constexpr T* data() const { return this->begin(); }\n    using sk_span_internal::SpanStorage<T, Extent>::size;\n    constexpr bool empty() const { return this->size() == 0; }\n    constexpr size_t size_bytes() const { return this->size() * sizeof(T); }\n\n    template <size_t Count>\n        requires (Count != SkDynamicExtent && Count <= Extent)\n    constexpr SkSpan<T, Count> first() const {\n        if constexpr (Extent == SkDynamicExtent) {\n            (void)sk_collection_check_length(Count, this->size());\n        }\n        return SkSpan<T, Count>{this->fPtr, Count};\n    }\n\n    template <size_t Count>\n        requires (Count != SkDynamicExtent && Count <= Extent)\n    constexpr SkSpan<T, Count> last() const {\n        if constexpr (Extent == SkDynamicExtent) {\n            (void)sk_collection_check_length(Count, this->size());\n        }\n        return SkSpan<T, Count>{this->fPtr + (this->size() - Count), Count};\n    }\n\n    template <size_t Offset, size_t Count = SkDynamicExtent>\n        requires (Offset <= Extent &&\n                  (Count == SkDynamicExtent || Extent == SkDynamicExtent ||\n                   Count <= Extent - Offset))\n    constexpr auto subspan() const {\n        constexpr size_t kSubExtent =\n                Count != SkDynamicExtent\n                        ? Count\n                        : (Extent != SkDynamicExtent ? Extent - Offset : SkDynamicExtent);\n        if constexpr (Extent == SkDynamicExtent) {\n            const size_t safeOffset = sk_collection_check_length(Offset, this->size());\n            if constexpr (Count != SkDynamicExtent) {\n                if (Count > this->size() - safeOffset) SK_UNLIKELY {\n                    SkASSERT_RELEASE(Count <= this->size() - safeOffset);\n                    SkUNREACHABLE;\n                }\n            }\n            return SkSpan<T, kSubExtent>{\n                    this->fPtr + safeOffset,\n                    Count != SkDynamicExtent ? Count : this->size() - safeOffset};\n        } else {\n            return SkSpan<T, kSubExtent>{this->fPtr + Offset, kSubExtent};\n        }\n    }\n\n    constexpr SkSpan<T> first(size_t prefixLen) const {\n        return SkSpan<T>{this->fPtr, sk_collection_check_length(prefixLen, this->size())};\n    }\n    constexpr SkSpan<T> last(size_t postfixLen) const {\n        return SkSpan<T>{this->fPtr + (this->size() - postfixLen),\n                         sk_collection_check_length(postfixLen, this->size())};\n    }\n    constexpr SkSpan<T> subspan(size_t offset) const {\n        return this->subspan(offset, this->size() - offset);\n    }\n    constexpr SkSpan<T> subspan(size_t offset, size_t count) const {\n        const size_t safeOffset = sk_collection_check_length(offset, this->size());\n\n        // Should read offset + count > size(), but that could overflow. We know that safeOffset\n        // is <= size, therefore the subtraction will not overflow.\n        if (count > this->size() - safeOffset) SK_UNLIKELY {\n            // The count is too large.\n            SkASSERT_RELEASE(count <= this->size() - safeOffset);\n            SkUNREACHABLE;\n        }\n        return SkSpan<T>{this->fPtr + safeOffset, count};\n    }\n\nprivate:\n    using INHERITED = sk_span_internal::SpanStorage<T, Extent>;\n};\n\ntemplate <typename T, typename Integer>\n    requires std::is_integral_v<Integer>\nSkSpan(T*, Integer) -> SkSpan<T>;\n\ntemplate <typename T, size_t N>\nSkSpan(T (&)[N]) -> SkSpan<T, N>;\n\ntemplate <typename T, size_t N>\nSkSpan(const T (&)[N]) -> SkSpan<const T, N>;\n\ntemplate <typename Container>\nSkSpan(Container&&) -> SkSpan<\n        std::remove_pointer_t<decltype(std::data(std::declval<Container>()))>,\n        sk_span_internal::kComputedExtent<Container>>;\n\n#else\n\n#include <cstddef>\n#include <cstdint>\n#include <memory>\n#include <span>\n#include <utility>\n\ninline constexpr size_t SkDynamicExtent = std::dynamic_extent;\n\ntemplate <typename T, size_t Extent = SkDynamicExtent>\nusing SkSpan = std::span<T, Extent>;\n\n#endif  // legacy\n\ntemplate <typename T> constexpr SkSpan<T> SkSpanFromRef(T& t) {\n    return SkSpan<T>{std::addressof(t), 1u};\n}\n\ntemplate <typename T> constexpr SkSpan<const uint8_t> SkAsByteSpan(const T& t) {\n    SkSpan s(t);\n    return SkSpan<const uint8_t>{reinterpret_cast<const uint8_t*>(s.data()), s.size_bytes()};\n}\n\ntemplate <typename T> constexpr SkSpan<uint8_t> SkAsWritableByteSpan(T&& t) {\n    SkSpan s(std::forward<T>(t));\n    return SkSpan<uint8_t>{reinterpret_cast<uint8_t*>(s.data()), s.size_bytes()};\n}\n\n// These helper functions are temporary and only meant to be used during the Spanify process\n// to ease the transition from pointers to spans (e.g. replacing `ptr++`).\n// Once the Spanify process is complete, these callsites should be refactored to use\n// more idiomatic span patterns, and these functions should be removed.\ntemplate <typename T>\nconstexpr SkSpan<T> SkPreIncrementSpan(SkSpan<T>& s) {\n    s = s.subspan(1);\n    return s;\n}\n\ntemplate <typename T>\nconstexpr SkSpan<T> SkPostIncrementSpan(SkSpan<T>& s) {\n    SkSpan<T> old = s;\n    s = s.subspan(1);\n    return old;\n}\n\n#endif  // SkSpan_DEFINED\n"
+    },
+    "44baf23428b7e9eada7ca63913f90994d27ca34c414b362b75b97fc5968f6db6": {
+      "text": "/*\n * Copyright 2022 Google LLC\n *\n * Use of this source code is governed by a BSD-style license that can be\n * found in the LICENSE file.\n */\n\n#ifndef SkAttributes_DEFINED\n#define SkAttributes_DEFINED\n\n#include \"include/private/SkFeatures.h\" // IWYU pragma: keep\n#include \"include/private/SkLoadUserConfig.h\" // IWYU pragma: keep\n\n#if defined(__clang__) || defined(__GNUC__)\n#  define SK_ATTRIBUTE(attr) __attribute__((attr))\n#else\n#  define SK_ATTRIBUTE(attr)\n#endif\n\n/**\n * If your judgment is better than the compiler's (i.e. you've profiled it),\n * you can use SK_ALWAYS_INLINE to force inlining. E.g.\n *     inline void someMethod() { ... }             // may not be inlined\n *     SK_ALWAYS_INLINE void someMethod() { ... }   // should always be inlined\n */\n#if !defined(SK_ALWAYS_INLINE)\n#  if defined(SK_BUILD_FOR_WIN)\n#    define SK_ALWAYS_INLINE __forceinline\n#  else\n#    define SK_ALWAYS_INLINE SK_ATTRIBUTE(always_inline) inline\n#  endif\n#endif\n\n/**\n * If your judgment is better than the compiler's (i.e. you've profiled it),\n * you can use SK_NEVER_INLINE to prevent inlining.\n */\n#if !defined(SK_NEVER_INLINE)\n#  if defined(SK_BUILD_FOR_WIN)\n#    define SK_NEVER_INLINE __declspec(noinline)\n#  else\n#    define SK_NEVER_INLINE SK_ATTRIBUTE(noinline)\n#  endif\n#endif\n\n/**\n * Used to annotate a function as taking printf style arguments.\n * `A` is the (1 based) index of the format string argument.\n * `B` is the (1 based) index of the first argument used by the format string.\n */\n#if !defined(SK_PRINTF_LIKE)\n#  define SK_PRINTF_LIKE(A, B) SK_ATTRIBUTE(format(printf, (A), (B)))\n#endif\n\n/**\n * Used to ignore sanitizer warnings.\n */\n#if !defined(SK_NO_SANITIZE)\n  #if defined(__has_attribute)\n    #if __has_attribute(no_sanitize)\n      // This should be for clang and versions of gcc >= 8.0\n      #define SK_NO_SANITIZE(A) SK_ATTRIBUTE(no_sanitize(A))\n    #else\n      // For compilers that don't support sanitization, just do nothing.\n      #define SK_NO_SANITIZE(A)\n    #endif\n  #else // no __has_attribute, e.g. MSVC\n    #define SK_NO_SANITIZE(A)\n  #endif\n#endif\n\n/**\n * Used to ignore CFI sanitizer warnings, supported only by Clang at the moment.\n */\n#if defined(__clang__)\n  #define SK_NO_SANITIZE_CFI SK_NO_SANITIZE(\"cfi\")\n#else\n  #define SK_NO_SANITIZE_CFI\n#endif\n\n/**\n * Annotates a class' non-trivial special functions as trivial for the purposes of calls.\n * Allows a class with a non-trivial destructor to be __is_trivially_relocatable.\n * Use of this attribute on a public API breaks platform ABI.\n * Annotated classes may not hold pointers derived from `this`.\n * Annotated classes must implement move+delete as equivalent to memcpy+free.\n * Use may require more complete types, as callee destroys.\n *\n * https://clang.llvm.org/docs/AttributeReference.html#trivial-abi\n * https://libcxx.llvm.org/DesignDocs/UniquePtrTrivialAbi.html\n */\n#if !defined(SK_TRIVIAL_ABI)\n#  define SK_TRIVIAL_ABI\n#endif\n\n// Annotates a function indicating it can lead to out-of-bounds accesses (OOB)\n// if given incorrect inputs.\n//\n// This commonly includes functions that take raw pointers, sizes, iterators,\n// sentinels, etc., and cannot fully check their preconditions (e.g., that the\n// provided pointer actually points to an allocation of at least the provided\n// size). Useful to diagnose potential misuse via `-Wunsafe-buffer-usage`, as\n// well as to mark functions in need of safer alternatives.\n//\n// All functions annotated with this macro should come with a `// PRECONDITIONS:`\n// comment explaining what the caller must guarantee to ensure safe operation.\n// Callers can then write `// SAFETY:` comments explaining why the specific\n// preconditions have been met (e.g., verified by caller bounds, types, or\n// nearby `SkASSERT`s).\n//\n// Ideally, unsafe functions should also be paired with a safer overload, e.g.,\n// one that replaces pointer and size parameters with `SkSpan` (or `std::span`);\n// otherwise, document safer replacement patterns callers can migrate to.\n//\n// Annotating a function `SK_UNSAFE_BUFFER_USAGE` means all call sites (that do\n// not disable the warning) must wrap calls in `SK_UNSAFE_BUFFERS()`; see\n// documentation there.\n//\n// See also:\n//    https://chromium.googlesource.com/chromium/src/+/main/docs/unsafe_buffers.md\n//    https://clang.llvm.org/docs/SafeBuffers.html\n//    https://clang.llvm.org/docs/DiagnosticsReference.html#wunsafe-buffer-usage\n//\n// Usage:\n//    Calls to this function must be wrapped in `SK_UNSAFE_BUFFERS()`.\n//    SK_UNSAFE_BUFFER_USAGE void Func(T* input, T* end);\n#if __has_cpp_attribute(clang::unsafe_buffer_usage)\n#define SK_UNSAFE_BUFFER_USAGE [[clang::unsafe_buffer_usage]]\n#else\n#define SK_UNSAFE_BUFFER_USAGE\n#endif\n\n// Annotates code indicating that it should be permanently exempted from\n// `-Wunsafe-buffer-usage`. For temporary cases such as migrating callers to\n// safer patterns, use `SK_UNSAFE_TODO()` instead; see documentation there.\n//\n// All calls to functions annotated with `SK_UNSAFE_BUFFER_USAGE` must be\n// marked with one of these two macros; they can also be used around pointer\n// arithmetic, pointer subscripting, and the like.\n//\n// ** USE OF THIS MACRO SHOULD BE VERY RARE.** Using this macro indicates that\n// the compiler cannot verify that the code avoids out-of-bounds (OOB) access,\n// and manual review is required. Even with manual review, it's easy for\n// assumptions to change and security bugs to creep in over time. Prefer safer\n// patterns (such as `SkSpan` or `std::span`) instead.\n//\n// Usage should wrap the minimum necessary code, and *must* include a\n// `// SAFETY: ...` comment that explains how the code guarantees safety or\n// meets the requirements of called `SK_UNSAFE_BUFFER_USAGE` functions.\n// Guarantees must be manually verifiable during code review using only local\n// invariants. Valid invariants include:\n// - Runtime conditions or `SkASSERT`s nearby\n// - Invariants guaranteed by types in the surrounding code\n// - Invariants guaranteed by function calls in the surrounding code\n// - Caller requirements, if the containing function is itself annotated with\n//   `SK_UNSAFE_BUFFER_USAGE`; this is less safe and should be a last resort\n//\n// See also:\n//    https://chromium.googlesource.com/chromium/src/+/main/docs/unsafe_buffers.md\n//    https://clang.llvm.org/docs/SafeBuffers.html\n//    https://clang.llvm.org/docs/DiagnosticsReference.html#wunsafe-buffer-usage\n//\n// Usage:\n//\n//    // The following call will not trigger a compiler warning even if `Func()`\n//    // is annotated `SK_UNSAFE_BUFFER_USAGE`.\n//    return SK_UNSAFE_BUFFERS(Func(input, end));\n//\n// Test for `__clang__` directly, as there's no `__has_pragma` or similar (see\n// https://github.com/llvm/llvm-project/issues/51887).\n#if defined(__clang__) && defined(__has_warning)\n#  if __has_warning(\"-Wunsafe-buffer-usage\")\n#    define SK_UNSAFE_BUFFERS(...) \\\n       _Pragma(\"clang unsafe_buffer_usage begin\") \\\n       __VA_ARGS__ \\\n       _Pragma(\"clang unsafe_buffer_usage end\")\n#  endif\n#endif\n\n#ifndef SK_UNSAFE_BUFFERS\n#  define SK_UNSAFE_BUFFERS(...) __VA_ARGS__\n#endif\n\n// Temporarily exempts code from `-Wunsafe-buffer-usage`.\n// Functionally identical to `SK_UNSAFE_BUFFERS()`, but semantically flags the\n// code for future migration to safer patterns.\n//\n// Usage: return SK_UNSAFE_TODO(Func(input, end));\n#define SK_UNSAFE_TODO(...) SK_UNSAFE_BUFFERS(__VA_ARGS__)\n\n#endif // SkAttributes_DEFINED\n"
+    },
+    "1e6567ccbb1a2e8c41e07ff16eedd245a36c7c5cdd1834dc6e823ec9cc7687f8": {
+      "text": "/*\n * Copyright 2006 The Android Open Source Project\n *\n * Use of this source code is governed by a BSD-style license that can be\n * found in the LICENSE file.\n */\n\n#ifndef SkUserConfig_DEFINED\n#define SkUserConfig_DEFINED\n\n/*  SkTypes.h, the root of the public header files, includes this file\n    SkUserConfig.h after first initializing certain Skia defines, letting\n    this file change or augment those flags.\n\n    Below are optional defines that add, subtract, or change default behavior\n    in Skia. Your port can locally edit this file to enable/disable flags as\n    you choose, or these can be declared on your command line (i.e. -Dfoo).\n\n    By default, this #include file will always default to having all the flags\n    commented out, so including it will have no effect.\n*/\n\n///////////////////////////////////////////////////////////////////////////////\n\n/*  Skia has lots of debug-only code. Often this is just null checks or other\n    parameter checking, but sometimes it can be quite intrusive (e.g. check that\n    each 32bit pixel is in premultiplied form). This code can be very useful\n    during development, but will slow things down in a shipping product.\n\n    By default, these mutually exclusive flags are defined in SkTypes.h,\n    based on the presence or absence of NDEBUG, but that decision can be changed\n    here.\n*/\n//#define SK_DEBUG\n//#define SK_RELEASE\n\n/*  To write debug messages to a console, skia will call SkDebugf(...) following\n    printf conventions (e.g. const char* format, ...). If you want to redirect\n    this to something other than printf, define yours here\n*/\n//#define SkDebugf(...)  MyFunction(__VA_ARGS__)\n\n/* Skia has both debug and release asserts. When an assert fails SK_ABORT will\n   be used to report an abort message. SK_ABORT is expected not to return. Skia\n   provides a default implementation which will print the message with SkDebugf\n   and then call sk_abort_no_print.\n*/\n//#define SK_ABORT(message, ...)\n\n/* To specify a different default font strike cache memory limit, define this. If this is\n   undefined, skia will use a built-in value.\n*/\n//#define SK_DEFAULT_FONT_CACHE_LIMIT   (1024 * 1024)\n\n/* To specify a different default font strike cache count limit, define this. If this is\n   undefined, skia will use a built-in value.\n*/\n// #define SK_DEFAULT_FONT_CACHE_COUNT_LIMIT   2048\n\n/* To specify the default size of the image cache, undefine this and set it to\n   the desired value (in bytes). SkGraphics.h as a runtime API to set this\n   value as well. If this is undefined, a built-in value will be used.\n*/\n//#define SK_DEFAULT_IMAGE_CACHE_LIMIT (1024 * 1024)\n\n/*  Define this to set the upper limit for text to support LCD. Values that\n    are very large increase the cost in the font cache and draw slower, without\n    improving readability. If this is undefined, Skia will use its default\n    value (e.g. 48)\n*/\n//#define SK_MAX_SIZE_FOR_LCDTEXT     48\n\n/*  Change the kN32_SkColorType ordering to BGRA to work in X windows.\n*/\n//#define SK_R32_SHIFT    16\n\n/*  This controls how much space should be pre-allocated in an SkCanvas object\n    to store the SkMatrix and clip via calls to SkCanvas::save() (and balanced with\n    SkCanvas::restore()).\n*/\n//#define SK_CANVAS_SAVE_RESTORE_PREALLOC_COUNT 32\n\n/* Skia makes use of histogram logging macros to trace the frequency of\n   events. By default, Skia provides no-op versions of these macros.\n   Skia consumers can provide their own definitions of these macros to\n   integrate with their histogram collection backend.\n*/\n//#define SK_HISTOGRAM_BOOLEAN(name, sample)\n//#define SK_HISTOGRAM_ENUMERATION(name, sampleEnum, enumSize)\n//#define SK_HISTOGRAM_EXACT_LINEAR(name, sample, valueMax)\n//#define SK_HISTOGRAM_CUSTOM_EXACT_LINEAR(name, sample, value_min, value_max, bucket_count)\n//#define SK_HISTOGRAM_MEMORY_KB(name, sample)\n//#define SK_HISTOGRAM_CUSTOM_COUNTS(name, sample, countMin, countMax, bucketCount)\n//#define SK_HISTOGRAM_CUSTOM_MICROSECONDS_TIMES(name, sampleUSec, minUSec, maxUSec, bucketCount)\n\n/*\n * Skia can provide extensive logging of Graphite Pipeline lifetimes.\n */\n//#define SK_PIPELINE_LIFETIME_LOGGING\n\n// To use smaller but slower mipmap builder\n//#define SK_USE_DRAWING_MIPMAP_DOWNSAMPLER\n\n/*  Ganesh allocates GrProcessors from a single process-global memory pool, which is normally\n    protected by a spinlock because multiple GrDirectContexts may allocate from it concurrently\n    on different threads. A client that can guarantee that at most one GrDirectContext is in use\n    in the process at any time may define this to elide that lock.\n\n    This is a whole-process guarantee, not a per-library one: if any other code in the process\n    (e.g. a second library that statically links Skia) uses its own GrDirectContext concurrently,\n    the pool can be corrupted, typically manifesting as a crash while walking a GrProcessor's\n    vtable.\n*/\n//#define SK_ASSUME_SINGLE_GANESH_CONTEXT\n\n/* Skia tries to make use of some non-standard C++ language extensions.\n   By default, Skia provides msvc and clang/gcc versions of these macros.\n   Skia consumers can provide their own definitions of these macros to\n   integrate with their own compilers and build system.\n*/\n//#define SK_ALWAYS_INLINE inline __attribute__((always_inline))\n//#define SK_NEVER_INLINE __attribute__((noinline))\n//#define SK_PRINTF_LIKE(A, B) __attribute__((format(printf, (A), (B))))\n//#define SK_NO_SANITIZE(A) __attribute__((no_sanitize(A)))\n//#define SK_TRIVIAL_ABI [[clang::trivial_abi]]\n\n/*\n * If compiling Skia as a DLL, public APIs should be exported. Skia will set\n * SK_API to something sensible for Clang and MSVC, but if clients need to\n * customize it for their build system or compiler, they may.\n * If a client needs to use SK_API (e.g. overriding SK_ABORT), then they\n * *must* define their own, the default will not be defined prior to loading\n * this file.\n */\n//#define SK_API __declspec(dllexport)\n\n/*\n * If using DNG support, set the version of the dng_sdk being compiled against here\n * following the versioning scheme of dng_tag_valus.h\n * eg, DNG 1.4 is 0x01040000, DNG 1.7.1 is 0x01070100, etc...\n * If unspecified, DNG SDK 1.4 is assumed\n */\n// #define SK_DNG_VERSION 0x01040000\n\n/*\n * By default, Skia uses SIMD operations for many internal calculations, especially\n * for the CPU backend. These defines can be set to disable SIMD in SkVx and\n * SkRasterPipeline, respectively.\n */\n// #define SKVX_DISABLE_SIMD\n// #define SKRP_CPU_SCALAR\n\n/*\n * By default, Graphite uses a std::function-based SkExecutor. This define can\n * be used to switch it to be a callback-based SkExecutor.\n */\n// #define SK_GRAPHITE_USE_CALLBACK_EXECUTOR\n\n#endif\n"
     }
+  },
+  "patch_0152": {
+    "target": "third_party/blink/renderer/core/inspector/inspector_css_agent.cc",
+    "upstream_sha256": "74d1b35bc7981621edd8651c7704f0fe27b8a60460eec607e6befae5b5a5886d",
+    "sections": [
+      {
+        "line": 25,
+        "text": "\n#include \"third_party/blink/renderer/core/inspector/inspector_css_agent.h\"\n\n#include <optional>\n#include <utility>\n\n#include \"base/check_deref.h\"\n#include \"third_party/blink/public/common/metrics/document_update_reason.h\"\n#include \"third_party/blink/renderer/core/animation/animation_utils.h\"\n#include \"third_party/blink/renderer/core/animation/css/css_animation.h\"\n"
+      },
+      {
+        "line": 258,
+        "text": "  return uniq_rules;\n}\n\nvoid CollectPlatformFontsFromRunFontDataList(\n    const HeapVector<ShapeResult::RunFontData>& run_font_data_list,\n    HashMap<std::pair<int, String>, std::pair<int, String>>* font_stats) {\n  for (const auto& run_font_data : run_font_data_list) {\n    const auto* simple_font_data = run_font_data.font_data_.Get();\n    String family_name = simple_font_data->PlatformData().FontFamilyName();\n"
+      },
+      {
+        "line": 271,
+        "text": "    if (postscript_name.IsNull()) {\n      postscript_name = \"\";\n    }\n    auto font_key = std::make_pair(simple_font_data->IsCustomFont() ? 1 : 0,\n                                   postscript_name);\n    auto font_stats_it = font_stats->find(font_key);\n    if (font_stats_it == font_stats->end()) {\n      font_stats->insert(\n          font_key, std::make_pair(run_font_data.glyph_count_, family_name));\n    } else {\n      font_stats_it->value.first += run_font_data.glyph_count_;\n    }\n  }\n}\n"
+      },
+      {
+        "line": 2755,
+        "text": "\nvoid InspectorCSSAgent::CollectPlatformFontsForLayoutObject(\n    LayoutObject* layout_object,\n    HashMap<std::pair<int, String>, std::pair<int, String>>* font_stats,\n    unsigned descendants_depth) {\n  if (!layout_object->IsText()) {\n    if (!descendants_depth)\n"
+      },
+      {
+        "line": 2807,
+        "text": "  if (!response.IsSuccess())\n    return response;\n\n  // Key: {isCustomFont, postscript_name}\n  // Value: {glyph_count (which accumulates), family_name}\n  HashMap<std::pair<int, String>, std::pair<int, String>> font_stats;\n  LayoutObject* root = node->GetLayoutObject();\n  if (root) {\n    // Iterate upto two layers deep.\n"
+      },
+      {
+        "line": 2819,
+        "text": "  *platform_fonts =\n      std::make_unique<protocol::Array<protocol::CSS::PlatformFontUsage>>();\n  for (auto& font : font_stats) {\n    std::pair<int, String>& font_description = font.key;\n    std::pair<int, String>& font_value = font.value;\n    bool is_custom_font = font_description.first == 1;\n    (*platform_fonts)\n        ->emplace_back(protocol::CSS::PlatformFontUsage::create()\n                           .setFamilyName(font_value.second)\n                           .setPostScriptName(font_description.second)\n                           .setIsCustomFont(is_custom_font)\n                           .setGlyphCount(font_value.first)\n                           .build());\n  }\n  return protocol::Response::Success();\n}\n"
+      }
+    ]
   }
 }

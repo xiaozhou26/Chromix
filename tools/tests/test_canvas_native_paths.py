@@ -3,11 +3,12 @@
 The complete patched putImageData/PutByteArray/readPixels methods execute with
 bounded Skia/GPU shims under ASan/UBSan. The shims model byte storage, geometry,
 allocation failures and calls, not real Skia color management or GPU drivers.
-Set CHROMIX_CANVAS_UPSTREAM_ROOT to a clean Chromium 152 source tree to also
+Set CHROMIX_CANVAS_UPSTREAM_ROOT to clean sources of CHROMIUM_VERSION to also
 verify independently acquired upstream hashes and the file-specific patch chain.
 """
 from __future__ import annotations
 
+from functools import cache
 import hashlib
 import json
 import os
@@ -18,6 +19,8 @@ import subprocess
 
 import pytest
 
+from tools import patch_selection
+from tools.platform_pins import load_shared_pins
 from test_fingerprint_canvas import CXX, sanitizer_env, sanitizer_flags
 from test_fingerprint_features import block
 
@@ -26,8 +29,23 @@ FIXTURES = Path(__file__).with_name('fixtures')
 EVIDENCE = json.loads((FIXTURES / 'canvas_native_paths.json').read_text(encoding='utf-8'))
 
 
+@cache
+def base_stack():
+    """The reviewed base patches of CHROMIUM_VERSION, in series order.
+
+    An override takes the place of the patch it replaces. Every platform has the
+    same base patches; the additions that follow them are not part of it.
+    """
+    series = [line for line in (ROOT / 'patches/series').read_text().splitlines()
+              if line and not line.startswith('#')]
+    _, selected = patch_selection.select(ROOT, 'linux')
+    stack = [ROOT / name for name, _ in selected[:len(series)]]
+    assert [path.name for path in stack] == [Path(name).name for name in series]
+    return stack
+
+
 def patch_path(number):
-    matches = list((ROOT / 'patches').glob(number + '-*.patch'))
+    matches = [path for path in base_stack() if path.name.startswith(number + '-')]
     assert len(matches) == 1
     return matches[0]
 
@@ -42,7 +60,8 @@ def source_fixture(number):
     return ''.join(lines) + '// not EOF\n'
 
 
-def apply(directory, patch, *, reverse=False, allow_offsets=False):
+def apply(directory, patch, *, reverse=False, offsets=None, allow_offsets=False):
+    """Apply without fuzz, every hunk displaced by exactly its recorded offset or not at all."""
     command = shutil.which('gpatch') or shutil.which('patch')
     if not command:
         pytest.skip('GNU patch is required')
@@ -54,7 +73,9 @@ def apply(directory, patch, *, reverse=False, allow_offsets=False):
     assert result.returncode == 0, output
     assert not re.search(r'fuzz|FAILED|Reversed patch', output, re.I), output
     if not allow_offsets:
-        assert 'offset' not in output, output
+        moved = re.findall(r'^Hunk #(\d+) succeeded at \d+ \(offset (-?\d+) lines?\)\.', output, re.M)
+        assert {hunk: int(lines) for hunk, lines in moved} == (offsets or {}), output
+        assert output.count('offset') == len(moved), output
 
 
 @pytest.fixture(scope='module')
@@ -80,9 +101,11 @@ def test_strict_patch_roundtrip(patched_sources, number):
 
 def test_predecessors_and_scope(patched_sources):
     assert EVIDENCE['chromium_version'] == (ROOT / 'CHROMIUM_VERSION').read_text().strip()
-    assert EVIDENCE['core_commit'] == 'e71b91c6e336d0f25cfc6b9ef09298a9d2506e24'
+    assert EVIDENCE['core_commit'] == load_shared_pins(ROOT)['UngoogledCommit']
     assert len(EVIDENCE['core_inputs']) == 2
-    for item in EVIDENCE['sources']['0149']['predecessors']:
+    predecessors = EVIDENCE['sources']['0149']['predecessors']
+    assert [ROOT / item['path'] for item in predecessors] == [patch_path(n) for n in ('0020', '0076', '0146')]
+    for item in predecessors:
         assert hashlib.sha256((ROOT / item['path']).read_bytes()).hexdigest() == item['sha256']
     for number in ('0149', '0150'):
         additions = '\n'.join(line[1:] for line in patch_path(number).read_text().splitlines()
@@ -93,7 +116,8 @@ def test_predecessors_and_scope(patched_sources):
     assert 'readPixels' not in upload and 'writePixels' not in upload
     assert 'SkPixmapToSpan(clipped)' in upload and 'row.copy_from(' in upload
     assert patched_sources['0149'].count('#include "base/containers/span.h"') == 1
-    assert 'static_cast<GLuint>(dst_row_bytes)' in patched_sources['0150']
+    readback = block(patched_sources['0150'], 'bool MailboxTextureBacking::readPixels(')
+    assert 'shared_image_->size(), clipped.info(),\n      static_cast<GLuint>(dst_row_bytes)' in readback
 
 
 @pytest.mark.parametrize('number', ['0149', '0150'])
@@ -115,7 +139,7 @@ def test_optional_independent_preimage_and_full_method_roundtrip(tmp_path, numbe
             apply(tmp_path, fragment)
         for predecessor in item['predecessors']:
             path = ROOT / predecessor['path']
-            apply(tmp_path, path, allow_offsets=path.name.startswith('0076-'))
+            apply(tmp_path, path, offsets=EVIDENCE['offsets'].get(path.name[:4]))
     before = target.read_bytes()
     assert hashlib.sha256(before).hexdigest() == item['preimage_sha256']
     lines = before.decode().splitlines(keepends=True)
@@ -155,10 +179,7 @@ def contract_binary(request, tmp_path_factory, patched_sources, contract_cache):
         definitions + '\n' + (FIXTURES / 'canvas_native_cases.cc').read_text(encoding='utf-8'),
         encoding='utf-8')
     binary = directory / ('canvas.exe' if os.name == 'nt' else 'canvas')
-    # Upstream deliberately ignores dst_row_bytes, the very regression under
-    # test. Chromium permits unused parameters; keep the stricter patched build.
-    legacy_flags = [] if patched else ['-Wno-unused-parameter']
-    result = subprocess.run([CXX, '-std=c++20', '-O1', '-g', '-Wall', '-Wextra', '-Werror', *legacy_flags,
+    result = subprocess.run([CXX, '-std=c++20', '-O1', '-g', '-Wall', '-Wextra', '-Werror',
         *sanitizer_flags(), str(unit), '-o', str(binary)], capture_output=True, text=True, timeout=90)
     assert result.returncode == 0, result.stdout + result.stderr
     contract_cache[request.param] = request.param, binary

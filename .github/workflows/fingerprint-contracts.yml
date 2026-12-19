@@ -65,11 +65,21 @@ jobs:
           cache: npm
           cache-dependency-path: sdk/node/package-lock.json
 
-      - name: GNU patch on macOS
+      # The frozen Intel stage6 tests run the release route, which the real
+      # macOS builds give GNU timeout from coreutils. Expose that one tool: the
+      # rest of coreutils would hide the BSD tools these contracts must run on.
+      - name: GNU patch and GNU timeout on macOS
         if: runner.os == 'macOS'
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
-        run: brew install gpatch
+        run: |
+          set -euo pipefail
+          brew install gpatch coreutils
+          tools="$RUNNER_TEMP/gnu-timeout"
+          mkdir "$tools"
+          ln -s "$(brew --prefix coreutils)/libexec/gnubin/timeout" "$tools/timeout"
+          "$tools/timeout" --version | grep -F 'GNU coreutils'
+          echo "$tools" >> "$GITHUB_PATH"
 
       - name: Native test tools on Windows
         if: runner.os == 'Windows'

@@ -45,10 +45,10 @@ struct NativeBackend {
 using UChar32=int;
 enum class FontFallbackPriority {kText,kEmoji};
 bool IsNonTextFallbackPriority(FontFallbackPriority p) {return p==FontFallbackPriority::kEmoji;}
-struct Character {
-  static bool IsPrivateUse(UChar32 c) {return c==0xe000;}
-  static bool IsNonCharacter(UChar32 c) {return c==0xffff;}
-};
+namespace unicode {
+bool IsPrivateUse(UChar32 c) {return c==0xe000;}
+bool IsNonCharacter(UChar32 c) {return c==0xffff;}
+}
 namespace base {
 struct TimeDelta {};
 struct ElapsedTimer {TimeDelta Elapsed() const {return {};}};
@@ -143,6 +143,10 @@ def font_binary(tmp_path_factory, backend_binary, request):
   static String FromUtf8(const std::string& s) {return {s};}''')
     support = support.replace('  String value;\n  explicit AtomicString',
                               '  String value;\n  explicit AtomicString(String text):value(text) {}\n  explicit AtomicString')
+    # Chromium 159 scoped this enum; the shared stubs also serve older patches.
+    support = support.replace(block(support, 'enum FontFaceCreationType {'),
+                              'enum class FontFaceCreationType { kFamily, kFciIdAndTtcIndex }')
+    support = support.replace('kCreateFontByFamily', 'FontFaceCreationType::kFamily')
     support = support.replace('struct FontDescription { int marker = 42; };', '''struct FontDescription {
   int marker=42;
   float EffectiveFontSize() const {return 16;}

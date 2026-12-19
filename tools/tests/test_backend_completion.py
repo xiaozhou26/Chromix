@@ -10,7 +10,7 @@ import subprocess
 import pytest
 
 from tools.platform_pins import load_shared_pins
-from test_canvas_native_paths import apply, patch_path
+from test_canvas_native_paths import apply, base_stack, patch_path
 from test_fingerprint_canvas import CXX, sanitizer_env, sanitizer_flags
 from test_fingerprint_config import config_binary
 from test_fingerprint_features import block
@@ -36,25 +36,28 @@ def final_sources(tmp_path_factory):
         path.write_bytes(original)
         patch = patch_path(number)
         assert hashlib.sha256(patch.read_bytes()).hexdigest() == item['patch_sha256']
-        apply(directory, patch)
+        apply(directory, patch, offsets=EVIDENCE['offsets'].get(number))
         result[number] = path.read_text(encoding='utf-8')
-        apply(directory, patch, reverse=True)
+        apply(directory, patch, reverse=True, offsets=EVIDENCE['offsets'].get(number))
         assert path.read_bytes() == original
     return result
 
 
 @pytest.mark.parametrize('number', EVIDENCE['patches'])
-def test_zero_fuzz_zero_offset_roundtrip(final_sources, number):
+def test_zero_fuzz_recorded_offset_roundtrip(final_sources, number):
     assert final_sources[number]
+
+
+def test_evidence_is_for_the_pinned_version():
+    pins = load_shared_pins(ROOT)
+    assert EVIDENCE['chromium_version'] == pins['ChromiumVersion']
+    assert EVIDENCE['core_commit'] == pins['UngoogledCommit']
 
 
 def test_independent_source_and_complete_predecessor_chains(tmp_path):
     supplied = os.environ.get('CHROMIX_BACKEND_UPSTREAM_ROOT')
     if not supplied:
         pytest.skip('independently fetched pinned Chromium inputs required')
-    pins = load_shared_pins(ROOT)
-    assert EVIDENCE['chromium_version'] == pins['ChromiumVersion']
-    assert EVIDENCE['core_commit'] == pins['UngoogledCommit']
     targets = {item['target'] for item in EVIDENCE['patches'].values()}
     originals = {}
     for target, item in EVIDENCE['sources'].items():
@@ -71,12 +74,9 @@ def test_independent_source_and_complete_predecessor_chains(tmp_path):
         apply(tmp_path, patch)
         core_patches.append(patch)
     applied = []
-    names = [name for name in (ROOT / 'patches/series').read_text().splitlines()
-             if name and not name.startswith('#')]
     assert {'0214', '0215', '0220'} <= EVIDENCE['patches'].keys()
-    assert {patch_path(number).relative_to(ROOT).as_posix() for number in EVIDENCE['patches']} <= set(names)
-    for name in names:
-        patch = ROOT / name
+    assert {patch_path(number) for number in EVIDENCE['patches']} <= set(base_stack())
+    for patch in base_stack():
         target = re.search(r'^\+\+\+ b/(.*)$', patch.read_text(), re.M)[1]
         if target not in targets:
             continue
@@ -85,14 +85,14 @@ def test_independent_source_and_complete_predecessor_chains(tmp_path):
         dest = tmp_path / target
         if receipt:
             assert hashlib.sha256(dest.read_bytes()).hexdigest() == receipt['preimage_sha256']
-        apply(tmp_path, patch, allow_offsets=int(number) < 166)
+        apply(tmp_path, patch, offsets=EVIDENCE['offsets'].get(number))
         if receipt:
             assert hashlib.sha256(dest.read_bytes()).hexdigest() == receipt['output_sha256']
         applied.append(patch)
     for item in EVIDENCE['methods'].values():
         assert item['text'] in (tmp_path / item['target']).read_text(encoding='utf-8')
     for patch in reversed(applied):
-        apply(tmp_path, patch, reverse=True, allow_offsets=int(patch.name[:4]) < 166)
+        apply(tmp_path, patch, reverse=True, offsets=EVIDENCE['offsets'].get(patch.name[:4]))
     for patch in reversed(core_patches):
         apply(tmp_path, patch, reverse=True)
     for target, original in originals.items():

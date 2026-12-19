@@ -16,7 +16,7 @@
 #define DCHECK(x) assert(x)
 #define DCHECK_GE(x, y) assert((x) >= (y))
 #define DCHECK_LT(x, y) assert((x) < (y))
-#define DCHECK_CALLED_ON_VALID_THREAD(x) static_cast<void>(x)
+#define CHECK(x) assert(x)
 struct Unreachable {
   template <class T> void operator<<(const T&) { std::abort(); }
 };
@@ -250,7 +250,7 @@ class BaseRenderingContext2D {
   std::vector<uint8_t> written;
   bool HasAlpha() const { return alpha; }
   bool isContextLost() const { return lost; }
-  bool CanCreateResourceProvider() const { return provider; }
+  bool CanCreateBacking() const { return provider; }
   int Width() const { return w; }
   int Height() const { return h; }
   void* GetPaintCanvas() { return paint ? this : nullptr; }
@@ -276,10 +276,12 @@ struct RasterInterface {
   void* last_pixels = nullptr;
   bool fail = false;
   static uint8_t PixelByte(int x, int y, int byte) { return uint8_t(19 + x * 11 + y * 29 + byte * 7); }
-  bool ReadbackImagePixels(int mailbox, SkImageInfo info, GLuint stride,
+  bool ReadbackImagePixels(int mailbox, gfx::Size size, SkImageInfo info, GLuint stride,
                            int x, int y, int plane, void* pixels) {
     ++calls; last_info = info; last_x = x; last_y = y; last_stride = stride; last_pixels = pixels;
     assert(mailbox == 17 && plane == 0);
+    // The size is the whole image's, whatever part of it is read.
+    assert(size.width == source_info.width() && size.height == source_info.height());
     if (fail || x < 0 || y < 0 || int64_t{x} + info.width() > source_info.width() ||
         int64_t{y} + info.height() > source_info.height()) return false;
     for (int row = 0; row < info.height(); ++row)
@@ -295,12 +297,21 @@ struct RasterContextProvider {
   gpu::raster::RasterInterface raster;
   gpu::raster::RasterInterface* RasterInterface() { return &raster; }
 };
+struct ThreadChecker {
+  bool CalledOnValidThread() const { return true; }
+};
+struct ClientSharedImage {
+  const SkImageInfo& info;
+  gfx::Size size() const { return {info.width(), info.height()}; }
+  const ClientSharedImage* operator->() const { return this; }
+};
 class MailboxTextureBacking {
  public:
   SkImageInfo sk_image_info_{4, 3};
+  ClientSharedImage shared_image_{sk_image_info_};
   RasterContextProvider provider;
   RasterContextProvider* context_provider_ = &provider;
-  int thread_checker_ = 0;
+  ThreadChecker thread_checker_;
   int GetMailbox() const { return 17; }
   bool readPixels(const SkImageInfo&, void*, size_t, int, int);
 };

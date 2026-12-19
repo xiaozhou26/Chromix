@@ -17,7 +17,8 @@ import pytest
 import test_fingerprint_canvas as canvas
 import test_fingerprint_gpu as gpu
 from test_fingerprint_config import config_binary
-from test_canvas_native_paths import apply, patch_path
+from tools.platform_pins import load_shared_pins
+from test_canvas_native_paths import apply, base_stack, patch_path
 from test_fingerprint_features import block
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -41,11 +42,17 @@ def final_sources(tmp_path_factory):
         path.write_bytes(original.encode())
         patch=patch_path(number)
         assert hashlib.sha256(patch.read_bytes()).hexdigest() == item['patch_sha256']
-        apply(directory,patch)
+        apply(directory,patch,offsets=EVIDENCE['offsets'].get(number))
         result[number]=path.read_text(encoding='utf-8')
-        apply(directory,patch,reverse=True)
+        apply(directory,patch,reverse=True,offsets=EVIDENCE['offsets'].get(number))
         assert path.read_bytes() == original.encode()
     return result
+
+
+def test_evidence_is_for_the_pinned_version():
+    pins=load_shared_pins(ROOT)
+    assert EVIDENCE['chromium_version'] == pins['ChromiumVersion']
+    assert EVIDENCE['core_commit'] == pins['UngoogledCommit']
 
 
 @pytest.mark.parametrize('number',EVIDENCE['patches'])
@@ -64,14 +71,12 @@ def integrated_sources(tmp_path_factory):
         path=Path(supplied)/target;data=path.read_bytes()
         assert hashlib.sha256(data).hexdigest() == item['upstream_sha256']
         dest=directory/target;dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(data)
-    assert EVIDENCE['core_commit'] == 'e71b91c6e336d0f25cfc6b9ef09298a9d2506e24'
     for i,item in enumerate(EVIDENCE['core_inputs']):
         fragment=directory/f'core-{i}.patch';fragment.write_bytes(item['target_fragment'].encode())
         apply(directory,fragment)
     applied=set()
-    for name in (ROOT/'patches/series').read_text().splitlines():
-        if not name or name.startswith('#'): continue
-        patch=ROOT/name;raw=patch.read_text(encoding='utf-8')
+    for patch in base_stack():
+        raw=patch.read_text(encoding='utf-8')
         target=re.search(r'^\+\+\+ b/(.*)$',raw,re.M)[1]
         if target not in targets: continue
         number=patch.name[:4]
@@ -84,7 +89,7 @@ def integrated_sources(tmp_path_factory):
             for section in item['sections']:
                 start=section['line']-1
                 assert ''.join(lines[start:start+len(section['text'].splitlines())]) == section['text']
-        apply(directory,patch,allow_offsets=int(number)<158)
+        apply(directory,patch,offsets=EVIDENCE['offsets'].get(number))
         applied.add(number)
         if number in EVIDENCE['patches']:
             assert hashlib.sha256((directory/target).read_bytes()).hexdigest() == EVIDENCE['patches'][number]['output_sha256']
@@ -244,6 +249,41 @@ def test_native_lazy_alpha_formats_clipping_extremes_and_upload_agreement(opaque
     assert result.stdout == '256'
 
 
+def buffer_support(text):
+    # The pinned ImageDataBuffer converts color info and carries HDR metadata;
+    # the shared stubs also serve older sources. Upstream's
+    # GetColorInfoForEncoder makes every alpha type unpremultiplied.
+    for old,new in (
+        ('struct SkImageInfo {\n','''struct SkColorInfo {
+  SkColorType ct; SkAlphaType at;
+  bool operator==(const SkColorInfo&) const = default;
+};
+struct SkISize { int w, h; };
+namespace gfx { struct HDRMetadata {}; }
+struct ImageEncoderUtils {
+  static SkColorInfo GetColorInfoForEncoder(const SkColorInfo& info, const gfx::HDRMetadata&) {
+    return {info.ct, kUnpremul_SkAlphaType};
+  }
+};
+struct Log { template<class T> Log& operator<<(const T&) { return *this; } };
+#define DLOG(...) Log()
+struct SkImageInfo {
+  static SkImageInfo Make(SkISize size, const SkColorInfo& color) { return {size.w, size.h, color.ct, color.at}; }
+  SkColorInfo colorInfo() const { return {ct, at}; }
+  SkISize dimensions() const { return {w, h}; }
+'''),
+        # Upstream no longer converts to N32.
+        ('constexpr SkColorType kN32_SkColorType = kBGRA_8888_SkColorType;\n',''),
+        ('  void* writable_data()','  static sk_sp<SkData> MakeZeroInitialized(size_t n) { return MakeUninitialized(n); }\n  void* writable_data()'),
+        ('  PaintImage PaintImageForCurrentFrame()','  gfx::HDRMetadata GetHdrMetadata() const { return {}; }\n  PaintImage PaintImageForCurrentFrame()'),
+        ('Create(const SkPixmap&);','Create(const SkPixmap&, const gfx::HDRMetadata& = {});'),
+        ('  SkPixmap pixmap_;\n private:','  SkPixmap pixmap_;\n private:\n  gfx::HDRMetadata hdr_metadata_;'),
+        ('  ImageDataBuffer(const SkPixmap&);','  ImageDataBuffer(const SkPixmap&, const gfx::HDRMetadata&);')):
+        assert text.count(old) == 1,old
+        text=text.replace(old,new)
+    return text
+
+
 @pytest.fixture(scope='module')
 def native_canvas_binary(tmp_path_factory,integrated_sources):
     base=integrated_sources['third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc']
@@ -251,7 +291,7 @@ def native_canvas_binary(tmp_path_factory,integrated_sources):
     # Keep both actual Create overloads; the dependency shim supplies their
     # declarations, not replacement implementations of the allocation path.
     export=export[:export.index('base::span<const uint8_t> ImageDataBuffer::PixelData()')]+ '// not EOF\n'
-    support=integrated_sources['base/uxr_pixel_noise.h']+'\n'+canvas.CPP_SUPPORT
+    support=integrated_sources['base/uxr_pixel_noise.h']+'\n'+buffer_support(canvas.CPP_SUPPORT)
     support=support.replace('  bool synthetic = true;', '''  bool synthetic = true;
   bool native = false;
   struct Policy { bool canvas_pixel_noise; };
@@ -269,7 +309,7 @@ def native_canvas_binary(tmp_path_factory,integrated_sources):
         for(int mode:{0,1,2}) {
           auto image_encoded=ImageDataBuffer::Create(f.image(mode));assert(image_encoded);
           const auto& pixmap=image_encoded->pixmap_;
-          assert(pixmap.info().alphaType()==(alpha==kOpaque_SkAlphaType ? kOpaque_SkAlphaType : kUnpremul_SkAlphaType));
+          assert(pixmap.info().alphaType()==kUnpremul_SkAlphaType);
           assert(pixmap.colorType()==type);
           for(int y=0;y<f.info.h;++y)
             assert(std::equal(f.bytes.begin()+size_t(y)*f.rb,

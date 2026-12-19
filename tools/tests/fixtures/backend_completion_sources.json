@@ -1,24 +1,24 @@
 {
-  "chromium_version": "153.0.8010.36",
-  "core_commit": "dd8fb9b5c837982faf41ba58cd30a5664e77c329",
+  "chromium_version": "159.0.8154.58",
+  "core_commit": "a0d83e70ad876025e7727266318c9e8d23b98a3b",
   "core_inputs": [
     {
       "path": "patches/extra/bromite/fingerprinting-flags-client-rects-and-measuretext.patch",
-      "patch_sha256": "b8d1a6d1fa859a308e5ade1320d549262c1ef00cf115a80534eceef383bb2826",
+      "patch_sha256": "e7e081cae2abd72a5a0dfab1a0c41f5f8142bb94c26a169ffb03aeb0c2c158ad",
       "target": "content/browser/renderer_host/render_process_host_impl.cc",
-      "target_fragment": "--- a/content/browser/renderer_host/render_process_host_impl.cc\n+++ b/content/browser/renderer_host/render_process_host_impl.cc\n@@ -84,6 +84,7 @@\n #include \"components/services/storage/public/cpp/quota_error_or.h\"\n #include \"components/services/storage/public/mojom/cache_storage_control.mojom.h\"\n #include \"components/tracing/common/tracing_switches.h\"\n+#include \"components/ungoogled/ungoogled_switches.h\"\n #include \"components/viz/common/switches.h\"\n #include \"components/viz/host/gpu_client.h\"\n #include \"components/viz/host/host_frame_sink_manager.h\"\n@@ -3891,6 +3892,8 @@ void RenderProcessHostImpl::PropagateBro\n       switches::kEnableWebGLDraftExtensions,\n       switches::kEnableWebGPUDeveloperFeatures,\n       switches::kFileUrlPathAlias,\n+      switches::kFingerprintingClientRectsNoise,\n+      switches::kFingerprintingCanvasMeasureTextNoise,\n       switches::kForceDeviceScaleFactor,\n       switches::kForceDisplayColorProfile,\n       switches::kForceHighContrast,\n"
+      "target_fragment": "--- a/content/browser/renderer_host/render_process_host_impl.cc\n+++ b/content/browser/renderer_host/render_process_host_impl.cc\n@@ -86,6 +86,7 @@\n #include \"components/services/storage/public/cpp/quota_error_or.h\"\n #include \"components/services/storage/public/mojom/cache_storage_control.mojom.h\"\n #include \"components/tracing/common/tracing_switches.h\"\n+#include \"components/ungoogled/ungoogled_switches.h\"\n #include \"components/viz/common/switches.h\"\n #include \"components/viz/host/gpu_client.h\"\n #include \"components/viz/host/host_frame_sink_manager.h\"\n@@ -3994,6 +3995,8 @@ void RenderProcessHostImpl::PropagateBro\n       switches::kEnableWebGLDraftExtensions,\n       switches::kEnableWebGPUDeveloperFeatures,\n       switches::kFileUrlPathAlias,\n+      switches::kFingerprintingClientRectsNoise,\n+      switches::kFingerprintingCanvasMeasureTextNoise,\n       switches::kForceDeviceScaleFactor,\n       switches::kForceDisplayColorProfile,\n       switches::kForceHighContrast,\n"
     },
     {
       "path": "patches/extra/bromite/flag-fingerprinting-canvas-image-data-noise.patch",
-      "patch_sha256": "3a32ac9eb03d269b609f3e14bef782889a42ecabb8075a734b932ca05c9a89c7",
+      "patch_sha256": "3d782cd5af2390ed70387093fe1d80b53aa18071a47e20f11de0aa37f59d75c5",
       "target": "content/browser/renderer_host/render_process_host_impl.cc",
-      "target_fragment": "--- a/content/browser/renderer_host/render_process_host_impl.cc\n+++ b/content/browser/renderer_host/render_process_host_impl.cc\n@@ -3894,6 +3894,7 @@ void RenderProcessHostImpl::PropagateBro\n       switches::kFileUrlPathAlias,\n       switches::kFingerprintingClientRectsNoise,\n       switches::kFingerprintingCanvasMeasureTextNoise,\n+      switches::kFingerprintingCanvasImageDataNoise,\n       switches::kForceDeviceScaleFactor,\n       switches::kForceDisplayColorProfile,\n       switches::kForceHighContrast,\n"
+      "target_fragment": "--- a/content/browser/renderer_host/render_process_host_impl.cc\n+++ b/content/browser/renderer_host/render_process_host_impl.cc\n@@ -3997,6 +3997,7 @@ void RenderProcessHostImpl::PropagateBro\n       switches::kFileUrlPathAlias,\n       switches::kFingerprintingClientRectsNoise,\n       switches::kFingerprintingCanvasMeasureTextNoise,\n+      switches::kFingerprintingCanvasImageDataNoise,\n       switches::kForceDeviceScaleFactor,\n       switches::kForceDisplayColorProfile,\n       switches::kForceHighContrast,\n"
     },
     {
       "path": "patches/extra/ungoogled-chromium/add-flag-for-disabling-jit.patch",
-      "patch_sha256": "2e11696d04849767248e881348d8310f179641d761d4ce1a204a2c42799da80d",
+      "patch_sha256": "fd544a6fbc52d2b88ee2a2edf512497c6385e303eb7e9d8d868533599d924084",
       "target": "content/browser/renderer_host/render_process_host_impl.cc",
-      "target_fragment": "--- a/content/browser/renderer_host/render_process_host_impl.cc\n+++ b/content/browser/renderer_host/render_process_host_impl.cc\n@@ -3655,7 +3655,10 @@ bool RenderProcessHostImpl::ShouldSendGp\n }\n \n bool RenderProcessHostImpl::IsJitDisabled() {\n-  return !!(flags_ & RenderProcessFlags::kJitDisabled);\n+  return !!(flags_ & RenderProcessFlags::kJitDisabled) ||\n+         (base::CommandLine::ForCurrentProcess()->HasSwitch(\n+              \"disabling-javascript-optimization-disables-jit\") &&\n+          RenderProcessHostImpl::AreV8OptimizationsDisabled());\n }\n \n bool RenderProcessHostImpl::AreV8OptimizationsDisabled() {\n@@ -3783,6 +3786,9 @@ void RenderProcessHostImpl::AppendRender\n   if (IsJitDisabled()) {\n     AppendToCommaSeparatedSwitch(\n         command_line, blink::switches::kJavaScriptFlags, \"--jitless\");\n+\n+    AppendToCommaSeparatedSwitch(\n+        command_line, blink::switches::kJavaScriptFlags, \"--wasm_jitless\");\n   } else if (AreV8OptimizationsDisabled()) {\n     AppendToCommaSeparatedSwitch(command_line,\n                                  blink::switches::kJavaScriptFlags,\n"
+      "target_fragment": "--- a/content/browser/renderer_host/render_process_host_impl.cc\n+++ b/content/browser/renderer_host/render_process_host_impl.cc\n@@ -3757,7 +3757,10 @@ bool RenderProcessHostImpl::ShouldSendGp\n }\n \n bool RenderProcessHostImpl::IsJitDisabled() {\n-  return !!(flags_ & RenderProcessFlags::kJitDisabled);\n+  return !!(flags_ & RenderProcessFlags::kJitDisabled) ||\n+         (base::CommandLine::ForCurrentProcess()->HasSwitch(\n+              \"disabling-javascript-optimization-disables-jit\") &&\n+          RenderProcessHostImpl::AreV8OptimizationsDisabled());\n }\n \n bool RenderProcessHostImpl::AreV8OptimizationsDisabled() {\n@@ -3885,6 +3888,9 @@ void RenderProcessHostImpl::AppendRender\n   if (IsJitDisabled()) {\n     AppendToCommaSeparatedSwitch(\n         command_line, blink::switches::kJavaScriptFlags, \"--jitless\");\n+\n+    AppendToCommaSeparatedSwitch(\n+        command_line, blink::switches::kJavaScriptFlags, \"--wasm_jitless\");\n   } else if (AreV8OptimizationsDisabled()) {\n     AppendToCommaSeparatedSwitch(command_line,\n                                  blink::switches::kJavaScriptFlags,\n"
     }
   ],
   "qualification": "independent source and extracted C++ with dependency shims; not a Chromium build",
@@ -29,7 +29,7 @@
     },
     "content/browser/renderer_host/render_process_host_impl.cc": {
       "target": "content/browser/renderer_host/render_process_host_impl.cc",
-      "upstream_sha256": "ac3608bc00a47b6028ac7bb6dcf9c87f1b84c180b272d6bb407a2d8b7696f073"
+      "upstream_sha256": "bb32b3302f70a6facdf35606eb3ac605f4ed6ff2c915a1413f04d072aa1f9222"
     },
     "gin/v8_platform.cc": {
       "target": "gin/v8_platform.cc",
@@ -37,7 +37,7 @@
     },
     "media/base/supported_types.cc": {
       "target": "media/base/supported_types.cc",
-      "upstream_sha256": "5977e7a088795b5fc1040c8fa65d88ddfe6f7395e5ebcdfa384a3446113fc4c1"
+      "upstream_sha256": "f25f67fe84ca78cac0e7b0d16230b0061afdbbfef16d91a1e0fcc9d6267ef890"
     },
     "media/base/supported_types.h": {
       "target": "media/base/supported_types.h",
@@ -45,23 +45,23 @@
     },
     "media/filters/decoder_selector.cc": {
       "target": "media/filters/decoder_selector.cc",
-      "upstream_sha256": "1a319ed66e500f21dc380d9fab099e07e07393908b57d5010b6c3447659755d8"
+      "upstream_sha256": "221fbf8d6680328ba11391aba29846938b2ce0ea9495e90ecb821a8ad75451e9"
     },
     "third_party/blink/renderer/core/css/media_values.cc": {
       "target": "third_party/blink/renderer/core/css/media_values.cc",
-      "upstream_sha256": "92f60cddfa313d0d334ddc8add812489c26d11d77cd496cb925fb60849c1634a"
+      "upstream_sha256": "95838cbe56ece8fd7577b9fc903fd1463ae1dea6d699bb510c8ef5d8dce63b66"
     },
     "third_party/blink/renderer/core/exported/web_view_impl.cc": {
       "target": "third_party/blink/renderer/core/exported/web_view_impl.cc",
-      "upstream_sha256": "251f73e0c15b65b3754fb80457541ac097380d2a1011594d4efd4ad773f7b275"
+      "upstream_sha256": "a0b4a135e111e1efbded17adc06d594862c9653eb1f68f9eed4694f7948a9287"
     },
     "third_party/blink/renderer/core/timing/time_clamper.cc": {
       "target": "third_party/blink/renderer/core/timing/time_clamper.cc",
-      "upstream_sha256": "2491cb64f50a54ccd10f778c058f0960ad4d9fa0861e39212bc27b8343bd103c"
+      "upstream_sha256": "22521b545571ee64a32ac898a7854bf9edb7c65431bb447315c54348023ac80a"
     },
     "third_party/blink/renderer/modules/credentialmanagement/public_key_credential.cc": {
       "target": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential.cc",
-      "upstream_sha256": "5054d4ddabd8471f62d11c204365f3ee74d06da0f2b88815c924c7985681fe1f"
+      "upstream_sha256": "3567a8252f55a5d46247042bdcf530f06f5269b1778c6f946c851525613d517d"
     },
     "third_party/blink/renderer/modules/font_access/font_access.cc": {
       "target": "third_party/blink/renderer/modules/font_access/font_access.cc",
@@ -73,55 +73,55 @@
     },
     "third_party/blink/renderer/modules/media_capabilities/media_capabilities.cc": {
       "target": "third_party/blink/renderer/modules/media_capabilities/media_capabilities.cc",
-      "upstream_sha256": "f71c600e526d2788dc085e3fac36352059984c85d91276b7e92c3ccd52d57056"
+      "upstream_sha256": "18f90b108b1ef10512fdcdd1d817ed7a31cee17f453b375bf5a201c294a1eb31"
     },
     "third_party/blink/renderer/modules/mediarecorder/media_recorder_handler.cc": {
       "target": "third_party/blink/renderer/modules/mediarecorder/media_recorder_handler.cc",
-      "upstream_sha256": "3a0c02038740f447fbfef21bdef1bd6e0a369494161e362d029e1e2e63322bbb"
+      "upstream_sha256": "8432e1548a289449e48a1eba42c3cae5d814cf0f8528f2e5916f53ac26673070"
     },
     "third_party/blink/renderer/modules/mediarecorder/video_track_recorder.cc": {
       "target": "third_party/blink/renderer/modules/mediarecorder/video_track_recorder.cc",
-      "upstream_sha256": "9ce8b224adda12bb19c5f21d844fd4e231dd80bdf0a75765c0aa03d0f70efff6"
+      "upstream_sha256": "7764527656d1ee503a73d6a2f3c9f5832168fc905c0100e87cae78d79197b17f"
     },
     "third_party/blink/renderer/modules/plugins/dom_plugin_array.cc": {
       "target": "third_party/blink/renderer/modules/plugins/dom_plugin_array.cc",
-      "upstream_sha256": "fd3dfa293054f95137f89920cc7c83382e40e7c0bd9ce5b67b42fdc227a44b9e"
+      "upstream_sha256": "7f09b4cea5de5e1ffa3f201a5725e661dd92500a1e04384539d61bd7a6dc115d"
     },
     "third_party/blink/renderer/modules/speech/speech_synthesis.cc": {
       "target": "third_party/blink/renderer/modules/speech/speech_synthesis.cc",
-      "upstream_sha256": "45010311b4a0f2cd53b58196deff36410ff58d22b2eeda7270ad13c1b0cd8aeb"
+      "upstream_sha256": "eae9b45f818a7bc252abc0a85fdb5a56ab63de2bfbeebdf724cb99bb64a940b1"
     },
     "third_party/blink/renderer/modules/webaudio/audio_handler.cc": {
       "target": "third_party/blink/renderer/modules/webaudio/audio_handler.cc",
-      "upstream_sha256": "5a9eb8baed881bc12fb2267acbd80cb831fa15a270a343abdc4b972057330a4f"
+      "upstream_sha256": "37dd5f0b367b18db123e12193ad7f2e71fde99d63aaded84f7017e77a07b8d9b"
     },
     "third_party/blink/renderer/modules/webcodecs/video_encoder.cc": {
       "target": "third_party/blink/renderer/modules/webcodecs/video_encoder.cc",
-      "upstream_sha256": "9e2d80ab0133cb8caa2499284b8fe92862e1be08112a4a9a01dcd03b1e33d530"
+      "upstream_sha256": "db9274d41220a606f4c3d46fd5c6dd4cb600048f3fa6745c012ab67977423483"
     },
     "third_party/blink/renderer/platform/fonts/font_cache.cc": {
       "target": "third_party/blink/renderer/platform/fonts/font_cache.cc",
-      "upstream_sha256": "fab6828d3a624ea5e3af5b8fd241c9e97bba662aa6d2ede857431184f7ead653"
+      "upstream_sha256": "ad298561923efdea8d1ac359d8dd32d48277db115f53bcf83d8d89f8e12a06fc"
     },
     "third_party/blink/renderer/platform/fonts/font_cache.h": {
       "target": "third_party/blink/renderer/platform/fonts/font_cache.h",
-      "upstream_sha256": "ce23838b223e37fc2a1e3933b3da5ed9478e07f0c9c2fef956ff28c95fa0248e"
+      "upstream_sha256": "943b9377e949574a9e7493af1d91358215dd1afdb8133e407f1556b217fb7bed"
     },
     "third_party/blink/renderer/platform/fonts/mac/font_cache_mac.mm": {
       "target": "third_party/blink/renderer/platform/fonts/mac/font_cache_mac.mm",
-      "upstream_sha256": "5bd070fba9cd7ed1120de89bdf8c3fdbdb2e170ab536b521138bbc5107b5d360"
+      "upstream_sha256": "eeedce3cdc293b232b1e024c87c801c6a0a8d541ab9256ef55f501b3e6f516c0"
     },
     "third_party/blink/renderer/platform/fonts/skia/font_cache_skia.cc": {
       "target": "third_party/blink/renderer/platform/fonts/skia/font_cache_skia.cc",
-      "upstream_sha256": "44b983a99809e7288aa0307df2c6e40babebe7ffca7e088d9da523297be2d870"
+      "upstream_sha256": "048b33863ed52b24d29cb01632d494c7c123eb91603097130cbe746f0342271c"
     },
     "third_party/blink/renderer/platform/peerconnection/video_codec_factory.cc": {
       "target": "third_party/blink/renderer/platform/peerconnection/video_codec_factory.cc",
-      "upstream_sha256": "2226f6ede178b6c553ca9f71bf668358d988d9aa8b7ebd723c6fb20c46c110cf"
+      "upstream_sha256": "045c3cc869c4109ffd04b549a36ab3cc21a46a1987d72238bcc81b93c47de635"
     },
     "third_party/blink/public/common/web_preferences/web_preferences.h": {
       "target": "third_party/blink/public/common/web_preferences/web_preferences.h",
-      "upstream_sha256": "c9f90af5ed07a711ed2387826bc9247eb9f02acecac4caaf239dbd402fb0e8c0"
+      "upstream_sha256": "cffecd75570bb024c9d10526d273d53d1c30f50968565b34a42db01ea03e2782"
     },
     "third_party/blink/renderer/core/animation/animation_clock.cc": {
       "target": "third_party/blink/renderer/core/animation/animation_clock.cc",
@@ -129,39 +129,39 @@
     },
     "third_party/blink/renderer/core/animation/document_timeline.cc": {
       "target": "third_party/blink/renderer/core/animation/document_timeline.cc",
-      "upstream_sha256": "72c46881f4cb35f9eaa97307ff54af3cadadb3a08877067a1676d9bbd29cb5cb"
+      "upstream_sha256": "d75eacc09276a47584920f50fd66d2dafab1e380417da761c9ab448ebd75cacd"
     }
   },
   "patches": {
     "0166": {
       "target": "third_party/blink/renderer/modules/credentialmanagement/public_key_credential.cc",
       "patch_sha256": "11a2d0dbf7bbb97b105e6dc41f34533945b5633273df0f1916013833b122056e",
-      "preimage_sha256": "adacb592bc4205eb474016d39be086e493495b981bb2517b4ec892c5e09fbb6d",
-      "output_sha256": "1943207e926347a8d454f7662aac175c487d164949e0b383b8bb8db09cdb2f40",
+      "preimage_sha256": "0b77b955a926db356c4251574fd2931fd2e32f439131b38d318d2b1dc4bc6ac5",
+      "output_sha256": "b7ca27479ae988ed9fb8cf47945621d0c56c3a42dfea26ff3c3cc8456d351871",
       "sections": [
         {
-          "line": 190,
+          "line": 194,
           "text": "      WebFeature::\n          kCredentialManagerIsUserVerifyingPlatformAuthenticatorAvailable);\n\n  // UXR: persona platform-authenticator capability. A headless Linux host\n  // answers \"no platform authenticator\" while a Windows persona implies\n  // Windows Hello -> true. Pin to the persona instead of the host.\n  {\n    std::string p_uv = base::UxrConfig::GetInstance().Get(\"uxr-webauthn-uvpaa\");\n    if (!p_uv.empty()) {\n      resolver->Resolve(p_uv == \"true\");\n      return promise;\n    }\n"
         }
       ]
     },
     "0167": {
       "target": "third_party/blink/renderer/modules/plugins/dom_plugin_array.cc",
-      "patch_sha256": "7d2ca45084a5a9b206a6d5e1a7a1e13d53999f1e9786ded9ff5ff657fa09379a",
-      "preimage_sha256": "6266f47166bba3aa127d0fcf05488180f185ad91c0c4999900e12cac3607c7d6",
-      "output_sha256": "f0a8b361f07e93e9a42fcfacd989f04c22b78b7842ee79327e5504871935673f",
+      "patch_sha256": "fa05702f631f2bcdfe5783b0d0c8163a755ade728cc81d8e438f0e52575d476d",
+      "preimage_sha256": "c2de4b185e46a43a8744d0aa4250958863e58bf6467b9ca825c1a198471268f3",
+      "output_sha256": "25b5a88fbccda67ced061942deb4f364a3fab3cab10746ac79c1be7da89d2f63",
       "sections": [
         {
-          "line": 136,
-          "text": "}\n\nbool DOMPluginArray::IsPdfViewerAvailable() {\n  // UXR: persona plugin shape. Every real desktop Chrome reports the\n  // spec'd five-entry PDF list; an empty navigator.plugins is the classic\n  // automation tell from configurations where the internal PDF viewer did not\n  // register (headless variants, stripped builds). With uxr-plugins=chrome the\n  // standard shape is presented regardless \u2014 this method also drives\n  // navigator.pdfViewerEnabled, so the surface stays coherent.\n  if (base::UxrConfig::GetInstance().Get(\"uxr-plugins\") == \"chrome\") {\n    return true;\n  }\n  auto* data = GetPluginData();\n"
+          "line": 137,
+          "text": "}\n\nbool DOMPluginArray::IsPdfViewerAvailable() {\n  // UXR: persona plugin shape. Every real desktop Chrome reports the\n  // spec'd five-entry PDF list; an empty navigator.plugins is the classic\n  // automation tell from configurations where the internal PDF viewer did not\n  // register (headless variants, stripped builds). With uxr-plugins=chrome the\n  // standard shape is presented regardless \u2014 this method also drives\n  // navigator.pdfViewerEnabled, so the surface stays coherent.\n  if (base::UxrConfig::GetInstance().Get(\"uxr-plugins\") == \"chrome\") {\n    return true;\n  }\n#if BUILDFLAG(IS_ANDROID)\n"
         }
       ]
     },
     "0168": {
       "target": "third_party/blink/renderer/modules/speech/speech_synthesis.cc",
       "patch_sha256": "7577c3e1534b075acfcd7777ac698b7e5d05a17dc19e2efef59f1cdc328f5993",
-      "preimage_sha256": "97e0962840ac9add696d924ed54c575223d1de4385f6bcc7d739dc8f7d927f99",
-      "output_sha256": "0aaf7e08d8f852cb0a958ef2a279631ddb1f5dcec15fb11e7ec3ca9bd79666dc",
+      "preimage_sha256": "2b118fcf0c07928a3554dbe61a407e755c7dfdd088b743d5e86e51d09340352a",
+      "output_sha256": "45c8caf82e0a2d60ae69456e05909b6cbb73f853b66340c62d90a1d6e7bd7702",
       "sections": [
         {
           "line": 53,
@@ -184,19 +184,19 @@
     "0170": {
       "target": "third_party/blink/renderer/core/exported/web_view_impl.cc",
       "patch_sha256": "7b53c265b61e3f1fe741cc735c96d4a35829c7e110a9bf420c822e6ad326c9e8",
-      "preimage_sha256": "251f73e0c15b65b3754fb80457541ac097380d2a1011594d4efd4ad773f7b275",
-      "output_sha256": "05228f5103abded7f39a6d848e52d2b96f566233cf9509151b3a5f656265c353",
+      "preimage_sha256": "a0b4a135e111e1efbded17adc06d594862c9653eb1f68f9eed4694f7948a9287",
+      "output_sha256": "b1d86816b8f4b778535ae2e375740b04060dde9cb0eeea266885668876119d02",
       "sections": [
         {
           "line": 39,
           "text": "#include \"base/memory/scoped_refptr.h\"\n#include \"base/metrics/histogram_macros.h\"\n#include \"base/observer_list.h\"\n#include \"base/task/common/task_annotator.h\"\n#include \"base/time/time.h\"\n#include \"build/build_config.h\"\n#include \"cc/layers/picture_layer.h\"\n#include \"components/viz/common/features.h\"\n"
         },
         {
-          "line": 259,
+          "line": 263,
           "text": "\nnamespace {\n\nclass EmptyEventListener final : public NativeEventListener {\n public:\n  void Invoke(ExecutionContext* execution_context, Event*) override {}\n"
         },
         {
-          "line": 3903,
+          "line": 4009,
           "text": "void WebViewImpl::UpdateWebPreferences(\n    const blink::web_pref::WebPreferences& preferences) {\n  web_preferences_ = preferences;\n\n  if (IsFencedFrameRoot()) {\n    // The main frame of a fenced frame should not behave like a top level\n"
         }
       ]
@@ -204,8 +204,8 @@
     "0171": {
       "target": "third_party/blink/renderer/core/css/media_values.cc",
       "patch_sha256": "39de04981e8d2d72709daf09cec0e261fec979cd7bf4d9429abb4d79b838ca87",
-      "preimage_sha256": "45972084a4af81f0f621d38ce381a95b872fd0bfc77b18e10f6f8a2f52be174d",
-      "output_sha256": "5783649ed0ed9f5ae5ea58f43d20659904dab368387287c97e17f9859cb62d82",
+      "preimage_sha256": "389e7735697001bc3d35935b84495255512db25f7dcbb31c8a1250b9843118ac",
+      "output_sha256": "3f3a202b7b1214ee937bf75fc4d5f7420d8fbe7eeb73eea32d647b1c9546dfad",
       "sections": [
         {
           "line": 3,
@@ -324,8 +324,8 @@
     "0175": {
       "target": "third_party/blink/renderer/core/timing/time_clamper.cc",
       "patch_sha256": "f83b09efcb1d8b9f940beb8d4e448d385e0d7ae318431ba3e79e8a857d153006",
-      "preimage_sha256": "a9e3690d37e334b7816578e571a7045b259af4f2b2a3c4b71d695f3870d7fb66",
-      "output_sha256": "ec31faa9825d2880f0f950d131dda1c18d426ebf93d6965acaf45383aa63fcd1",
+      "preimage_sha256": "008fad2e913d744f89094b9cc70a7ebe5606150bc9b540cafd31516f4c8f16a5",
+      "output_sha256": "783358e42be29bf3a4ca33b844091901677177262ba1bebaed7e97ec709e2269",
       "sections": [
         {
           "line": 38,
@@ -359,20 +359,20 @@
     },
     "0177": {
       "target": "third_party/blink/renderer/modules/webaudio/audio_handler.cc",
-      "patch_sha256": "8afa9f8ee0b8b9f5895183279e99eaf661735fd78052c93143e8da1557918bfc",
-      "preimage_sha256": "5a9eb8baed881bc12fb2267acbd80cb831fa15a270a343abdc4b972057330a4f",
-      "output_sha256": "857eea983528786971ac0dab2ab0613fb43a4ee73862f7392ac8387cc9754d1b",
+      "patch_sha256": "91d8bde315322d2925a3c1a1b6644751134ed4fcd0b3f276f1c7a45de28dc6a6",
+      "preimage_sha256": "37dd5f0b367b18db123e12193ad7f2e71fde99d63aaded84f7017e77a07b8d9b",
+      "output_sha256": "c7e40660976ad9a1a1e7c2a961d46c9e2f9803ecc715bd9264fc3475954df70e",
       "sections": [
         {
-          "line": 5,
-          "text": "#include \"third_party/blink/renderer/modules/webaudio/audio_handler.h\"\n\n#include <inttypes.h>\n\n#include \"base/trace_event/trace_event.h\"\n#include \"third_party/blink/public/platform/modules/webrtc/webrtc_logging.h\"\n#include \"third_party/blink/renderer/modules/webaudio/audio_node_input.h\"\n#include \"third_party/blink/renderer/modules/webaudio/audio_node_output.h\"\n"
+          "line": 4,
+          "text": "\n#include \"third_party/blink/renderer/modules/webaudio/audio_handler.h\"\n\n#include \"base/trace_event/trace_event.h\"\n#include \"third_party/blink/public/platform/modules/webrtc/webrtc_logging.h\"\n#include \"third_party/blink/renderer/modules/webaudio/audio_node_input.h\"\n#include \"third_party/blink/renderer/modules/webaudio/audio_node_output.h\"\n"
         },
         {
-          "line": 22,
-          "text": "#include \"third_party/blink/renderer/platform/wtf/text/strcat.h\"\n\nnamespace blink {\n\nAudioHandler::AudioHandler(NodeType node_type,\n                           AudioNode& node,\n"
+          "line": 21,
+          "text": "\nnamespace blink {\n\nAudioHandler::AudioHandler(NodeType node_type,\n                           AudioNode& node,\n                           float sample_rate)\n"
         },
         {
-          "line": 333,
+          "line": 332,
           "text": "      UnsilenceOutputs();\n      base::TimeTicks process_start_time = base::TimeTicks::Now();\n      Process(frames_to_process);\n      base::TimeDelta process_duration =\n          base::TimeTicks::Now() - process_start_time;\n      uma_reporter_->AddProcessDuration(process_duration, frames_to_process);\n"
         }
       ]
@@ -392,27 +392,27 @@
     "0179": {
       "target": "media/base/supported_types.cc",
       "patch_sha256": "17c323a92e97fed8f023e70e8dd6f81ea3e69d73807a426b6e911933b27819ec",
-      "preimage_sha256": "5977e7a088795b5fc1040c8fa65d88ddfe6f7395e5ebcdfa384a3446113fc4c1",
-      "output_sha256": "e56c1369e79a814aae6606408b507d489b720018de387ce9bf394388c6258c7c",
+      "preimage_sha256": "f25f67fe84ca78cac0e7b0d16230b0061afdbbfef16d91a1e0fcc9d6267ef890",
+      "output_sha256": "898a941e9a54ce1557ba794faca238bccf6e6cc41d930d4d746354adc534b43c",
       "sections": [
         {
           "line": 3,
           "text": "// found in the LICENSE file.\n\n#include \"media/base/supported_types.h\"\n\n#include \"base/command_line.h\"\n#include \"base/feature_list.h\"\n"
         },
         {
-          "line": 412,
+          "line": 439,
           "text": "\n}  // namespace\n\nbool IsDecoderSupportedAudioType(const AudioType& type) {\n  if (auto* media_client = GetMediaClient())\n    return media_client->IsDecoderSupportedAudioType(type);\n"
         },
         {
-          "line": 419,
+          "line": 446,
           "text": "}\n\nbool IsDecoderSupportedVideoType(const VideoType& type) {\n  if (auto* media_client = GetMediaClient())\n    return media_client->IsDecoderSupportedVideoType(type);\n  return IsDefaultDecoderSupportedVideoType(type);\n}\n\nbool IsEncoderSupportedVideoType(const VideoType& type) {\n  if (auto* media_client = GetMediaClient()) {\n    return media_client->IsEncoderSupportedVideoType(type);\n  }\n"
         },
         {
-          "line": 434,
+          "line": 461,
           "text": "// TODO(chcunningham): Add platform specific logic for Android (move from\n// MimeUtilInternal).\nbool IsDefaultDecoderSupportedVideoType(const VideoType& type) {\n  if (!IsDecoderSupportedHdrMetadata(type)) {\n    return false;\n  }\n"
         },
         {
-          "line": 513,
+          "line": 542,
           "text": "}\n\nbool IsDefaultEncoderSupportedVideoType(const VideoType& type) {\n#if !BUILDFLAG(USE_PROPRIETARY_CODECS)\n  if (IsVideoCodecProprietary(type.codec)) {\n    return false;\n"
         }
       ]
@@ -420,8 +420,8 @@
     "0180": {
       "target": "media/filters/decoder_selector.cc",
       "patch_sha256": "6249f02f2a3faf0b3ebdf3c2133359833ec6258e1ff44fd1b9c62c421ddb5350",
-      "preimage_sha256": "1a319ed66e500f21dc380d9fab099e07e07393908b57d5010b6c3447659755d8",
-      "output_sha256": "776d33ce53de42c36755a2693a35abf66811b4518353ed0da9b3245a13f14e20",
+      "preimage_sha256": "221fbf8d6680328ba11391aba29846938b2ce0ea9495e90ecb821a8ad75451e9",
+      "output_sha256": "d75d626157881afd46d6ee5a4651a52a1cb19e6d89d869775045386e5d907d9e",
       "sections": [
         {
           "line": 3,
@@ -435,45 +435,45 @@
     },
     "0181": {
       "target": "third_party/blink/renderer/modules/webcodecs/video_encoder.cc",
-      "patch_sha256": "b4d2072cd94e91e75bd6bc76a351102599636393e385badbb82cc2e9c5598cbc",
-      "preimage_sha256": "9e2d80ab0133cb8caa2499284b8fe92862e1be08112a4a9a01dcd03b1e33d530",
-      "output_sha256": "e94e0782b67f3c23bc62ee90e2a63b54a82587ff5f2aa0166cbd4e4fc55d36ee",
+      "patch_sha256": "60a42f3d7718168664ae107d3cc5ff161cd9d48c8e6dc1fdd48fc0bfd687052a",
+      "preimage_sha256": "db9274d41220a606f4c3d46fd5c6dd4cb600048f3fa6745c012ab67977423483",
+      "output_sha256": "3412b61833a506e100bb784973564d625aa04b6a87f9eb92daf68d5290cc7bf8",
       "sections": [
         {
-          "line": 3,
-          "text": "// found in the LICENSE file.\n\n#include \"third_party/blink/renderer/modules/webcodecs/video_encoder.h\"\n\n#include <algorithm>\n#include <string>\n"
+          "line": 4,
+          "text": "\n#include \"third_party/blink/renderer/modules/webcodecs/video_encoder.h\"\n\n#include <algorithm>\n#include <optional>\n#include <string>\n"
         },
         {
-          "line": 444,
+          "line": 462,
           "text": "\nbool VerifyCodecSupportStatic(VideoEncoderTraits::ParsedConfig* config,\n                              String* js_error_message) {\n  if (config->not_supported_error_message) {\n    *js_error_message = *config->not_supported_error_message;\n    return false;\n"
         }
       ]
     },
     "0182": {
       "target": "third_party/blink/renderer/modules/mediarecorder/media_recorder_handler.cc",
-      "patch_sha256": "46be432629788905aa3a700b8b8ee31a5741ce52217f70cdc8d264bf39f9a19f",
-      "preimage_sha256": "3a0c02038740f447fbfef21bdef1bd6e0a369494161e362d029e1e2e63322bbb",
-      "output_sha256": "b9ed1559eb5719dd2e886d5d9e54c2a93653525198612c9f0edbc925d650eac9",
+      "patch_sha256": "a897d28d7a676cf1336a45e364b6cc6dfb3d782539377459b39b439052db11ee",
+      "preimage_sha256": "8432e1548a289449e48a1eba42c3cae5d814cf0f8528f2e5916f53ac26673070",
+      "output_sha256": "81403290c7d931e99ecc22f42fe8c77b7a30ab8afe338a4a94e02a993f5664ea",
       "sections": [
         {
-          "line": 231,
+          "line": 235,
           "text": "  std::vector<std::string> codecs_list;\n  media::SplitCodecs(web_codecs.Utf8(), &codecs_list);\n\n  for (const auto& codec : codecs_list) {\n    const auto profile = VideoStringToCodecProfile(String(codec));\n    const bool can_support = CanSupportMimeTypeForCodec(type, codec);\n\n    Vector<String> uma_key_vector;\n"
         },
         {
-          "line": 472,
+          "line": 476,
           "text": "    return false;\n  }\n\n  passthrough_enabled_ = type_.empty();\n\n  // Once established that we support the codec(s), hunt then individually.\n  video_codec_profile_ = VideoStringToCodecProfile(codecs);\n"
         },
         {
-          "line": 554,
-          "text": "    LOG(WARNING) << __func__ << \": no tracks to be recorded.\";\n    return false;\n  }\n\n  const bool use_mp4_muxer = IsMp4MuxerRequired(type);\n\n"
+          "line": 551,
+          "text": "    return false;\n  }\n\n  const bool use_mp4_muxer = IsMp4MuxerRequired(type);\n\n  // For each track in tracks, if the User Agent cannot record the track using\n"
         }
       ]
     },
     "0183": {
       "target": "third_party/blink/renderer/modules/mediarecorder/video_track_recorder.cc",
       "patch_sha256": "f190fca2f1e2152120b7b8f7baff19ad9b53d47897d5adc784497f9714e8a9d6",
-      "preimage_sha256": "9ce8b224adda12bb19c5f21d844fd4e231dd80bdf0a75765c0aa03d0f70efff6",
-      "output_sha256": "cbefa0eb0c24ecb3b932836a2a27896b3904dc63eb9108fd7d4aa4e5798c3c8c",
+      "preimage_sha256": "7764527656d1ee503a73d6a2f3c9f5832168fc905c0100e87cae78d79197b17f",
+      "output_sha256": "cd06d60148ed6586073dfc8e8c31e6370d2308852038c74ba659eb84f5650ba2",
       "sections": [
         {
           "line": 705,
@@ -487,36 +487,36 @@
     },
     "0184": {
       "target": "third_party/blink/renderer/platform/peerconnection/video_codec_factory.cc",
-      "patch_sha256": "40420a008ece2d3106712dbe5a40f18634271436a3fb0ef86cf65ae69c31b6e3",
-      "preimage_sha256": "2226f6ede178b6c553ca9f71bf668358d988d9aa8b7ebd723c6fb20c46c110cf",
-      "output_sha256": "f1abcd0560294f8284dd30ee1e25f56adaaf199e987a4deb7a92a4a113a040fc",
+      "patch_sha256": "75d6bf97156721ff1d1c19a09a00eea5b4504fbb9a9c3ed9ef45a4b77695d6d1",
+      "preimage_sha256": "045c3cc869c4109ffd04b549a36ab3cc21a46a1987d72238bcc81b93c47de635",
+      "output_sha256": "c143f6b3712bf377a1728ef538a16e639505e0fb466b2d6a0206f4c385a30d63",
       "sections": [
         {
-          "line": 3,
-          "text": "// found in the LICENSE file.\n\n#include \"third_party/blink/renderer/platform/peerconnection/video_codec_factory.h\"\n\n#include \"base/feature_list.h\"\n#include \"base/functional/callback_helpers.h\"\n"
+          "line": 4,
+          "text": "\n#include \"third_party/blink/renderer/platform/peerconnection/video_codec_factory.h\"\n\n#include <memory>\n#include <optional>\n#include <string>\n"
         },
         {
-          "line": 11,
-          "text": "#include \"base/task/sequenced_task_runner.h\"\n#include \"build/build_config.h\"\n#include \"media/base/media_switches.h\"\n#include \"media/mojo/clients/mojo_video_encoder_metrics_provider.h\"\n#include \"media/video/gpu_video_accelerator_factories.h\"\n#include \"third_party/blink/public/platform/platform.h\"\n"
+          "line": 15,
+          "text": "#include \"base/memory/scoped_refptr.h\"\n#include \"base/strings/string_util.h\"\n#include \"build/build_config.h\"\n#include \"media/mojo/clients/mojo_video_encoder_metrics_provider.h\"\n#include \"media/video/gpu_video_accelerator_factories.h\"\n#include \"third_party/blink/public/platform/platform.h\"\n"
         },
         {
-          "line": 36,
+          "line": 47,
           "text": "\nnamespace {\n\ntemplate <typename Factory>\nbool IsFormatSupported(const Factory* factory,\n                       const webrtc::SdpVideoFormat& format) {\n"
         },
         {
-          "line": 101,
+          "line": 112,
           "text": "  std::unique_ptr<webrtc::VideoEncoder> Create(\n      const webrtc::Environment& env,\n      const webrtc::SdpVideoFormat& format) override {\n    if (!WebRTCFormatToCodecProfile(format)) {\n      LOG(ERROR) << \"Unsupported SDP format: \" << format.name;\n      return nullptr;\n"
         },
         {
-          "line": 147,
+          "line": 158,
           "text": "  std::vector<webrtc::SdpVideoFormat> GetSupportedFormats() const override {\n    std::vector<webrtc::SdpVideoFormat> software_formats =\n        software_encoder_factory_.GetSupportedFormats();\n    return hardware_encoder_factory_\n               ? MergeFormats(software_formats,\n                              hardware_encoder_factory_->GetSupportedFormats())\n               : software_formats;\n  }\n\n  webrtc::VideoEncoderFactory::CodecSupport QueryCodecSupport(\n      const webrtc::SdpVideoFormat& format,\n      std::optional<std::string> scalability_mode,\n      std::optional<webrtc::Resolution> resolution) const override {\n    webrtc::VideoEncoderFactory::CodecSupport codec_support =\n        hardware_encoder_factory_\n            ? hardware_encoder_factory_->QueryCodecSupport(\n"
         },
         {
-          "line": 188,
+          "line": 199,
           "text": "  std::unique_ptr<webrtc::VideoDecoder> Create(\n      const webrtc::Environment& env,\n      const webrtc::SdpVideoFormat& format) override {\n    std::unique_ptr<webrtc::VideoDecoder> software_decoder =\n        CreateDecoder(&software_decoder_factory_, env, format);\n\n"
         },
         {
-          "line": 206,
+          "line": 217,
           "text": "  std::vector<webrtc::SdpVideoFormat> GetSupportedFormats() const override {\n    std::vector<webrtc::SdpVideoFormat> software_formats =\n        software_decoder_factory_.GetSupportedFormats();\n    return hardware_decoder_factory_\n               ? MergeFormats(software_formats,\n                              hardware_decoder_factory_->GetSupportedFormats())\n               : software_formats;\n  }\n\n  webrtc::VideoDecoderFactory::CodecSupport QueryCodecSupport(\n      const webrtc::SdpVideoFormat& format,\n      bool reference_scaling,\n      std::optional<webrtc::Resolution> resolution) const override {\n    webrtc::VideoDecoderFactory::CodecSupport codec_support =\n        hardware_decoder_factory_\n            ? hardware_decoder_factory_->QueryCodecSupport(\n"
         }
       ]
@@ -524,11 +524,11 @@
     "0185": {
       "target": "third_party/blink/renderer/modules/media_capabilities/media_capabilities.cc",
       "patch_sha256": "4af6b383d56ab8e77898f800f4ff49be4056dcbe519f8d4a4fedd206f7fe74c0",
-      "preimage_sha256": "1698354533c6b1ba9c92a618d93c954522d78be7d078fc1e1abc68d5675391a3",
-      "output_sha256": "9b06ba768b6d629e7774ac39dce353f56780afdbd37a5f6b7b7761288e6b2f89",
+      "preimage_sha256": "87977f4ac5ae12dad91510fb070f6031cde8fccd250e54df12c4cc3e40809a4c",
+      "output_sha256": "22bcf7a3cc25659b7b3ec13ed1b1bf5fa99b77793704fe0667bcf1282c17a859",
       "sections": [
         {
-          "line": 142,
+          "line": 143,
           "text": "  }\n\n  const base::UxrConfig& config = base::UxrConfig::GetInstance();\n  if (!config.Has(key)) {\n    return false;\n  }\n\n"
         }
       ]
@@ -536,47 +536,47 @@
     "0186": {
       "target": "third_party/blink/renderer/platform/fonts/font_cache.h",
       "patch_sha256": "4aa0dd12bbb52f393dc50d6981d6cb022873945acbed88c75a4be37b37df7fbe",
-      "preimage_sha256": "ce23838b223e37fc2a1e3933b3da5ed9478e07f0c9c2fef956ff28c95fa0248e",
-      "output_sha256": "25de9ea911b3f6d2c909b70903485fd3447267b5af75afacd74f758885d42a3b",
+      "preimage_sha256": "943b9377e949574a9e7493af1d91358215dd1afdb8133e407f1556b217fb7bed",
+      "output_sha256": "d949adcfb8da9806ceae7191a0d5a9b75149c8db29cb03df4cda7cc5fe331e62",
       "sections": [
         {
-          "line": 114,
+          "line": 116,
           "text": "      const AtomicString&,\n      AlternateFontName = AlternateFontName::kAllowAlternate);\n  const SimpleFontData* GetLastResortFallbackFont(const FontDescription&);\n\n  // Should be used in determining whether family names listed in font-family:\n  // ... are available locally. Only returns true if family name matches.\n"
         }
       ]
     },
     "0187": {
       "target": "third_party/blink/renderer/platform/fonts/font_cache.cc",
-      "patch_sha256": "8fae05587064190809186a89b0fc9b57d71705ee7b145e84dca5c9d260f79f03",
-      "preimage_sha256": "3939d3cbd839039d884e0406a0ec48cb13dcee27612518b3bbc4a62d5a352ea9",
-      "output_sha256": "06ec89ef44ec6dfdecf3f97550d13413616af27569353c374882274561f78ccf",
+      "patch_sha256": "dde5363bc9cd6b995a4ae63f51f0f018da58e7840f44348accdd068849a9d9f1",
+      "preimage_sha256": "0274b5c816392b01437e936d092c46c941165758b3ec9920b8fe505d5067b090",
+      "output_sha256": "3659b7062c66b0d744cf7c977d568e3b5c884fb447c7d266323477ff598b061a",
       "sections": [
         {
-          "line": 100,
+          "line": 101,
           "text": "}\n\nconst char* UxrSystemFontSubstitute(const AtomicString& family) {\n  if (base::UxrConfig::GetInstance().Get(\"uxr-synthetic-device-tests\") != \"true\")\n    return nullptr;\n  const std::string persona =\n"
         },
         {
-          "line": 139,
+          "line": 140,
           "text": "}\n\nbool UxrFontFamilyAllowed(const AtomicString& family) {\n  if (base::UxrConfig::GetInstance().Get(\"uxr-synthetic-device-tests\") != \"true\")\n    return true;\n  if (family.empty() || UxrFontFamilyIsGeneric(family))\n"
         },
         {
-          "line": 299,
+          "line": 300,
           "text": "  }\n#endif\n\n  return font_platform_data_cache_.GetOrCreateFontPlatformData(\n      this, font_description, creation_params, alternate_font_name);\n}\n\nvoid FontCache::AcceptLanguagesChanged(const String& accept_languages) {\n"
         },
         {
-          "line": 377,
-          "text": "      Character::IsNonCharacter(lookup_char))\n    return nullptr;\n  base::ElapsedTimer timer;\n  const std::string persona = base::UxrConfig::GetInstance().Get(\"uxr-platform\");\n  const std::string whitelist = base::UxrConfig::GetInstance().Get(\"uxr-font-whitelist\");\n  if (base::UxrConfig::GetInstance().Get(\"uxr-synthetic-device-tests\") == \"true\" &&\n      (base::EqualsCaseInsensitiveASCII(persona, \"windows\") ||\n       base::EqualsCaseInsensitiveASCII(persona, \"win32\")) && whitelist.empty()) {\n    static constexpr const char* kPersonaFallbackFamilies[] = {\n"
+          "line": 379,
+          "text": "    return nullptr;\n  }\n  base::ElapsedTimer timer;\n  const std::string persona = base::UxrConfig::GetInstance().Get(\"uxr-platform\");\n  const std::string whitelist = base::UxrConfig::GetInstance().Get(\"uxr-font-whitelist\");\n  if (base::UxrConfig::GetInstance().Get(\"uxr-synthetic-device-tests\") == \"true\" &&\n      (base::EqualsCaseInsensitiveASCII(persona, \"windows\") ||\n       base::EqualsCaseInsensitiveASCII(persona, \"win32\")) && whitelist.empty()) {\n    static constexpr const char* kPersonaFallbackFamilies[] = {\n"
         }
       ]
     },
     "0188": {
       "target": "third_party/blink/renderer/platform/fonts/skia/font_cache_skia.cc",
       "patch_sha256": "5b6f05be99be7e9450db218f8f1329e4bb665eb1816eefacc7b0dab47ad17811",
-      "preimage_sha256": "44b983a99809e7288aa0307df2c6e40babebe7ffca7e088d9da523297be2d870",
-      "output_sha256": "5f9003f776d3f10f13b982e19925733d69b4b2fc1acf4b537fe3470deca8a8ae",
+      "preimage_sha256": "048b33863ed52b24d29cb01632d494c7c123eb91603097130cbe746f0342271c",
+      "output_sha256": "077297e2914e7d5c23d4f004817487d81039d1ace77fa4865265b25f65155e55",
       "sections": [
         {
-          "line": 145,
+          "line": 147,
           "text": "\nconst SimpleFontData* FontCache::GetLastResortFallbackFont(\n    const FontDescription& description) {\n  const FontFaceCreationParams fallback_creation_params(\n      GetFallbackFontFamily(description));\n  const FontPlatformData* font_platform_data = GetFontPlatformData(\n"
         }
       ]
@@ -584,11 +584,11 @@
     "0189": {
       "target": "third_party/blink/renderer/platform/fonts/mac/font_cache_mac.mm",
       "patch_sha256": "b81e65eed9bac2304f77ac67749b3a17faa82d6174f46cb900bfea06e9959430",
-      "preimage_sha256": "5bd070fba9cd7ed1120de89bdf8c3fdbdb2e170ab536b521138bbc5107b5d360",
-      "output_sha256": "fcfa144fa4861e405f7bdb00f46136483e4c81e49f1b6d92aae785a3333eda99",
+      "preimage_sha256": "eeedce3cdc293b232b1e024c87c801c6a0a8d541ab9256ef55f501b3e6f516c0",
+      "output_sha256": "f798c925c93f1e67158951130febffbe62d38b1e911be3bdb0f7ef8ee2a8e231",
       "sections": [
         {
-          "line": 374,
+          "line": 432,
           "text": "\nconst SimpleFontData* FontCache::GetLastResortFallbackFont(\n    const FontDescription& font_description) {\n  // FIXME: Would be even better to somehow get the user's default font here.\n  // For now we'll pick the default that the user would get without changing\n  // any prefs.\n"
         }
       ]
@@ -612,11 +612,11 @@
     "0191": {
       "target": "content/browser/renderer_host/render_process_host_impl.cc",
       "patch_sha256": "5135e40905d1044778c139fff67158587d99491aed697dc9562e11baf2ae58d7",
-      "preimage_sha256": "7a92b34b85cf65ff733f4ac2da73f2e6c62b1d274025c942d425663faad42bde",
-      "output_sha256": "000837cb12d9c25bda54e564dc423b86af8f56978113437133d860983b863057",
+      "preimage_sha256": "f016e1e1e250234e65a3176543cc654e9dbeae74af2522efc8550d86d1628769",
+      "output_sha256": "13fb9a487c79613ca30dac260d306e35d30b0d9b919b8e2a57159b8f0d74d4d6",
       "sections": [
         {
-          "line": 2055,
+          "line": 2132,
           "text": "         base::CommandLine::ForCurrentProcess()->GetSwitches()) {\n      if (sw.first.compare(0, 4, \"uxr-\") == 0) {\n        uxr_cfg[sw.first] =\n            base::CommandLine::ForCurrentProcess()->GetSwitchValueASCII(sw.first);\n      }\n    }\n    // Snapshot construction is browser-owned and launch-scoped. Even an empty\n"
         }
       ]
@@ -639,15 +639,15 @@
     },
     "0215": {
       "target": "third_party/blink/renderer/core/animation/document_timeline.cc",
-      "preimage_sha256": "72c46881f4cb35f9eaa97307ff54af3cadadb3a08877067a1676d9bbd29cb5cb",
-      "output_sha256": "7a271fb06deaece9afab1d1daabe68b8968af89d5a00d87013f2275ba42d81f4",
+      "preimage_sha256": "d75eacc09276a47584920f50fd66d2dafab1e380417da761c9ab448ebd75cacd",
+      "output_sha256": "315b220bbc4bd38cfa6d6c0710de2b2e494bdc4127c2f758459e89a99aba8f0a",
       "sections": [
         {
           "line": 30,
           "text": "\n#include \"third_party/blink/renderer/core/animation/document_timeline.h\"\n\n#include \"cc/animation/animation_id_provider.h\"\n#include \"third_party/blink/public/platform/platform.h\"\n#include \"third_party/blink/renderer/bindings/core/v8/v8_document_timeline_options.h\"\n"
         },
         {
-          "line": 150,
+          "line": 160,
           "text": "base::TimeTicks DocumentTimeline::CalculateZeroTime() {\n  if (!zero_time_initialized_ && document_->Loader()) {\n    zero_time_ = document_->Loader()->GetTiming().ReferenceMonotonicTime() +\n                 origin_time_;\n    zero_time_initialized_ = true;\n  }\n  return zero_time_;\n"
         }
       ],
@@ -673,7 +673,7 @@
   "methods": {
     "base::TimeDelta TimeClamper::ClampTimeResolution(": {
       "target": "third_party/blink/renderer/core/timing/time_clamper.cc",
-      "text": "base::TimeDelta TimeClamper::ClampTimeResolution(\n    base::TimeDelta time,\n    bool cross_origin_isolated_capability) const {\n  // The optional grid is >= 1 ms, hence never exposes finer timestamps than\n  // Chromium's isolated/non-isolated defaults. All Performance consumers,\n  // event timestamps and animation timestamps retain one monotone policy.\n  const auto& config = base::UxrConfig::GetInstance();\n  if (config.TimerResolutionMicroseconds() > 0)\n    return base::Microseconds(config.QuantizeClockMicroseconds(time.InMicroseconds()));\n  int64_t time_microseconds = time.InMicroseconds();\n  bool was_negative = false;\n\n  // If the input time is negative, turn it to a positive one and keep track of\n  // that.\n  if (time_microseconds < 0) {\n    was_negative = true;\n    time_microseconds =\n        -std::max(-std::numeric_limits<int64_t>::max(), time_microseconds);\n  }\n\n  // Split the time_microseconds to lower and upper digits to prevent uniformity\n  // distortion in large numbers. We will clamp the lower digits portion and\n  // later add on the upper digits portion.\n  int64_t time_lower_digits = time_microseconds % kTenLowerDigitsMod;\n  int64_t time_upper_digits = time_microseconds - time_lower_digits;\n\n  // Determine resolution based on the context's cross-origin isolation\n  // capability. https://w3c.github.io/hr-time/#dfn-coarsen-time\n  int resolution = cross_origin_isolated_capability\n                       ? kFineResolutionMicroseconds\n                       : kCoarseResolutionMicroseconds;\n\n  // Clamped the time based on the resolution.\n  int64_t clamped_time = time_lower_digits - time_lower_digits % resolution;\n\n  // Determine if the clamped number should be clamped up, rather than down.\n  // The threshold to determine that is a random number smaller than resolution,\n  // such that the probability of clamped time being clamped up rather than\n  // down is proportional to its distance from the clamped_down time.\n  // As such it remains a double, in order to guarantee that distribution,\n  // and the clamping's uniformity.\n  double tick_threshold = ThresholdFor(clamped_time, resolution);\n  if (time_lower_digits >= tick_threshold)\n    clamped_time += resolution;\n\n  // Add back the upper digits portion while avoiding signed integer overflow.\n  time_upper_digits = std::min(\n      time_upper_digits, std::numeric_limits<int64_t>::max() - clamped_time);\n  clamped_time += time_upper_digits;\n\n  // Flip the number back to being negative if it started that way.\n  if (was_negative)\n    clamped_time = -clamped_time;\n  return base::Microseconds(clamped_time);\n}"
+      "text": "base::TimeDelta TimeClamper::ClampTimeResolution(\n    base::TimeDelta time,\n    bool cross_origin_isolated_capability) const {\n  // The optional grid is >= 1 ms, hence never exposes finer timestamps than\n  // Chromium's isolated/non-isolated defaults. All Performance consumers,\n  // event timestamps and animation timestamps retain one monotone policy.\n  const auto& config = base::UxrConfig::GetInstance();\n  if (config.TimerResolutionMicroseconds() > 0)\n    return base::Microseconds(config.QuantizeClockMicroseconds(time.InMicroseconds()));\n  int64_t time_microseconds = time.InMicroseconds();\n  bool was_negative = false;\n\n  // If the input time is negative, turn it to a positive one and keep track of\n  // that.\n  if (time_microseconds < 0) {\n    was_negative = true;\n    time_microseconds =\n        -std::max(-std::numeric_limits<int64_t>::max(), time_microseconds);\n  }\n\n  // Split the time_microseconds to lower and upper digits to prevent uniformity\n  // distortion in large numbers. We will clamp the lower digits portion and\n  // later add on the upper digits portion.\n  int64_t time_lower_digits = time_microseconds % kTenLowerDigitsMod;\n  int64_t time_upper_digits = time_microseconds - time_lower_digits;\n\n  // Determine resolution based on the context's cross-origin isolation\n  // capability. https://w3c.github.io/hr-time/#dfn-coarsen-time\n  int resolution = cross_origin_isolated_capability\n                       ? kFineResolutionMicroseconds\n                       : kCoarseResolutionMicroseconds;\n\n  // Clamped the time based on the resolution.\n  int64_t clamped_time = time_lower_digits - time_lower_digits % resolution;\n\n  // Determine if the clamped number should be clamped up, rather than down.\n  // The threshold to determine that is a random number smaller than resolution,\n  // such that the probability of clamped time being clamped up rather than\n  // down is proportional to its distance from the clamped_down time.\n  // As such it remains a double, in order to guarantee that distribution,\n  // and the clamping's uniformity.\n  double tick_threshold = ThresholdFor(clamped_time, resolution);\n  if (time_lower_digits >= tick_threshold) {\n    clamped_time += resolution;\n  }\n\n  // Add back the upper digits portion while avoiding signed integer overflow.\n  time_upper_digits = std::min(\n      time_upper_digits, std::numeric_limits<int64_t>::max() - clamped_time);\n  clamped_time += time_upper_digits;\n\n  // Flip the number back to being negative if it started that way.\n  if (was_negative) {\n    clamped_time = -clamped_time;\n  }\n  return base::Microseconds(clamped_time);\n}"
     },
     "inline double TimeClamper::ThresholdFor(": {
       "target": "third_party/blink/renderer/core/timing/time_clamper.cc",
@@ -689,7 +689,7 @@
     },
     "bool DOMPluginArray::IsPdfViewerAvailable()": {
       "target": "third_party/blink/renderer/modules/plugins/dom_plugin_array.cc",
-      "text": "bool DOMPluginArray::IsPdfViewerAvailable() {\n  // Plugin inventory and navigator.pdfViewerEnabled describe the installed\n  // viewer. A presentation-only fixture is available solely in synthetic tests.\n  if (base::UxrConfig::GetInstance().Get(\"uxr-synthetic-device-tests\") ==\n          \"true\" &&\n      base::UxrConfig::GetInstance().Get(\"uxr-plugins\") == \"chrome\") {\n    return true;\n  }\n  auto* data = GetPluginData();\n  if (!data)\n    return false;\n  for (const Member<MimeClassInfo>& mime_info : data->Mimes()) {\n    if (mime_info->Type() == \"application/pdf\")\n      return true;\n  }\n  return false;\n}"
+      "text": "bool DOMPluginArray::IsPdfViewerAvailable() {\n  // Plugin inventory and navigator.pdfViewerEnabled describe the installed\n  // viewer. A presentation-only fixture is available solely in synthetic tests.\n  if (base::UxrConfig::GetInstance().Get(\"uxr-synthetic-device-tests\") ==\n          \"true\" &&\n      base::UxrConfig::GetInstance().Get(\"uxr-plugins\") == \"chrome\") {\n    return true;\n  }\n#if BUILDFLAG(IS_ANDROID)\n  // TODO(crbug.com/556858610, crbug.com/556857897): Other desktop platforms\n  // dynamically check whether PDF viewing is handled by an extension or\n  // disabled via chrome://settings/content/pdfDocuments (PDF open vs. download\n  // setting). On Android, neither extensions nor the PDF content setting are\n  // currently supported. Revisit this check if/when PDF document content\n  // settings or extensions need to be supported.\n  if (base::FeatureList::IsEnabled(\n          blink::features::kAndroidHandlePdfInIframe)) {\n    return true;\n  }\n#endif\n  auto* data = GetPluginData();\n  if (!data)\n    return false;\n  for (const Member<MimeClassInfo>& mime_info : data->Mimes()) {\n    if (mime_info->Type() == \"application/pdf\")\n      return true;\n  }\n  return false;\n}"
     },
     "bool UseWindowsSpeechVoiceTable()": {
       "target": "third_party/blink/renderer/modules/speech/speech_synthesis.cc",
@@ -713,7 +713,7 @@
     },
     "void AudioHandler::ProcessIfNecessary(": {
       "target": "third_party/blink/renderer/modules/webaudio/audio_handler.cc",
-      "text": "void AudioHandler::ProcessIfNecessary(uint32_t frames_to_process) {\n  DCHECK(Context()->IsAudioThread());\n\n  if (!IsInitialized()) {\n    return;\n  }\n\n  TRACE_EVENT2(TRACE_DISABLED_BY_DEFAULT(\"webaudio.audionode\"),\n               \"AudioHandler::ProcessIfNecessary\", \"this\",\n               reinterpret_cast<void*>(this), \"node type\", NodeTypeName());\n\n  // Ensure that we only process once per rendering quantum.\n  // This handles the \"fanout\" problem where an output is connected to multiple\n  // inputs.  The first time we're called during this time slice we process, but\n  // after that we don't want to re-process, instead our output(s) will already\n  // have the results cached in their bus;\n  double current_time = Context()->currentTime();\n  if (last_processing_time_ != current_time) {\n    // important to first update this time because of feedback loops in the\n    // rendering graph.\n    last_processing_time_ = current_time;\n\n    PullInputs(frames_to_process);\n\n    bool silent_inputs = InputsAreSilent();\n    if (silent_inputs && PropagatesSilence()) {\n      SilenceOutputs();\n      // AudioParams still need to be processed so that the value can be updated\n      // if there are automations or so that the upstream nodes get pulled if\n      // any are connected to the AudioParam.\n      ProcessOnlyAudioParams(frames_to_process);\n    } else {\n      // Unsilence the outputs first because the processing of the node may\n      // cause the outputs to go silent and we want to propagate that hint to\n      // the downstream nodes.  (For example, a Gain node with a gain of 0 will\n      // want to silence its output.)\n      UnsilenceOutputs();\n      base::TimeTicks process_start_time = base::TimeTicks::Now();\n      Process(frames_to_process);\n      const uint64_t isolation_seed = base::UxrConfig::GetInstance().AudioIsolationSeed();\n      if (isolation_seed) {\n        for (auto& output : outputs_)\n          ApplyUxrAudioIsolation(output->Bus(), frames_to_process, isolation_seed);\n      }\n      base::TimeDelta process_duration =\n          base::TimeTicks::Now() - process_start_time;\n      uma_reporter_->AddProcessDuration(process_duration, frames_to_process);\n    }\n\n    if (!silent_inputs) {\n      // Update `last_non_silent_time_` AFTER processing this block.\n      // Doing it before causes `PropagateSilence()` to be one render\n      // quantum longer than necessary.\n      last_non_silent_time_ =\n          (Context()->CurrentSampleFrame() + frames_to_process) /\n          static_cast<double>(Context()->sampleRate());\n    }\n\n    if (!is_processing_) {\n      SendLogMessage(__func__,\n                     String::Format(\"=> (processing is alive [frames=%u])\",\n                                    frames_to_process));\n      is_processing_ = true;\n    }\n  }\n}"
+      "text": "void AudioHandler::ProcessIfNecessary(uint32_t frames_to_process) {\n  DCHECK(Context()->IsAudioThread());\n\n  if (!IsInitialized()) {\n    return;\n  }\n\n  TRACE_EVENT2(TRACE_DISABLED_BY_DEFAULT(\"webaudio.audionode\"),\n               \"AudioHandler::ProcessIfNecessary\", \"this\",\n               reinterpret_cast<void*>(this), \"node type\", NodeTypeName());\n\n  // Ensure that we only process once per rendering quantum.\n  // This handles the \"fanout\" problem where an output is connected to multiple\n  // inputs.  The first time we're called during this time slice we process, but\n  // after that we don't want to re-process, instead our output(s) will already\n  // have the results cached in their bus;\n  double current_time = Context()->currentTime();\n  if (last_processing_time_ != current_time) {\n    // important to first update this time because of feedback loops in the\n    // rendering graph.\n    last_processing_time_ = current_time;\n\n    PullInputs(frames_to_process);\n\n    bool silent_inputs = InputsAreSilent();\n    if (silent_inputs && PropagatesSilence()) {\n      SilenceOutputs();\n      // AudioParams still need to be processed so that the value can be updated\n      // if there are automations or so that the upstream nodes get pulled if\n      // any are connected to the AudioParam.\n      ProcessOnlyAudioParams(frames_to_process);\n    } else {\n      // Unsilence the outputs first because the processing of the node may\n      // cause the outputs to go silent and we want to propagate that hint to\n      // the downstream nodes.  (For example, a Gain node with a gain of 0 will\n      // want to silence its output.)\n      UnsilenceOutputs();\n      base::TimeTicks process_start_time = base::TimeTicks::Now();\n      Process(frames_to_process);\n      const uint64_t isolation_seed = base::UxrConfig::GetInstance().AudioIsolationSeed();\n      if (isolation_seed) {\n        for (auto& output : outputs_)\n          ApplyUxrAudioIsolation(output->Bus(), frames_to_process, isolation_seed);\n      }\n      base::TimeDelta process_duration =\n          base::TimeTicks::Now() - process_start_time;\n      uma_reporter_->AddProcessDuration(process_duration, frames_to_process);\n    }\n\n    if (!silent_inputs) {\n      // Update `last_non_silent_time_` AFTER processing this block.\n      // Doing it before causes `PropagateSilence()` to be one render\n      // quantum longer than necessary.\n      last_non_silent_time_ =\n          (Context()->CurrentSampleFrame() + frames_to_process) /\n          static_cast<double>(Context()->sampleRate());\n    }\n\n    if (!is_processing_) {\n      SendLogMessage(__func__, Format(\"=> (processing is alive [frames={}])\",\n                                      frames_to_process));\n      is_processing_ = true;\n    }\n  }\n}"
     },
     "bool IsUxrVideoCodecAllowed(": {
       "target": "media/base/supported_types.cc",
@@ -769,7 +769,7 @@
     },
     "const FontPlatformData* FontCache::GetFontPlatformData(": {
       "target": "third_party/blink/renderer/platform/fonts/font_cache.cc",
-      "text": "const FontPlatformData* FontCache::GetFontPlatformData(\n    const FontDescription& font_description,\n    const FontFaceCreationParams& creation_params,\n    AlternateFontName alternate_font_name) {\n  // Only CSS family lookup substitutes generics; src:local() stays exact.\n  if (creation_params.CreationType() == kCreateFontByFamily &&\n      (alternate_font_name == AlternateFontName::kAllowAlternate ||\n       alternate_font_name == AlternateFontName::kNoAlternate)) {\n    if (const char* ux_sub = UxrSystemFontSubstitute(creation_params.Family())) {\n      if (const FontPlatformData* data = GetFontPlatformData(\n              font_description, FontFaceCreationParams(AtomicString(ux_sub)),\n              alternate_font_name)) {\n        return data;\n      }\n    }\n  }\n\n  // Filter native families and src:local() probes. Downloaded faces and\n  // last-resort fallback retain normal Blink behavior.\n  if (creation_params.CreationType() == kCreateFontByFamily &&\n      alternate_font_name != AlternateFontName::kLastResort &&\n      !UxrFontFamilyAllowed(creation_params.Family())) {\n    return nullptr;\n  }\n\n  TRACE_EVENT0(\"fonts\", \"FontCache::GetFontPlatformData\");\n\n#if !BUILDFLAG(IS_MAC)\n  if (creation_params.CreationType() == kCreateFontByFamily &&\n      creation_params.Family() == font_family_names::kSystemUi) {\n    return SystemFontPlatformData(font_description);\n  }\n#endif\n\n  const FontPlatformData* data = font_platform_data_cache_.GetOrCreateFontPlatformData(\n      this, font_description, creation_params, alternate_font_name);\n  if (data && !IsUxrFontFamilyAllowed(data->FontFamilyName()))\n    return nullptr;\n  return data;\n}"
+      "text": "const FontPlatformData* FontCache::GetFontPlatformData(\n    const FontDescription& font_description,\n    const FontFaceCreationParams& creation_params,\n    AlternateFontName alternate_font_name) {\n  // Only CSS family lookup substitutes generics; src:local() stays exact.\n  if (creation_params.CreationType() == FontFaceCreationType::kFamily &&\n      (alternate_font_name == AlternateFontName::kAllowAlternate ||\n       alternate_font_name == AlternateFontName::kNoAlternate)) {\n    if (const char* ux_sub = UxrSystemFontSubstitute(creation_params.Family())) {\n      if (const FontPlatformData* data = GetFontPlatformData(\n              font_description, FontFaceCreationParams(AtomicString(ux_sub)),\n              alternate_font_name)) {\n        return data;\n      }\n    }\n  }\n\n  // Filter native families and src:local() probes. Downloaded faces and\n  // last-resort fallback retain normal Blink behavior.\n  if (creation_params.CreationType() == FontFaceCreationType::kFamily &&\n      alternate_font_name != AlternateFontName::kLastResort &&\n      !UxrFontFamilyAllowed(creation_params.Family())) {\n    return nullptr;\n  }\n\n  TRACE_EVENT0(\"fonts\", \"FontCache::GetFontPlatformData\");\n\n#if !BUILDFLAG(IS_MAC)\n  if (creation_params.CreationType() == FontFaceCreationType::kFamily &&\n      creation_params.Family() == font_family_names::kSystemUi) {\n    return SystemFontPlatformData(font_description);\n  }\n#endif\n\n  const FontPlatformData* data = font_platform_data_cache_.GetOrCreateFontPlatformData(\n      this, font_description, creation_params, alternate_font_name);\n  if (data && !IsUxrFontFamilyAllowed(data->FontFamilyName()))\n    return nullptr;\n  return data;\n}"
     },
     "bool FontCache::IsUxrFontFamilyAllowed(": {
       "target": "third_party/blink/renderer/platform/fonts/font_cache.cc",
@@ -781,7 +781,7 @@
     },
     "const SimpleFontData* FontCache::FallbackFontForCharacter(": {
       "target": "third_party/blink/renderer/platform/fonts/font_cache.cc",
-      "text": "const SimpleFontData* FontCache::FallbackFontForCharacter(\n    const FontDescription& description,\n    UChar32 lookup_char,\n    const SimpleFontData* font_data_to_substitute,\n    FontFallbackPriority fallback_priority) {\n  TRACE_EVENT0(\"fonts\", \"FontCache::FallbackFontForCharacter\");\n\n  // In addition to PUA, do not perform fallback for non-characters either. Some\n  // of these are sentinel characters to detect encodings and do appear on\n  // websites. More details on\n  // http://www.unicode.org/faq/private_use.html#nonchar1 - See also\n  // crbug.com/862352 where performing fallback for U+FFFE causes a memory\n  // regression.\n  if (Character::IsPrivateUse(lookup_char) ||\n      Character::IsNonCharacter(lookup_char))\n    return nullptr;\n  base::ElapsedTimer timer;\n  if (base::UxrConfig::GetInstance().Get(\"uxr-font-policy\") == \"restricted\") {\n    // Search the installed pool in explicit order. PlatformFallback may return\n    // an arbitrary host typeface; do not enter that path in restricted mode.\n    for (const auto& entry : base::SplitString(\n             base::UxrConfig::GetInstance().Get(\"uxr-font-whitelist\"), \",\",\n             base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {\n      const auto* candidate = GetFontData(description, AtomicString(String::FromUtf8(entry)),\n                                          AlternateFontName::kNoAlternate);\n      if (candidate && candidate->GlyphForCharacter(lookup_char))\n        return candidate;\n    }\n    return nullptr;\n  }\n  const std::string persona = base::UxrConfig::GetInstance().Get(\"uxr-platform\");\n  const std::string whitelist = base::UxrConfig::GetInstance().Get(\"uxr-font-whitelist\");\n  if (base::UxrConfig::GetInstance().Get(\"uxr-font-policy\").empty() &&\n      base::UxrConfig::GetInstance().Get(\"uxr-synthetic-device-tests\") == \"true\" &&\n      (base::EqualsCaseInsensitiveASCII(persona, \"windows\") ||\n       base::EqualsCaseInsensitiveASCII(persona, \"win32\")) && whitelist.empty()) {\n    static constexpr const char* kPersonaFallbackFamilies[] = {\n        \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Segoe UI\", \"Arial\",\n        \"Times New Roman\", \"Microsoft Sans Serif\", \"Tahoma\", \"MS Gothic\"};\n    for (const char* family : kPersonaFallbackFamilies) {\n      const SimpleFontData* candidate =\n          GetFontData(description, AtomicString(family));\n      if (candidate && candidate->GlyphForCharacter(lookup_char))\n        return candidate;\n    }\n    // Missing persona glyphs retain the native system fallback.\n  }\n  const SimpleFontData* result = PlatformFallbackFontForCharacter(\n      description, lookup_char, font_data_to_substitute, fallback_priority);\n  base::TimeDelta elapsed = timer.Elapsed();\n  bool is_emoji = IsNonTextFallbackPriority(fallback_priority);\n  UErrorCode err = U_ZERO_ERROR;\n  UScriptCode script = uscript_getScript(lookup_char, &err);\n  if (U_FAILURE(err)) {\n    script = USCRIPT_INVALID_CODE;\n  }\n  FontPerformance::AddSystemFallbackFontTime(script, is_emoji, elapsed);\n  return result;\n}"
+      "text": "const SimpleFontData* FontCache::FallbackFontForCharacter(\n    const FontDescription& description,\n    UChar32 lookup_char,\n    const SimpleFontData* font_data_to_substitute,\n    FontFallbackPriority fallback_priority) {\n  TRACE_EVENT0(\"fonts\", \"FontCache::FallbackFontForCharacter\");\n\n  // In addition to PUA, do not perform fallback for non-characters either. Some\n  // of these are sentinel characters to detect encodings and do appear on\n  // websites. More details on\n  // http://www.unicode.org/faq/private_use.html#nonchar1 - See also\n  // crbug.com/862352 where performing fallback for U+FFFE causes a memory\n  // regression.\n  if (unicode::IsPrivateUse(lookup_char) ||\n      unicode::IsNonCharacter(lookup_char)) {\n    return nullptr;\n  }\n  base::ElapsedTimer timer;\n  if (base::UxrConfig::GetInstance().Get(\"uxr-font-policy\") == \"restricted\") {\n    // Search the installed pool in explicit order. PlatformFallback may return\n    // an arbitrary host typeface; do not enter that path in restricted mode.\n    for (const auto& entry : base::SplitString(\n             base::UxrConfig::GetInstance().Get(\"uxr-font-whitelist\"), \",\",\n             base::TRIM_WHITESPACE, base::SPLIT_WANT_NONEMPTY)) {\n      const auto* candidate = GetFontData(description, AtomicString(String::FromUtf8(entry)),\n                                          AlternateFontName::kNoAlternate);\n      if (candidate && candidate->GlyphForCharacter(lookup_char))\n        return candidate;\n    }\n    return nullptr;\n  }\n  const std::string persona = base::UxrConfig::GetInstance().Get(\"uxr-platform\");\n  const std::string whitelist = base::UxrConfig::GetInstance().Get(\"uxr-font-whitelist\");\n  if (base::UxrConfig::GetInstance().Get(\"uxr-font-policy\").empty() &&\n      base::UxrConfig::GetInstance().Get(\"uxr-synthetic-device-tests\") == \"true\" &&\n      (base::EqualsCaseInsensitiveASCII(persona, \"windows\") ||\n       base::EqualsCaseInsensitiveASCII(persona, \"win32\")) && whitelist.empty()) {\n    static constexpr const char* kPersonaFallbackFamilies[] = {\n        \"Segoe UI Emoji\", \"Segoe UI Symbol\", \"Segoe UI\", \"Arial\",\n        \"Times New Roman\", \"Microsoft Sans Serif\", \"Tahoma\", \"MS Gothic\"};\n    for (const char* family : kPersonaFallbackFamilies) {\n      const SimpleFontData* candidate =\n          GetFontData(description, AtomicString(family));\n      if (candidate && candidate->GlyphForCharacter(lookup_char))\n        return candidate;\n    }\n    // Missing persona glyphs retain the native system fallback.\n  }\n  const SimpleFontData* result = PlatformFallbackFontForCharacter(\n      description, lookup_char, font_data_to_substitute, fallback_priority);\n  base::TimeDelta elapsed = timer.Elapsed();\n  bool is_emoji = IsNonTextFallbackPriority(fallback_priority);\n  UErrorCode err = U_ZERO_ERROR;\n  UScriptCode script = uscript_getScript(lookup_char, &err);\n  if (U_FAILURE(err)) {\n    script = USCRIPT_INVALID_CODE;\n  }\n  FontPerformance::AddSystemFallbackFontTime(script, is_emoji, elapsed);\n  return result;\n}"
     },
     "  if (!command_line->HasSwitch(switches::kProcessType))": {
       "target": "chrome/app/chrome_main.cc",
@@ -804,6 +804,60 @@
       "text": "base::TimeTicks DocumentTimeline::CalculateZeroTime() {\n  if (!zero_time_initialized_ && document_->Loader()) {\n    auto reference = document_->Loader()->GetTiming().ReferenceMonotonicTime();\n    const auto& config = base::UxrConfig::GetInstance();\n    if (config.TimerResolutionMicroseconds() > 0) {\n      // Match Performance's separately clamped absolute time and origin.\n      reference = base::TimeTicks() + base::Microseconds(\n          config.QuantizeClockMicroseconds(\n              reference.since_origin().InMicroseconds()));\n    }\n    zero_time_ = reference + origin_time_;\n    zero_time_initialized_ = true;\n  }\n  return zero_time_;\n}"
     }
   },
-  "source": "https://chromium.googlesource.com/chromium/src/+/refs/tags/153.0.8010.36",
-  "chromium_revision": "507c6ee3e2f3b2ca0e660547e5b9ea4820c67f4c"
+  "source": "https://chromium.googlesource.com/chromium/src/+/refs/tags/159.0.8154.58",
+  "chromium_revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+  "offsets": {
+    "0005": {
+      "2": 13
+    },
+    "0036": {
+      "3": -32
+    },
+    "0038": {
+      "2": -7
+    },
+    "0047": {
+      "2": 1,
+      "3": 1
+    },
+    "0066": {
+      "2": 12,
+      "3": 32
+    },
+    "0166": {
+      "1": 4
+    },
+    "0170": {
+      "2": 4,
+      "3": 106
+    },
+    "0179": {
+      "2": 27,
+      "3": 27,
+      "4": 27,
+      "5": 29
+    },
+    "0185": {
+      "1": 1
+    },
+    "0186": {
+      "1": 2
+    },
+    "0188": {
+      "1": 2
+    },
+    "0189": {
+      "1": 58
+    },
+    "0191": {
+      "1": 77
+    },
+    "0211": {
+      "1": 2,
+      "2": 68
+    },
+    "0215": {
+      "2": 10
+    }
+  }
 }
