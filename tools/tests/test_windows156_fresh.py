@@ -221,7 +221,8 @@ def test_entrypoints_metagen_after_merge_before_and_after_gn_even_cache_off():
         assert text.index("$metagenBindings --configure") < text.index(f"& $gn gen {out}")
         assert text.index(f"& $gn gen {out}") < text.index("$metagenBindings --src")
         assert "--chromium-version $Revisions.ChromiumVersion --download" in text
-        assert "windows156-native.gn" in text
+        assert "windows156-native.gn" in text or (
+            'else { "156" }' in text and '"windows$FreshMajor-native.gn"' in text)
         assert "--phase probe" in text
     prepare = (ROOT / "build/windows/prepare-ungoogled.ps1").read_text()
     assert prepare.index('"retrieve"') < prepare.index('"unpack"')

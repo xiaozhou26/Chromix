@@ -51,10 +51,10 @@ def test_parent_review_is_required_before_profile_switch():
         selected = arm.patch_selection.select(ROOT, 'linux')
         integration = selected[0]['selection']['downstream']['validation']['recipe_integration']
         if integration.get(x64.BINDING) == x64.binding():
-            with x64.profile(): assert arm.load()['arch'] == 'x64'
+            with x64.profile(ROOT): assert arm.load()['arch'] == 'x64'
         else:
             with pytest.raises(ValueError, match='parent selector review'):
-                with x64.profile(): pytest.fail('unreviewed profile activated')
+                with x64.profile(ROOT): pytest.fail('unreviewed profile activated')
     finally:
         assert (arm.load, arm.verify_current, arm.verify_current_ninja) == original
 

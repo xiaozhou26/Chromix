@@ -142,7 +142,10 @@ jobs:
         if: ${{ !cancelled() && runner.os != 'Windows' }}
         run: |
           python -m pip install PyYAML
-          git fetch --no-tags origin 35e2db1b0687a4525017f5ec8fd3820823aef8ff
+          git fetch --no-tags origin 35e2db1b0687a4525017f5ec8fd3820823aef8ff 7fda8b8d84632bdcc142283d35966c1fa3558d9c
+          # This route accepts only the exact build files of the last 157 commit.
+          git worktree add --detach "$RUNNER_TEMP/chromix157" 7fda8b8d84632bdcc142283d35966c1fa3558d9c
+          cd "$RUNNER_TEMP/chromix157"
           python -X utf8 -m pytest -q tools/tests/test_macos157_x64_stage6_resume.py
       - name: Linux 155 generator restoration contracts
         if: ${{ !cancelled() && runner.os == 'Linux' }}

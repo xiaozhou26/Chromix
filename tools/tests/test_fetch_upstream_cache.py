@@ -5,6 +5,7 @@ import http.client
 import io
 import json
 import os
+import re
 import shutil
 import stat
 import struct
@@ -175,12 +176,13 @@ class FetchUpstreamCacheTest(unittest.TestCase):
         historical = json.loads((Path(__file__).parent / "fixtures/linux156_cache_source.json").read_text())
         self.manifest["sources"]["linux"] = historical
         pinfile = self.root / "build/ungoogled-revisions.psd1"
-        text = pinfile.read_text().replace('LinuxChromiumVersion = "157.0.8103.78"',
-                                          'LinuxChromiumVersion = "156.0.8078.79"')
-        text = text.replace('LinuxUngoogledVersion = "157.0.8103.78-1"',
-                            'LinuxUngoogledVersion = "156.0.8078.79-1"')
-        text = text.replace('LinuxUngoogledCommit = "8c886dffc6ade39d8f7df5d64ace5a8824b455e1"',
-                            'LinuxUngoogledCommit = "28a211ab4ab6b83d919966a4f58a6df23cf4fb29"')
+        text = pinfile.read_text()
+        for key, value in (("LinuxChromiumVersion", "156.0.8078.79"), ("LinuxUngoogledVersion", "156.0.8078.79-1"),
+                           ("LinuxUngoogledCommit", "28a211ab4ab6b83d919966a4f58a6df23cf4fb29"),
+                           ("UngoogledLinuxVersion", historical["head_branch"]),
+                           ("UngoogledLinuxCommit", historical["head_sha"])):
+            text, count = re.subn(rf'(?m)^(\s*{key} = )"[^"]*"', rf'\g<1>"{value}"', text)
+            self.assertEqual(count, 1, key)
         pinfile.write_text(text)
         (self.root / "CHROMIUM_LINUX_VERSION").write_text("156.0.8078.79\n")
         self.manifest["sources"]["windows"] = synthetic_windows_source(self.root)
@@ -571,8 +573,11 @@ class FetchUpstreamCacheTest(unittest.TestCase):
                 self.assertEqual(result["download_bytes"], 0)
                 self.assertEqual(client.mock_calls, [])
 
-    def test_checked_in_linux157_fresh_source_has_no_donor(self):
-        manifest = json.loads(cache.MANIFEST.read_text())
+    def test_historical_linux157_fresh_source_has_no_donor(self):
+        from tools.tests.macos156_historical import recipe_repo
+
+        historical = recipe_repo("7fda8b8d84632bdcc142283d35966c1fa3558d9c")
+        manifest = json.loads((historical / "build/upstream-cache.json").read_text())
         source = manifest["sources"]["linux"]
         self.assertIs(source["available"], False)
         self.assertEqual(set(source), cache.UNAVAILABLE_SOURCE_FIELDS)
@@ -582,7 +587,7 @@ class FetchUpstreamCacheTest(unittest.TestCase):
         for arch in ("x64", "arm64"):
             with self.subTest(arch=arch):
                 client = mock.Mock()
-                result = cache.fetch("linux", arch, self.destination, root=cache.ROOT, client=client)
+                result = cache.fetch("linux", arch, self.destination, root=historical, client=client)
                 self.assertEqual(result["reason"], "source_unavailable")
                 self.assertEqual(result["download_bytes"], 0)
                 self.assertEqual(client.mock_calls, [])
@@ -619,10 +624,10 @@ class FetchUpstreamCacheTest(unittest.TestCase):
                     self.assertEqual(list(self.destination.iterdir()), [self.destination / "result.json"])
                     self.assertEqual(json.loads((self.destination / "result.json").read_text()), result)
 
-    def test_macos_identity_requires_explicit_157_source_under_shared_153(self):
+    def test_macos_identity_requires_explicit_159_source_under_shared_153(self):
         self.shared153_fixture()
         pin, _ = cache.load_manifest("macos", "x64", root=self.root)
-        self.assertEqual(pin["chromium_version"], "157.0.8103.78")
+        self.assertEqual(pin["chromium_version"], "159.0.8154.58")
         for field in ("chromium_version", "ungoogled_commit"):
             value = self.manifest["sources"]["macos"].pop(field)
             self.save_manifest()

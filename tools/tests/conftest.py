@@ -22,6 +22,21 @@ PINS = {"CHROMIUM_VERSION", "CHROMIUM_LINUX_VERSION", "CHROMIUM_MACOS_VERSION", 
         "UNGOOGLED_VERSION", "UNGOOGLED_WINDOWS_VERSION", "build/ungoogled-revisions.psd1",
         "build/upstream-cache.json", "build/versions.txt"}
 
+# These recoveries accept only the exact build files of LAST157, so their tests run on that commit.
+FROZEN = {
+    "test_macos157_arm64_stage5_resume": None,
+    "test_macos157_x64_stage6_resume": None,
+    "test_windows157_arm64_compiled_resume": {
+        "test_exact_approved_sdk_transition_without_cold_reprepare",
+        "test_full_arm_transaction_keeps_cache_receipts_pgo_outputs_and_three_source_edits",
+        "test_real_arm_receipt_all232_preimages_and235_roundtrip_preserve_crlf",
+        "test_scoped_windows_recipe_rejects_windows_change_but_not_linux_metadata"},
+    "test_windows157_compiled_resume": {
+        "test_exact_sdk_and_packing_transitions_preserve_source_recipe",
+        "test_full_compiled_transaction_preserves_pgo_gn_objects_and_commits235",
+        "test_recovery_orchestration_pins_and_historical_workflows_are_exact"},
+}
+
 
 def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout
@@ -32,7 +47,10 @@ def repo157() -> Path:
     temporary = tempfile.TemporaryDirectory(prefix="chromix157-")
     atexit.register(temporary.cleanup)
     repo = Path(temporary.name).resolve() / "repo"
-    git(ROOT, "clone", "--quiet", "--shared", "--no-checkout", str(ROOT), str(repo))
+    # A clone would leave out a commit that CI fetched on its own into a shallow checkout.
+    git(ROOT, "init", "--quiet", str(repo))
+    objects = Path(git(ROOT, "rev-parse", "--path-format=absolute", "--git-path", "objects").strip())
+    (repo / ".git/objects/info/alternates").write_text(f"{objects}\n")
     git(repo, "update-ref", "--no-deref", "HEAD", git(ROOT, "rev-parse", LAST157 + "^{commit}").strip())
     git(repo, "reset", "--quiet")
     git(repo, "checkout", "--", *sorted(PINS), "build", "patches", "tools", "sdk", ".github", "assets/fonts")
@@ -48,6 +66,9 @@ def repo157() -> Path:
 def chromium157_repository(request, monkeypatch):
     if "157" not in request.module.__name__:
         return
+    frozen = FROZEN.get(request.module.__name__.rpartition(".")[2], ())
+    if frozen is None or request.node.originalname in frozen:
+        pytest.skip(f"run this test on a checkout of {LAST157}")
     repo = repo157()
     if getattr(request.module, "ROOT", None) == ROOT:
         monkeypatch.setattr(request.module, "ROOT", repo)
