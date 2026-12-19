@@ -84,6 +84,14 @@ int main(int argc, char** argv) {
   std::cout << '\n';
 }
 '''
+# As ParseGpuBackend() in base/uxr_config.cc decides it.
+POLICY = r'''struct UxrConfig {
+  struct Policy { bool native; };
+  Policy GpuBackendPolicy() const {
+    const std::string backend = Get("uxr-gpu-backend");
+    return {backend.empty() ? Get("uxr-synthetic-device-tests") != "true"
+                            : backend == "native"};
+  }'''
 SWIFTSHADER, D3D11, NULL = "6", "1", "4"
 SOFTWARE = "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
 HARDWARE = "ANGLE (Intel, Intel(R) UHD Graphics 730 (0x00004692) Direct3D11 vs_5_0 ps_5_0, D3D11)"
@@ -110,6 +118,11 @@ def binary(sources, tmp_path_factory):
         pytest.skip("a local C++20 compiler is required")
     directory = tmp_path_factory.mktemp("presented-gpu")
     support = gpu.CPP_SUPPORT[:gpu.CPP_SUPPORT.index("namespace wgpu {")]
+    for old, new in (("std::string ToLowerASCII(std::string value) {",
+                      "std::string ToLowerASCII(std::string_view text) {\n  std::string value(text);"),
+                     ("struct UxrConfig {", POLICY)):
+        assert support.count(old) == 1
+        support = support.replace(old, new)
     files = {name: sources[name] for name in SOURCES[:4]}
     files.update({
         "base/component_export.h": "#define COMPONENT_EXPORT(component)\n",
