@@ -211,6 +211,11 @@ def test_stage_layout_and_native_gate_unchanged():
         if restores:
             assert steps.index(restores[0])<next(i for i,s in enumerate(steps) if s.get('name')=='Restore pinned source downloads')
         assert next(s for s in steps if s.get('id')=='stage')['env']['CHROMIX_LINUX157_PRE_GN_RECOVERY'].endswith("'1' || '0' }}")
-        for a,b in zip([s for s in steps if s.get('name','').startswith('Upload tree part')],
-                       [s for s in original['jobs'][f'posix-{stage}']['steps'] if s.get('name','').startswith('Upload tree part')]):
-            assert a==b
+        uploads,retries,originals=([s for s in group if s.get('name','').startswith(name)] for group,name in (
+            (steps,'Upload tree part'),(steps,'Retry upload of tree part'),
+            (original['jobs'][f'posix-{stage}']['steps'],'Upload tree part')))
+        assert len(uploads)==len(retries)==len(originals)==4
+        for a,retry,b in zip(uploads,retries,originals):
+            # Only the retry is new, and it decides whether the job fails as the upload did.
+            assert a.pop('id')==f"tree_part_{a['name'][-1]}" and a.pop('continue-on-error') is True
+            assert {**a,'continue-on-error':retry['continue-on-error']}==b
