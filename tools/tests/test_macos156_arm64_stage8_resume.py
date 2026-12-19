@@ -4,7 +4,6 @@ import gzip
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -12,7 +11,6 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import yaml
 
 from tools import validate_macos156_arm64_stage8_checkpoint as arm
 
@@ -621,45 +619,6 @@ class RealNinjaTest(unittest.TestCase):
 
 
 class WorkflowTest(unittest.TestCase):
-    def test_fixed_manual_workflow_and_eight_isolated_handoffs(self):
-        path = ROOT / '.github/workflows/build-mac156-arm64-stage8-resume.yml'
-        workflow = yaml.safe_load(path.read_text())
-        events = workflow.get('on', workflow.get(True))
-        self.assertEqual(set(events), {'workflow_dispatch'})
-        self.assertEqual(set(events['workflow_dispatch']['inputs']), {'compile_jobs'})
-        inputs = workflow['jobs']['resume']['with']
-        self.assertEqual((inputs['runner'], inputs['max-stages'], inputs['resume_tree_stage'], inputs['resume_attempt']),
-                         ('macos-26', 8, '8', '1'))
-        self.assertEqual(inputs['resume_artifact_ids'], str(arm.ARTIFACT))
-        self.assertEqual(inputs['artifact'], 'chromix-mac156-arm64-stage8-resume')
-        reusable = yaml.safe_load((ROOT / '.github/workflows/build-posix-github.yml').read_text())
-        for number in range(1, 9):
-            job = reusable['jobs'][f'posix-{number}']
-            step = next(s for s in job['steps'] if s.get('id') == 'stage')
-            mode = next(s for s in job['steps'] if s.get('name') == 'Enable fixed unchanged mac156 continuation')
-            self.assertEqual(mode['if'], "inputs.resume_migration == 'mac156-arm64-stage8'")
-            self.assertIn('CHROMIX_UNCHANGED_RESUME=mac156-arm64-stage8', mode['run'])
-            final = next(s for s in job['steps'] if s.get('name') == 'Upload final bundle')
-            self.assertIn("&& 'chromix-mac-arm64' || inputs.artifact", final['with']['path'])
-            if number > 1:
-                download = next(s for s in job['steps'] if s.get('name') == 'Download tree from previous stage')
-                self.assertIn(f'needs.posix-{number - 1}.outputs.snapshot_attempt', download['with']['pattern'])
-        first = reusable['jobs']['posix-1']['steps']
-        guard = next(s for s in first if s.get('name') == 'Require exact mac156 ARM64 stage8 continuation inputs')['run']
-        valid = {**inputs, 'github.repository': arm.REPOSITORY, 'github.event_name': 'workflow_dispatch'}
-        def check(values):
-            def replace(match):
-                key = match[1]
-                value = values.get(key, values.get(key.removeprefix('inputs.'), ''))
-                return str(value).lower() if isinstance(value, bool) else str(value)
-            script = re.sub(r'\$\{\{ (.*?) \}\}', replace, guard)
-            return subprocess.run(['bash', '-c', script], capture_output=True).returncode
-        self.assertEqual(check(valid), 0)
-        for key, value in dict(platform='linux', arch='x64', runner='macos-26-intel', artifact='chromix-mac-arm64',
-                               resume_run_id='1', resume_tree_stage='7', resume_attempt='2',
-                               resume_artifact_ids='1', build_profile='release', use_upstream_cache=False,
-                               **{'max-stages': 7}).items():
-            self.assertNotEqual(check(dict(valid, **{key: value})), 0, key)
 
     def test_generated_yaml_and_runtime_gates_unchanged(self):
         path = ROOT / '.github/workflows/build-posix-github.yml'

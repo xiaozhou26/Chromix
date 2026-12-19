@@ -11,7 +11,6 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import yaml
 
 from tools import validate_macos156_arm64_stage8_checkpoint as arm
 from tools import validate_macos156_x64_stage8_checkpoint as intel
@@ -319,29 +318,6 @@ class LatestMetadataTest(unittest.TestCase):
                 report.write_text(json.dumps(data))
                 with self.assertRaises(ValueError):
                     latest.download_identity(origin, report)
-
-    def test_main_entry_and_all_handoff_attempts_are_fixed(self):
-        workflow = yaml.safe_load((ROOT / '.github/workflows/build-mac156-arm64-stage1-resume.yml').read_text())
-        job = workflow['jobs']['resume']
-        self.assertEqual(job['if'], "github.ref == 'refs/heads/main'")
-        values = job['with']
-        self.assertEqual(values['resume_run_id'], str(latest.RUN))
-        self.assertEqual(values['resume_artifact_ids'], '13706643929,13707496932')
-        self.assertEqual(values['resume_migration'], 'mac156-arm64-stage1')
-        self.assertEqual(values['resume_tree_stage'], '1')
-        self.assertEqual(values['max-stages'], 8)
-        jobs = yaml.safe_load((ROOT / '.github/workflows/build-posix-github.yml').read_text())['jobs']
-        for stage in range(1, 9):
-            steps = jobs[f'posix-{stage}']['steps']
-            self.assertTrue(any(s.get('if') == "inputs.resume_migration == 'mac156-arm64-stage1'"
-                                and 'CHROMIX_UNCHANGED_RESUME=mac156-arm64-stage1' in s.get('run', '') for s in steps))
-            if stage > 1:
-                producer = next(s for s in steps if s.get('name') == 'Record exact mac156 handoff producer attempt')
-                self.assertIn('CHROMIX_PREVIOUS_ATTEMPT=$PRODUCER_ATTEMPT', producer['run'])
-                self.assertNotIn('linux', producer['if'])
-                self.assertEqual(producer['env']['PRODUCER_ATTEMPT'],
-                                 '${{ needs.posix-' + str(stage - 1) + '.outputs.snapshot_attempt }}')
-
 
 if __name__ == '__main__':
     unittest.main()

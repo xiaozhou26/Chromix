@@ -8,7 +8,6 @@ from unittest.mock import patch
 from tools import validate_macos_helper_checkpoint as repair
 
 ROOT = Path(__file__).resolve().parents[2]
-WORKFLOW = ROOT / '.github/workflows/repair-macos-x64-helper.yml'
 
 
 class Client:
@@ -219,26 +218,6 @@ class RecipeTest(unittest.TestCase):
         self.put(self.work, 'fingerprint-diagnostics/source-final.json', json.dumps(bad))
         with patch.object(repair.subprocess, 'run', side_effect=run), self.assertRaisesRegex(ValueError, 'hashes differ'):
             repair.verify_source(self.repo, self.donor, self.work, report)
-
-
-class WorkflowTest(unittest.TestCase):
-    def test_dispatch_only_no_reset_migration_or_cold_fallback(self):
-        text = WORKFLOW.read_text()
-        self.assertIn('  workflow_dispatch:', text)
-        for forbidden in ('  push:', '  pull_request:', 'workflow_call:', 'ci-stage.sh',
-                          'migrate_restored_snapshot.py', 'merge_gn_args.py', 'git reset',
-                          'git clean', 'rm -rf', '--no-sandbox', 'codesign --sign',
-                          'build/macos/build.sh', 'bash build/prepare-ungoogled.sh'):
-            self.assertNotIn(forbidden, text)
-        for required in ('runs-on: macos-15-intel', 'CHROMIX_BUILD_PROFILE: fast',
-                         '11719847390,11719568394', repair.SHA, 'restore_posix_snapshot.py',
-                         'prepare-restored-tools.sh', 'chrome_helper_app_default chrome',
-                         'tools/macos_browser_smoke.py', 'tools/fingerprint_acceptance.py',
-                         'tools/verify_macos_bundle.py --zip', 'if: always()'):
-            self.assertIn(required, text)
-        self.assertLess(text.index('source-before.json'), text.index('prepare-restored-tools.sh'))
-        self.assertLess(text.index('tools/macos_browser_smoke.py'), text.index('tools/fingerprint_acceptance.py'))
-        self.assertLess(text.index('tools/fingerprint_acceptance.py'), text.index('Upload accepted repaired bundle'))
 
 
 if __name__ == '__main__':

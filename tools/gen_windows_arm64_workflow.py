@@ -483,16 +483,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
-    outputs = {OUTPUT: render(),
-               OUTPUT.parent / "build-win-x64-157-fresh.yml": render_fresh("x64", 157),
-               OUTPUT.parent / "build-win-x64-157-crubit-resume.yml": render_crubit_resume(),
-               OUTPUT.parent / "build-win-x64-157-compiled-resume.yml": render_compiled_resume(),
-               OUTPUT.parent / "build-win-arm64-157-compiled-resume.yml": render_arm64_compiled_resume()}
-    outputs.update({OUTPUT.parent / f'build-win-{arch}-156-fresh.yml': render_fresh(arch)
-                    for arch in ('x64', 'arm64')})
+    outputs = {OUTPUT: render()}
     outputs.update({OUTPUT.parent / f'build-win-{arch}-159-fresh.yml': render_fresh(arch, 159)
-                    for arch in ('x64', 'arm64')})
-    outputs.update({OUTPUT.parent / f'build-win-{arch}-156-preflight-resume.yml': render_preflight(arch)
                     for arch in ('x64', 'arm64')})
     for path, expected in outputs.items():
         if args.check:

@@ -1,8 +1,5 @@
 import copy
 import json
-import os
-import subprocess
-import time
 from pathlib import Path
 import tempfile
 import unittest
@@ -232,84 +229,6 @@ class BuildPhaseTest(SourceBoundaryTest):
             self.verify(build_phase='graph')
         with self.assertRaisesRegex(ValueError, 'require prepared'):
             self.verify(self.baseline(), build_phase='compiled')
-
-
-class WorkflowTest(unittest.TestCase):
-    def test_incremental_native_pipeline_and_exact_interfaces(self):
-        text = (ROOT / '.github/workflows/repair-macos154-runtime.yml').read_text()
-        self.assertLess(len(text.splitlines()), 500)
-        for required in ('runner: macos-15\n', 'runner: macos-15-intel', 'fail-fast: false',
-                         'timeout-minutes: 355', runtime.helper.SHA, '--previous-repo "$DONOR"',
-                         '--repo "$GITHUB_WORKSPACE" --workdir "$WORK"',
-                         'source-before', 'source-after', '--prepared', 'if: always()',
-                         "steps.admission.outcome == 'success'", 'build/posix/ci-parts.sh',
-                         'unaccepted-attempt-', 'snapshot_volumes.py', 'BUDGET=14400',
-                         'RC=${PIPESTATUS[0]}', 'TARGETS=(chrome)',
-                         'TARGETS=(chrome_helper_app_default chrome)', '--build-phase graph',
-                         '--build-phase compiled', 'source-final-target.json',
-                         'tools/verify_macos_bundle.py --zip', 'tools/macos_browser_smoke.py',
-                         'tools/fingerprint_acceptance.py', 'tools/browser_feature_check.py'):
-            self.assertIn(required, text)
-        for forbidden in ('workflow_call:', '  push:', '  pull_request:', 'ci-stage.sh', '--resume',
-                          'fetch-upstream-cache', 'build/prepare-ungoogled.sh', 'release_browser',
-                          'merge_gn_args.py', '--no-sandbox', 'continue-on-error:', 'git reset',
-                          'git clean', '--use-mock-keychain', '--disable-features='):
-            self.assertNotIn(forbidden, text)
-        ordered = ('source-before', 'migrate_restored_snapshot.py', 'source-migrated.json',
-                   'prepare-restored-tools.sh', 'bootstrap_gn.py', 'repair_macos_helper_outputs.py',
-                   'TARGETS=(chrome)', 'source-final.json', 'Package and verify',
-                   'tools/macos_browser_smoke.py', 'tools/fingerprint_acceptance.py',
-                   'tools/browser_feature_check.py', 'Upload candidate ZIP', 'id: checkpoint')
-        for before, after in zip(ordered, ordered[1:]):
-            self.assertLess(text.index(before), text.index(after))
-
-    def test_helper_architecture_and_unaccepted_failure_artifacts(self):
-        import yaml
-        workflow = yaml.safe_load((ROOT / '.github/workflows/repair-macos154-runtime.yml').read_text())
-        steps = workflow['jobs']['repair']['steps']
-        repair = next(s for s in steps if 'repair_macos_helper_outputs.py' in s.get('run', ''))
-        self.assertEqual(repair['if'], "matrix.arch == 'x64'")
-        arm = next(s for s in steps if s.get('name', '').startswith('Require intact ARM64'))
-        self.assertEqual(arm['if'], "matrix.arch == 'arm64'")
-        self.assertIn('exit 1', arm['run'])
-        for step in steps:
-            if step.get('id') in ('smoke', 'acceptance', 'features'):
-                self.assertNotIn('continue-on-error', step)
-            if step.get('uses') == 'actions/upload-artifact@v4':
-                self.assertTrue('unaccepted' in step['with']['name'] or 'evidence' in step['with']['name'])
-        candidate = next(s for s in steps if s.get('name', '').startswith('Upload candidate ZIP'))
-        self.assertEqual(candidate['if'], 'always()')
-
-
-    def test_compile_timeout_and_budget_failure_return_one_without_fallback(self):
-        import yaml
-        workflow = yaml.safe_load((ROOT / '.github/workflows/repair-macos154-runtime.yml').read_text())
-        script = next(s['run'] for s in workflow['jobs']['repair']['steps'] if s.get('id') == 'compile')
-        with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            for name, content in {
-                    'python3': '#!/bin/bash\nprintf "/unused/ninja\\n"\n',
-                    'gtimeout': '#!/bin/bash\nprintf "%s\\n" "$@" > "$EVIDENCE/invocation"\nexit "${FAKE_RC:-0}"\n',
-            }.items():
-                path = root / name
-                path.write_text(content)
-                path.chmod(0o755)
-            environment = dict(os.environ, PATH=str(root) + ':' + os.environ['PATH'],
-                               WORK=str(root / 'work'), EVIDENCE=str(root), CHROMIX_JOBS='4',
-                               CHROMIX_JOB_DEADLINE=str(int(time.time()) + 350 * 60))
-            for arch in ('arm64', 'x64'):
-                for code in ('0', '124', '137', '2'):
-                    result = subprocess.run(['/bin/bash', '-c', script], env=dict(environment, ARCH=arch, FAKE_RC=code),
-                                            capture_output=True, text=True)
-                    self.assertEqual(result.returncode, 0 if code == '0' else 1)
-                    invocation = (root / 'invocation').read_text().splitlines()
-                    self.assertEqual(invocation[-1], 'chrome')
-                    self.assertEqual('chrome_helper_app_default' in invocation, arch == 'x64')
-            (root / 'invocation').unlink()
-            result = subprocess.run(['/bin/bash', '-c', script], env=dict(environment, ARCH='arm64',
-                                    CHROMIX_JOB_DEADLINE=str(int(time.time()) + 60)), capture_output=True)
-            self.assertEqual(result.returncode, 1)
-            self.assertFalse((root / 'invocation').exists())
 
 
 if __name__ == '__main__':

@@ -22,10 +22,21 @@ PINS = {"CHROMIUM_VERSION", "CHROMIUM_LINUX_VERSION", "CHROMIUM_MACOS_VERSION", 
         "UNGOOGLED_VERSION", "UNGOOGLED_WINDOWS_VERSION", "build/ungoogled-revisions.psd1",
         "build/upstream-cache.json", "build/versions.txt"}
 
-# These recoveries accept only the exact build files of LAST157, so their tests run on that commit.
+# These recoveries accept only the exact build files of LAST157, or belong to workflows
+# removed since, so their tests run on that commit.
 FROZEN = {
     "test_macos157_arm64_stage5_resume": None,
     "test_macos157_x64_stage6_resume": None,
+    "test_linux157_arm64_pvt_link": {
+        "test_binding_rejects_each_profile_identity_drift",
+        "test_parent_review_is_required"},
+    "test_linux157_x64_storage": {
+        "test_parent_review_is_required_before_profile_switch",
+        "test_profile_binding_rejects_each_identity_change"},
+    "test_reverify_windows157_arm64": {
+        "test_workflow_cannot_build_publish_or_select_latest"},
+    "test_windows157_sdk_probe": {
+        "test_probe_workflow_is_manual_small_and_always_uploads_whole_diagnostics"},
     "test_windows157_arm64_compiled_resume": {
         "test_exact_approved_sdk_transition_without_cold_reprepare",
         "test_full_arm_transaction_keeps_cache_receipts_pgo_outputs_and_three_source_edits",

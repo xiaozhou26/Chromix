@@ -34,7 +34,7 @@ class PlatformWorkflowTest(unittest.TestCase):
         names = {load(path.stem)['name'] for path in DIRECTORY.glob('build-*.yml')
                  if 'push' in events(load(path.stem))}
         self.assertEqual(names, set(PLATFORMS) | {'build-win-x64-github', 'build-win-arm64-github'})
-        for name in ('build-win-x64-156-fresh', 'build-win-arm64-156-fresh'):
+        for name in ('build-win-x64-159-fresh', 'build-win-arm64-159-fresh'):
             self.assertEqual(set(events(load(name))), {'workflow_dispatch'})
         self.assertFalse((DIRECTORY / 'build-cross-platform.yml').exists())
         self.assertEqual(set(events(load('build-posix-github'))), {'workflow_call'})

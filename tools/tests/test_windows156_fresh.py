@@ -180,40 +180,6 @@ def test_latest_valid_snapshot_ignores_failed_save_and_never_crosses_sha(arch):
         fresh.latest_snapshot(client, "owner/repo", 42, arch, "f" * 40)
 
 
-@pytest.mark.parametrize("arch", ["x64", "arm64"])
-def test_fresh_workflow_is_explicit_preserves_output_and_keeps_native_acceptance(arch):
-    workflow = generator.fresh_workflow(arch)
-    assert (ROOT / f".github/workflows/build-win-{arch}-156-fresh.yml").read_text() == generator.render_fresh(arch)
-    assert set(workflow["on"]) == {"workflow_dispatch"}
-    assert workflow["on"]["workflow_dispatch"]["inputs"]["use_upstream_cache"]["default"] is True
-    assert workflow["env"]["CHROMIX_BUILD_PROFILE"] == "native"
-    assert workflow["env"]["CHROMIX_PREFER_UPSTREAM_CACHE"] == "0"
-    for index in range(1, 13):
-        job = workflow["jobs"][f"build-{index}"]
-        assert job["runs-on"] == "windows-2022"
-        stage = next(step for step in job["steps"] if step.get("id") == "stage")
-        assert "-FreshNative" in stage["run"] and "-FromSynced" in stage["run"]
-        assert "-FromArtifact" not in stage["run"]
-        assert "continue-on-error" not in stage
-        guard = next(step for step in job["steps"] if step.get("name") == "Require explicit Windows156 fresh authorization")
-        assert "-cne 'false'" in guard["run"]
-        snapshot = next(step for step in job["steps"] if step.get("name") == "Ensure build tree snapshot")
-        assert "$env:UPLOAD_PARTS -ne 'true' -or $env:STAGE_OUTCOME -ne 'success'" in snapshot["run"]
-        assert "No complete snapshot volume set" in snapshot["run"]
-        assert "steps.stage.outputs.snapshot_safe == 'true'" in snapshot["if"]
-        diagnostics = next(step for step in job["steps"] if step.get("name") == "Upload fingerprint diagnostics")
-        assert f"fingerprint-win-{arch}-" in diagnostics["with"]["name"]
-    if arch == "arm64":
-        native = workflow["jobs"]["verify-arm64"]
-        assert native["runs-on"] == "windows-11-arm"
-        assert native["needs"] == "complete"
-        assert "--native" in str(native)
-        assert "fingerprint_acceptance.py" in str(native)
-        assert "continue-on-error" not in str(native)
-    else:
-        assert "verify-arm64" not in workflow["jobs"]
-
-
 def test_entrypoints_metagen_after_merge_before_and_after_gn_even_cache_off():
     for name, out in (("ci-stage.ps1", "$OutDir"), ("build.ps1", "$Out")):
         text = (ROOT / "build/windows" / name).read_text()

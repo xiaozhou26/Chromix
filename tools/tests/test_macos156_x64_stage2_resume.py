@@ -4,7 +4,6 @@ import gzip
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
@@ -12,11 +11,9 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import yaml
 
 from tools import validate_macos156_x64_stage2_checkpoint as latest
 from tools import validate_macos156_x64_stage8_checkpoint as intel
-from tools import validate_macos156_arm64_stage8_checkpoint as arm
 from tools.tests import test_macos156_x64_stage8_resume as intel_tests
 from tools.tests.test_macos156_arm64_stage8_resume import real_ninja, sample_graph
 
@@ -441,58 +438,6 @@ class WorkflowTest(unittest.TestCase):
             path.write_text('{}')
             self.assertIn('requires the dedicated continuation mode', run('').stderr)
             self.assertFalse((work / 'src').exists())
-
-    def test_fixed_main_stage2_entry_and_all_stage_dispatch(self):
-        entry = yaml.safe_load((ROOT / '.github/workflows/build-mac156-x64-stage2-resume.yml').read_text())
-        job = entry['jobs']['resume']
-        self.assertEqual(job['if'], "github.ref == 'refs/heads/main'")
-        values = job['with']
-        for key, value in dict(platform='macos', arch='x64', runner='macos-26-intel',
-                               resume_migration='mac156-x64-stage2', resume_run_id=str(latest.RUN),
-                               resume_tree_stage='2', resume_attempt='1', resume_artifact_ids='13724617338',
-                               build_profile='fast', use_upstream_cache=True).items():
-            self.assertEqual(values[key], value)
-        self.assertEqual(values['max-stages'], 8)
-        workflow = (ROOT / '.github/workflows/build-posix-github.yml').read_bytes()
-        subprocess.run([sys.executable, str(ROOT / 'tools/gen_posix_workflow.py')], check=True, capture_output=True)
-        self.assertEqual(workflow, (ROOT / '.github/workflows/build-posix-github.yml').read_bytes())
-        jobs = yaml.safe_load(workflow)['jobs']
-        for stage in range(1, 9):
-            steps = jobs[f'posix-{stage}']['steps']
-            self.assertTrue(any(s.get('if') == "inputs.resume_migration == 'mac156-x64-stage2'"
-                                and 'CHROMIX_UNCHANGED_RESUME=mac156-x64-stage2' in s.get('run', '') for s in steps))
-            if stage > 1:
-                producer = next(s for s in steps if s.get('name') == 'Record exact mac156 handoff producer attempt')
-                self.assertIn("inputs.resume_migration == 'mac156-x64-stage2'", producer['if'])
-                self.assertEqual(producer['env']['PRODUCER_ATTEMPT'],
-                                 '${{ needs.posix-' + str(stage - 1) + '.outputs.snapshot_attempt }}')
-            preserve = next(s for s in steps if s.get('id') == 'runtime_checkpoint')
-            self.assertIn("inputs.resume_migration == 'mac156-x64-stage2'", preserve['if'])
-        first = jobs['posix-1']['steps']
-        gate = next(s for s in first if s.get('name') == 'Require exact mac156 Intel stage2 continuation inputs')
-        self.assertIn('42683707985:2:1:13724617338', gate['run'])
-        self.assertIn('refs/heads/main', gate['run'])
-        valid = dict(values, **{'github.repository': intel.REPOSITORY, 'github.event_name': 'workflow_dispatch',
-                               'github.ref': 'refs/heads/main'})
-        def check(arguments):
-            def replace(match):
-                key = match[1]
-                value = arguments.get(key, arguments.get(key.removeprefix('inputs.'), ''))
-                return str(value).lower() if isinstance(value, bool) else str(value)
-            script = re.sub(r'\$\{\{ (.*?) \}\}', replace, gate['run'])
-            return subprocess.run(['/bin/bash', '-c', script], capture_output=True).returncode
-        self.assertEqual(check(valid), 0)
-        for key, value in dict(platform='linux', arch='arm64', runner='macos-26', artifact='foreign',
-                               resume_run_id='1', resume_tree_stage='1', resume_attempt='2',
-                               resume_artifact_ids=str(intel.ARTIFACT), build_profile='release', use_upstream_cache=False,
-                               **{'max-stages': 7, 'github.repository': 'foreign/repo', 'github.event_name': 'push',
-                                  'github.ref': 'refs/heads/other'}).items():
-            self.assertNotEqual(check(dict(valid, **{key: value})), 0, key)
-        self.assertIs(intel.frozen_ninja, arm.frozen_ninja)
-        stage = (ROOT / 'build/posix/ci-stage.sh').read_text()
-        self.assertIn('mac156-x64-stage2) UNCHANGED_HELPER=', stage)
-        self.assertIn('fingerprint-diagnostics/mac156-x64-stage2-resume.json', stage)
-
 
 if __name__ == '__main__':
     unittest.main()

@@ -336,21 +336,3 @@ def test_acceptance_binds_historical_source_but_keeps_current_verifier(tmp_path,
             recovery.acceptance(directory, tmp_path / "donor", report)
         assert report["acceptance"]["errors"] == ["quic failed"]
     assert gate.provenance is current
-
-
-def test_workflow_is_read_only_pinned_and_native():
-    text = (recovery.REPO / ".github/workflows/reverify-win-arm64.yml").read_text()
-    assert "workflow_dispatch: {}" in text
-    assert "contents: read" in text and "actions: read" in text and ": write" not in text
-    assert "runs-on: windows-11-arm" in text
-    assert "python-version: '3.13'" in text and "architecture: x64" in text
-    assert f"ref: {recovery.HEAD_SHA}" in text
-    assert "fetch-depth: 2" in text and text.count("persist-credentials: false") == 2
-    assert "--arch arm64 --native --version " + recovery.VERSION in text
-    assert "-r tools/fingerprint-requirements.txt" in text
-    assert "reverify_windows_arm64_artifacts.py acceptance" in text
-    assert "if: ${{ always() }}" in text and "retention-days: 7" in text
-    assert "path: ${{ runner.temp }}/arm64-reverify/diagnostics/" in text
-    for forbidden in ("ci-stage", "ninja", "workflow_call", "download-artifact", "gh release",
-                      "continue-on-error", "build_mode", "resume_run_id", "pytest", "secrets."):
-        assert forbidden not in text

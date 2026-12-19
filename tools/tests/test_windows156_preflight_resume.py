@@ -182,30 +182,6 @@ def test_gn_contract_preserves_all_args_and_pgo(tmp_path, arch):
         assert args.read_text() == changed
 
 
-@pytest.mark.parametrize("arch", recovery.DONORS)
-def test_workflow_is_fixed_no_cold_and_preserves_native_gate(arch):
-    workflow = generator.preflight_workflow(arch)
-    assert (ROOT / f".github/workflows/build-win-{arch}-156-preflight-resume.yml").read_text() == generator.render_preflight(arch)
-    assert set(workflow["on"]) == {"workflow_dispatch"}
-    assert set(workflow["on"]["workflow_dispatch"]["inputs"]) == {"compile_jobs"}
-    for index in range(1, 13):
-        steps = workflow["jobs"][f"build-{index}"]["steps"]
-        stage = next(step for step in steps if step.get("id") == "stage")
-        assert stage["run"].endswith("-FreshNative -FromSynced")
-        assert "continue-on-error" not in stage
-        logs = next(step for step in steps if step.get("name") == "Upload fingerprint diagnostics")
-        assert f"win-{arch}-" in logs["with"]["name"]
-        if index == 1:
-            restore = next(step for step in steps if step.get("name") == "Restore exact reviewed precompile donor")
-            assert "if" not in restore and steps.index(restore) < steps.index(stage)
-            assert restore["run"].index("--phase metadata") < restore["run"].index("download_windows_snapshot.py")
-            assert restore["run"].index("7z.exe t") < restore["run"].index("--phase verify")
-            assert "--phase initialize" not in restore["run"]
-    if arch == "arm64":
-        assert workflow["jobs"]["verify-arm64"] == generator.fresh_workflow(arch)["jobs"]["verify-arm64"]
-        assert workflow["jobs"]["verify-arm64"]["runs-on"] == "windows-11-arm"
-
-
 def test_unknown_helper_hash_is_fail_closed():
     assert recovery.OLD_HELPER_SHA256 not in recovery.REVIEWED_HELPER_SHA256
     assert all(len(value) == 64 for value in recovery.REVIEWED_HELPER_SHA256)
