@@ -1368,6 +1368,18 @@
         {
           "path": "patches/chromium159-additions/0273-speech-voice-string-api.patch",
           "sha256": "02e4192346953356d93eb987a1d878dc701bf8e39916dba53a3077537683538f"
+        },
+        {
+          "path": "patches/chromium159-additions/0274-speech-default-rate.patch",
+          "sha256": "d8fd029d7fe8af38cd36491f86a2e27c7ccd13a3f2aed3a2ddce0092d2886ea7"
+        },
+        {
+          "path": "patches/chromium159-additions/0275-webrtc-udp-relay-hide-local-address.patch",
+          "sha256": "3e2ba2c4cf4e2b57f205e0f9c06066c7a0eeaf2cb27572b9a51dcaa8aafafede"
+        },
+        {
+          "path": "patches/chromium159-additions/0276-webrtc-udp-relay-renderer-switch.patch",
+          "sha256": "67ff26e8a9c3ec3b6a96ef5d6e2d8a20bf8ec60aacfe9e7a3545c0daff01f953"
         }
       ]
     },
@@ -1528,6 +1540,18 @@
         {
           "path": "patches/chromium159-additions/0273-speech-voice-string-api.patch",
           "sha256": "02e4192346953356d93eb987a1d878dc701bf8e39916dba53a3077537683538f"
+        },
+        {
+          "path": "patches/chromium159-additions/0274-speech-default-rate.patch",
+          "sha256": "d8fd029d7fe8af38cd36491f86a2e27c7ccd13a3f2aed3a2ddce0092d2886ea7"
+        },
+        {
+          "path": "patches/chromium159-additions/0275-webrtc-udp-relay-hide-local-address.patch",
+          "sha256": "3e2ba2c4cf4e2b57f205e0f9c06066c7a0eeaf2cb27572b9a51dcaa8aafafede"
+        },
+        {
+          "path": "patches/chromium159-additions/0276-webrtc-udp-relay-renderer-switch.patch",
+          "sha256": "67ff26e8a9c3ec3b6a96ef5d6e2d8a20bf8ec60aacfe9e7a3545c0daff01f953"
         }
       ]
     },
@@ -1680,6 +1704,18 @@
         {
           "path": "patches/chromium159-additions/0273-speech-voice-string-api.patch",
           "sha256": "02e4192346953356d93eb987a1d878dc701bf8e39916dba53a3077537683538f"
+        },
+        {
+          "path": "patches/chromium159-additions/0274-speech-default-rate.patch",
+          "sha256": "d8fd029d7fe8af38cd36491f86a2e27c7ccd13a3f2aed3a2ddce0092d2886ea7"
+        },
+        {
+          "path": "patches/chromium159-additions/0275-webrtc-udp-relay-hide-local-address.patch",
+          "sha256": "3e2ba2c4cf4e2b57f205e0f9c06066c7a0eeaf2cb27572b9a51dcaa8aafafede"
+        },
+        {
+          "path": "patches/chromium159-additions/0276-webrtc-udp-relay-renderer-switch.patch",
+          "sha256": "67ff26e8a9c3ec3b6a96ef5d6e2d8a20bf8ec60aacfe9e7a3545c0daff01f953"
         }
       ]
     }

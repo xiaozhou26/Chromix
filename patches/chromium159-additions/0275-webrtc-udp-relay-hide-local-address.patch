@@ -1,0 +1,16 @@
+diff --git a/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc b/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
+--- a/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
++++ b/third_party/blink/renderer/modules/peerconnection/peer_connection_dependency_factory.cc
+@@ -1144,6 +1144,12 @@
+   if (uxr_policy == "obfuscate" || base::IsUxrWebRtcUdpProxied()) {
+     allow_mdns_obfuscation = true;
+   }
++  // This build has no mDNS responder whose names could stand for this machine's
++  // addresses, so with a SOCKS5 relay a page gets only the proxy's.
++  if (base::IsUxrWebRtcUdpProxied()) {
++    port_config.enable_multiple_routes = false;
++    port_config.enable_default_local_candidate = false;
++  }
+ 
+   std::unique_ptr<webrtc::NetworkManager> network_manager;
+   if (port_config.enable_multiple_routes) {

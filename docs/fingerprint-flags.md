@@ -223,10 +223,12 @@ restriction unless `--no-proxy-server` or an explicit native policy wins.
 
 Behind a single `socks5://` proxy, WebRTC UDP uses the proxy's UDP ASSOCIATE
 relay, with the same credentials as TCP. Nothing falls back to a direct route:
-if the proxy refuses the relay, WebRTC gathers no UDP candidates. Candidates on
-the local network (mDNS) still work without the proxy. Use
-`--fingerprint-webrtc-udp-proxy=off` to keep UDP disabled. This has been checked
-against the sources only, not yet with a compiled browser and a real proxy.
+if the proxy refuses the relay, WebRTC gathers no UDP candidates. A page never
+gets a candidate with an address of this machine, since these builds have no
+mDNS names to hide it behind; two connections within one page therefore need a
+STUN or TURN server. Use `--fingerprint-webrtc-udp-proxy=off` to keep UDP
+disabled. The relay was checked with a compiled Linux x64 browser and a local
+test proxy, not yet with a commercial one.
 
 ## Fonts, voices, cookies and off mode
 

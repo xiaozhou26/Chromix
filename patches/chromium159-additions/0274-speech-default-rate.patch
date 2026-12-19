@@ -1,0 +1,17 @@
+diff --git a/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc b/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc
+--- a/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc
++++ b/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc
+@@ -298,7 +298,12 @@
+                         utterance->voice.starts_with(String::FromUtf8("Google\u00A0"));
+     // The network voices fetch their audio first and report no boundaries.
+     item->delay = base::Milliseconds(remote ? 350 : 100);
+-    item->events = Timeline(utterance->text, utterance->rate, !remote);
++    // A page that sets no rate sends this value, which stands for 1.
++    const double rate =
++        utterance->rate == mojom::blink::kSpeechSynthesisDoublePrefNotSet
++            ? 1.0
++            : utterance->rate;
++    item->events = Timeline(utterance->text, rate, !remote);
+     queue_.push_back(std::move(item));
+     if (queue_.size() == 1) {
+       Schedule();

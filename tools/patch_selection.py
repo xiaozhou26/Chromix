@@ -176,13 +176,13 @@ PLATFORM159_VERSIONS = {
     platform: VERSION159 + ("-2" if platform == "linux" else "-1.1")
     for platform in PLATFORM159_COMMITS
 }
-PATCH_COUNTS159 = {"windows": 266, "macos": 262, "linux": 260}
+PATCH_COUNTS159 = {"windows": 269, "macos": 265, "linux": 263}
 OVERRIDE159_ROOT = "patches/chromium159"
 ADDITIONS159_ROOT = "patches/chromium159-additions"
 MANIFEST159 = "build/patch-selection-159.json"
-MANIFEST159_SHA256 = "23b94d4b660ebe4085c47afb7e60704c255e867d5e890098d9122261a55f9530"
+MANIFEST159_SHA256 = "9b284e766355a807821c070e143baafd581f03b004359da4f6beddfdb39245aa"
 REVIEW159 = "patches/chromium159/manifest.json"
-REVIEW159_SHA256 = "32e60484a639f0a300529a07beb0352ee8c00a5c40d43b52d64ea4284ead0111"
+REVIEW159_SHA256 = "001b616efa9447cf8df4518970aca9b03d2d2395f91d0b01369708f0384e6f38"
 
 
 class SelectionError(ValueError):

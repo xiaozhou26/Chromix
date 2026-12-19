@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import apply_restored_patches as arp
 
-PATCH_COUNTS = {"windows": 266, "macos": 262, "linux": 260}
+PATCH_COUNTS = {"windows": 269, "macos": 265, "linux": 263}
 # Overrides whose added lines differ from their predecessor's on purpose,
 # because the upstream API they use changed.
 ADAPTED = {

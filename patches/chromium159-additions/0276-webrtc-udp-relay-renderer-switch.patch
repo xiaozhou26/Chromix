@@ -1,0 +1,15 @@
+diff --git a/base/uxr_config.cc b/base/uxr_config.cc
+--- a/base/uxr_config.cc
++++ b/base/uxr_config.cc
+@@ -320,7 +320,10 @@
+ bool IsUxrWebRtcUdpProxied() {
++  // The network service has the switch on its command line. A renderer gets
++  // every uxr switch in its configuration instead.
+   return CommandLine::ForCurrentProcess()->GetSwitchValueASCII(
+-             "uxr-webrtc-udp-proxy") == "socks5";
++             "uxr-webrtc-udp-proxy") == "socks5" ||
++         UxrConfig::GetInstance().Get("uxr-webrtc-udp-proxy") == "socks5";
+ }
+ 
+ UxrForeignPlatform UxrConfig::ForeignPlatform() const {
+   if (Get("uxr-fingerprint-off") == "true")
