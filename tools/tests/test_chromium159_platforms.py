@@ -139,7 +139,7 @@ def test_linux_tools_are_pinned_and_wired_into_the_build(tmp_path, monkeypatch):
     assert (linux_tools.TYPESCRIPT, linux_tools.ESBUILD_PACKAGE) == (source["tsgo"], source["esbuild"])
     build = (ROOT / "build/build.sh").read_text()
     assert build.index("tools/linux159_tools.py") < build.index("sudo ln -sfn") < build.index("domain_substitution.py")
-    for relative in linux_tools.PROGRAMS:
+    for relative in (linux_tools.TSC, linux_tools.ESBUILD):
         assert ":" + relative in build
 
     monkeypatch.setattr(linux_tools.packages, "download", lambda *_: pytest.fail("downloaded"))

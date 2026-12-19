@@ -20,9 +20,13 @@ except ImportError:
 TYPESCRIPT_DIR = "third_party/typescript/linux-amd64/src"
 TSC = TYPESCRIPT_DIR + "/lib/tsc"
 ESBUILD = "third_party/devtools-frontend/src/third_party/esbuild/esbuild"
+# esbuild's JavaScript ignores ESBUILD_BINARY_PATH when it is /usr/bin/esbuild, the
+# path portablelinux sets, and then looks for its platform package.
+ESBUILD_MODULE = "third_party/devtools-frontend/src/node_modules/@esbuild/linux-x64"
 PROGRAMS = {
     TSC: "4f2de678286401759b3fb4475bafe35b8f32b4b3a07d92642bbf37eadc9b34a4",
     ESBUILD: "e1698a3d5c6c0798fee4fd3b5cc816651f460c63d390a7a26ea4beb0b1884100",
+    ESBUILD_MODULE + "/bin/esbuild": "e1698a3d5c6c0798fee4fd3b5cc816651f460c63d390a7a26ea4beb0b1884100",
 }
 TYPESCRIPT = {
     "url": "https://registry.npmjs.org/@typescript/typescript-linux-x64/-/typescript-linux-x64-7.0.2.tgz",
@@ -52,12 +56,11 @@ def prepare(src: Path, cache: Path) -> None:
             patch.write_bytes(packages.TSGO_PATCH)
             packages.install_bundle(src, cache, TYPESCRIPT, "typescript", TYPESCRIPT_DIR,
                                     strip="package/", patch=patch)
+    if not installed(src, ESBUILD_MODULE + "/bin/esbuild"):
+        packages.install_bundle(src, cache, ESBUILD_PACKAGE, "esbuild", ESBUILD_MODULE, strip="package/")
     if not installed(src, ESBUILD):
-        with tempfile.TemporaryDirectory(dir=cache) as temporary:
-            packages.unpack(packages.download(ESBUILD_PACKAGE, cache / "esbuild.tar.gz"),
-                            Path(temporary) / "esbuild", "package/")
-            (src / ESBUILD).parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(Path(temporary) / "esbuild/bin/esbuild", src / ESBUILD)
+        (src / ESBUILD).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src / ESBUILD_MODULE / "bin/esbuild", src / ESBUILD)
     for relative in PROGRAMS:
         if not installed(src, relative):
             raise ValueError("Linux159 host tool was not installed: " + relative)
