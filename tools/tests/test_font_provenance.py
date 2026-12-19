@@ -1,4 +1,4 @@
-"""Font hash byte contracts and pinned 152/153 API signature compilation.
+"""Font hash byte contracts and pinned 152/153/159 API signature compilation.
 
 SkSpan uses complete upstream headers; Blink/SkTypeface declarations come from
 verbatim pinned sections, with storage/crypto bodies modeled for byte checks.
@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 import pytest
-from test_canvas_native_paths import apply, patch_path
+from test_canvas_native_paths import ROOT, apply, patch_path
 from test_followup_native import native_sources
 from test_fingerprint_canvas import CXX, sanitizer_env, sanitizer_flags
 from test_fingerprint_features import block
@@ -23,6 +23,37 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "sdk/python"))
 from chromix import _font_provenance as font
 
 API = json.loads((Path(__file__).with_name("fixtures") / "font_provenance_api.json").read_text(encoding="utf-8"))
+# What the 152 and 153 releases shipped, not the replacement for a newer version.
+PATCH_152 = ROOT / "patches/0152-devtools-font-provenance-implementation.patch"
+CURRENT = (ROOT / "CHROMIUM_VERSION").read_text().partition(".")[0]
+
+
+def test_the_shipped_version_has_pinned_api_evidence():
+    assert CURRENT in API["versions"]
+
+
+@pytest.fixture(scope="module")
+def predecessor_source(tmp_path_factory):
+    directory = tmp_path_factory.mktemp("font-provenance-153")
+    evidence, lines = API["patch_0152"], []
+    for section in evidence["sections"]:
+        lines.extend("// unrelated pinned source line\n" for _ in range(section["line"] - 1 - len(lines)))
+        lines.extend(section["text"].splitlines(True))
+    original = ("".join(lines) + "\n// not EOF\n").encode()
+    path = directory / evidence["target"]
+    path.parent.mkdir(parents=True)
+    path.write_bytes(original)
+    apply(directory, PATCH_152)
+    patched = path.read_text(encoding="utf-8")
+    apply(directory, PATCH_152, reverse=True)
+    assert path.read_bytes() == original
+    return patched
+
+
+@pytest.fixture(scope="module")
+def font_source(pinned_api, native_sources, predecessor_source):
+    """The patched inspector source that ships with the API under test."""
+    return native_sources["0152"] if pinned_api[0] == CURRENT else predecessor_source
 
 
 def sfnt(tables, base=0):
@@ -87,7 +118,7 @@ def declaration(text, name):
     return match[0].strip().removesuffix("{").rstrip().removesuffix(";") + ";"
 
 
-@pytest.fixture(scope="module", params=["152", "153"])
+@pytest.fixture(scope="module", params=["152", "153", "159"])
 def pinned_api(request, tmp_path_factory):
     version = request.param
     root = tmp_path_factory.mktemp("font-api-" + version)
@@ -122,6 +153,7 @@ constexpr uint32_t SkSetFourByteTag(char a,char b,char c,char d){return uint32_t
 namespace base {
 template<class T> using span = std::span<T>;
 template<size_t N> auto as_byte_span(const char(&v)[N]){return span<const uint8_t>(reinterpret_cast<const uint8_t*>(v),N);}
+template<class T> auto as_bytes(std::span<T> v){return std::span<const uint8_t>(reinterpret_cast<const uint8_t*>(v.data()),v.size_bytes());}
 inline auto as_byte_span(std::string_view v){return span<const uint8_t>(reinterpret_cast<const uint8_t*>(v.data()),v.size());}
 inline auto U32ToBigEndian(uint32_t v){std::array<uint8_t,4> out{};for(int i=3;i>=0;--i){out[i]=v&255;v>>=8;}return out;}
 inline auto U64ToBigEndian(uint64_t v){std::array<uint8_t,8> out{};for(int i=7;i>=0;--i){out[i]=v&255;v>>=8;}return out;}
@@ -129,7 +161,7 @@ inline auto U64ToBigEndian(uint64_t v){std::array<uint8_t,8> out{};for(int i=7;i
     declarations += hexadecimal.replace("BASE_EXPORT ", "") + "\n}\nstruct String {\n"
     declarations += string[:string.index("  bool empty()")]
     declarations += declaration(string, "empty") + "\nstd::string text;\n};\n"
-    declarations += "using DigestValue=std::vector<uint8_t>;\n" + block(crypto, "enum HashAlgorithm") + ";\n"
+    declarations += "using DigestValue=std::vector<uint8_t>;\n" + block(crypto, "enum class HashAlgorithm" if "enum class HashAlgorithm" in crypto else "enum HashAlgorithm") + ";\n"
     declarations += "struct Digestor {\n" + "\n".join(declaration(crypto, name) for name in ("Digestor", "Update", "Finish"))
     declarations += "\nstd::vector<uint8_t> bytes;\n};\nstruct SkTypeface {\n"
     declarations += "\n".join(declaration(skia, name) for name in ("countTables", "readTableTags", "getTableSize", "getTableData"))
@@ -143,11 +175,13 @@ def test_pinned_api_provenance(pinned_api):
     assert evidence["chromium_revision"] == {
         "152": "d04cdb24d67b081f6cf80200ffc5233f44b61109",
         "153": "507c6ee3e2f3b2ca0e660547e5b9ea4820c67f4c",
+        "159": "dddaafb376caed960222ec039fe068737c3bb2db",
     }[version]
     assert evidence["skia_revision"] in api_text(version, "DEPS")
     assert evidence["skia_revision"] == {
         "152": "0873ec164a06966b90ae0d43ef783cfb180084ae",
         "153": "4f574af2444846ceca4d277a8095c5d4229d175f",
+        "159": "0426edc17189413179d678b2cb18ba27d97a364b",
     }[version]
     for path, source in evidence["files"].items():
         expected = evidence["skia_revision"] if path.startswith("third_party/skia/") else evidence["chromium_revision"]
@@ -190,8 +224,8 @@ def test_independent_patch_roundtrip(tmp_path, version, sha256):
     dest.parent.mkdir(parents=True)
     dest.write_bytes(original)
     # Historical 152 lacks three unrelated lines present in the pinned 153 source.
-    apply(tmp_path, patch_path("0152"), allow_offsets=version == "152")
-    apply(tmp_path, patch_path("0152"), reverse=True, allow_offsets=version == "152")
+    apply(tmp_path, PATCH_152, allow_offsets=version == "152")
+    apply(tmp_path, PATCH_152, reverse=True, allow_offsets=version == "152")
     assert dest.read_bytes() == original
     assert (source.read_bytes(), source.stat().st_mtime_ns) == (original, mtime)
 
@@ -209,9 +243,9 @@ def compile_api(tmp_path, pinned_api, source, *, link=False):
 
 
 @pytest.mark.parametrize("mutation", [None, "getTableTags", "raw-pointer", "FromUTF8", "byte-span", "IsEmpty"])
-def test_native_pinned_api_compilation(tmp_path, native_sources, pinned_api, mutation):
-    helper = block(native_sources["0152"], "String ComputePlatformFontTableHash(")
-    condition = re.search(r"if \((!value\.table_hash\.[^\n]+)\) \{", native_sources["0152"])[1]
+def test_native_pinned_api_compilation(tmp_path, font_source, pinned_api, mutation):
+    helper = block(font_source, "String ComputePlatformFontTableHash(")
+    condition = re.search(r"if \((!value\.table_hash\.[^\n]+)\) \{", font_source)[1]
     source = helper + "\nstruct Usage { String table_hash; };\nbool publish(const Usage& value) { return " + condition + "; }\n"
     table_tags = re.search(r"readTableTags\((?:SkSpan<SkFontTableTag>\(tags\.data\(\), tags\.size\(\)\)|tags)\)", helper)[0]
     replacements = {
@@ -242,9 +276,9 @@ def test_native_pinned_api_compilation(tmp_path, native_sources, pinned_api, mut
 
 
 @pytest.fixture(scope="module")
-def native_digest_binary(tmp_path_factory, native_sources, pinned_api):
-    helper = block(native_sources["0152"], "String ComputePlatformFontTableHash(")
-    protocol = block(native_sources["0152"], "if (!value.table_hash.")
+def native_digest_binary(tmp_path_factory, font_source, pinned_api):
+    helper = block(font_source, "String ComputePlatformFontTableHash(")
+    protocol = block(font_source, "if (!value.table_hash.")
     # Collect every digest input byte, independently of Python's encoder and SHA256.
     bodies = r'''
 String String::FromUtf8(base::span<const uint8_t> bytes){String out;out.text.assign(bytes.begin(),bytes.end());return out;}

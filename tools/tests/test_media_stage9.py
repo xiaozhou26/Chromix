@@ -13,10 +13,11 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import fingerprint_media_policy_audit as media
+from test_canvas_native_paths import patch_path
 
 ROOT = Path(__file__).resolve().parents[2]
 PROBE = ROOT / 'tools/fingerprint_backend_probe.js'
-PATCH = ROOT / 'patches/0182-mediarecorder-codec-policy.patch'
+PATCH = patch_path('0182')
 EVIDENCE = json.loads((Path(__file__).parent / 'fixtures' / 'backend_completion_sources.json').read_text())
 MIMES = {'h264': 'video/mp4;codecs=avc1.42001E', 'vp8': 'video/webm;codecs=vp8',
          'vp9': 'video/webm;codecs=vp9', 'av1': 'video/webm;codecs=av01.0.04M.08',
@@ -235,10 +236,10 @@ def test_0182_strict_pinned_source_roundtrip(tmp_path):
     assert target.read_bytes() == original
 
 
-def test_0182_full_chromium152_preimage_roundtrip(tmp_path):
+def test_0182_full_preimage_roundtrip(tmp_path):
     root = os.environ.get('CHROMIX_MEDIA_UPSTREAM_ROOT')
     if not root:
-        pytest.skip('exact Chromium 152 upstream source root required')
+        pytest.skip('exact upstream source root of CHROMIUM_VERSION required')
     receipt = EVIDENCE['patches']['0182']
     original = (Path(root) / receipt['target']).read_bytes()
     assert hashlib.sha256(original).hexdigest() == receipt['preimage_sha256']
@@ -259,7 +260,7 @@ def test_default_recorder_selects_container_without_reenabling_passthrough(tmp_p
     additions = '\n'.join(line[1:] for line in PATCH.read_text().splitlines()
                           if line.startswith('+') and not line.startswith('+++'))
     start = additions.index('  passthrough_enabled_ =')
-    selection = additions[start:additions.index('\n\n', start)]
+    selection = additions[start:additions.index('\n  if (use_video_tracks', start)]
     code = r'''
 #include <cassert>
 #include <string>

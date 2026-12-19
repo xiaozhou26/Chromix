@@ -132,7 +132,7 @@ int main(int argc,char**argv) {
 
 @pytest.fixture(scope='module', params=[0, 1])
 def capability_binary(tmp_path_factory, backend_binary, request):
-    code = f'#define IS_WIN {request.param}\n' + SUPPORT
+    code = f'#define IS_WIN {request.param}\n#define IS_ANDROID 0\n' + SUPPORT
     code += method('void OnIsUserVerifyingComplete(')
     code += 'ScriptPromise<IDLBoolean>\n' + method('PublicKeyCredential::isUserVerifyingPlatformAuthenticatorAvailable(')
     for signature in ('bool DOMPluginArray::IsPdfViewerAvailable()', 'bool UseWindowsSpeechVoiceTable()',

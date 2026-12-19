@@ -1,14 +1,14 @@
 {
   "notice": "Pinned source excerpts and dependency-shim inputs, not native browser/hardware acceptance.",
-  "chromium_version": "153.0.8010.36",
+  "chromium_version": "159.0.8154.58",
   "sources": {
     "third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc": {
       "target": "third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc",
-      "upstream_sha256": "495a58a63af1a9b32b458b8953320bd0afe7920cfd054e25136e5a0720bf6fdb"
+      "upstream_sha256": "a6f1ae68d3dd2c4013b3c4f933fe854477ca0ffcf8b25761aa808a334fce2b6e"
     },
     "third_party/blink/renderer/platform/graphics/image_data_buffer.cc": {
       "target": "third_party/blink/renderer/platform/graphics/image_data_buffer.cc",
-      "upstream_sha256": "8a3790838f510cc4e2d5b5aace69eefbb546131f5ca9ecbc1369d82d614ff0dc"
+      "upstream_sha256": "f16de8f74264ad85364393ff73e2ba2847b29a23479858d7af9c2dd6d66479ac"
     },
     "third_party/blink/renderer/modules/webgpu/gpu_adapter.cc": {
       "target": "third_party/blink/renderer/modules/webgpu/gpu_adapter.cc",
@@ -16,7 +16,7 @@
     },
     "third_party/blink/renderer/modules/webgpu/gpu_buffer.cc": {
       "target": "third_party/blink/renderer/modules/webgpu/gpu_buffer.cc",
-      "upstream_sha256": "9a5f3fe9fda41e657754ac58fd095686f854240d1367de100ea86e895a068345"
+      "upstream_sha256": "4ce01ae337a1c9b7ee1940f2c6377614b694e9e43ae665b3ebce753e8bf1077d"
     }
   },
   "patches": {
@@ -64,40 +64,36 @@
     },
     "0160": {
       "target": "third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc",
-      "patch_sha256": "fed44ff89761f06b260d2b62f72886d26ba7029b7fe972cd5f55c9b60243ef69",
-      "preimage_sha256": "aa96b9971c117bfe00d421681f5b88e3f6205167c023e111d72e8d064ea40e6a",
+      "patch_sha256": "448fede880c3acbce793f088fec662d3e07e70761e6e9a221874bf1b1ba3c3e8",
+      "preimage_sha256": "cf81a53168a275d79f458fbf919756997e29d218e2dc9808379ba748a5aa540e",
       "sections": [
         {
-          "line": 691,
-          "text": "        noise_seed_text.find_first_not_of(\"0123456789\") == std::string::npos &&\n        base::StringToUint64(noise_seed_text, &noise_seed) && noise_seed != 0u;\n    if (read_pixels_successful &&\n        noise_config.Get(\"uxr-synthetic-device-tests\") == \"true\" &&\n        !noise_config.Has(\"uxr-disable-fingerprint-noise\") && !persona_noise &&\n        RuntimeEnabledFeatures::FingerprintingCanvasImageDataNoiseEnabled()) {\n      StaticBitmapImage::ShuffleSubchannelColorData(image_data_pixmap.addr(), image_data_pixmap.info(), sx, sy);\n    }\n"
+          "line": 1693,
+          "text": "        noise_seed_text.find_first_not_of(\"0123456789\") == std::string::npos &&\n        base::StringToUint64(noise_seed_text, &noise_seed) && noise_seed != 0u;\n    if (read_pixels_successful &&\n        noise_config.Get(\"uxr-synthetic-device-tests\") == \"true\" &&\n        !noise_config.Has(\"uxr-disable-fingerprint-noise\") && !persona_noise &&\n        RuntimeEnabledFeatures::FingerprintingCanvasImageDataNoiseEnabled()) {\n      StaticBitmapImage::ShuffleSubchannelColorData(image_data_pixmap.addr(), image_data_pixmap.info());\n    }\n"
         },
         {
-          "line": 701,
+          "line": 1703,
           "text": "  const auto& ph_config = base::UxrConfig::GetInstance();\n  const auto ph_seed_text = ph_config.Get(\"uxr-canvas-seed\");\n  uint64_t ph_seed64 = 0u;\n  if (!ph_config.Has(\"uxr-disable-fingerprint-noise\") && !ph_seed_text.empty() &&\n      ph_config.Get(\"uxr-synthetic-device-tests\") == \"true\" &&\n      ph_seed_text.find_first_not_of(\"0123456789\") == std::string::npos &&\n      base::StringToUint64(ph_seed_text, &ph_seed64) && ph_seed64 != 0u) {\n    // SplitMix64's finalizer folds high bits without changing legacy 32-bit seeds.\n"
         },
         {
-          "line": 1469,
+          "line": 2527,
           "text": "  }\n\n  // Scale text metrics if enabled\n  if (!base::UxrConfig::GetInstance().Has(\"uxr-disable-fingerprint-noise\") &&\n      RuntimeEnabledFeatures::FingerprintingCanvasMeasureTextNoiseEnabled()) {\n    if (HostAsOffscreenCanvas()) {\n      if (auto* window = DynamicTo<LocalDOMWindow>(GetTopExecutionContext())) {\n"
         }
       ],
-      "output_sha256": "ce8ddbcb52eca32b85cdfd716bda0edbc0422d8336ce9b7572628d32c5195fe2",
+      "output_sha256": "f355afc6ae316078d748a99aeaef1cda530441f727a3129190e0a70c0c0edd46",
       "created_by_series": false
     },
     "0161": {
       "target": "third_party/blink/renderer/platform/graphics/image_data_buffer.cc",
       "patch_sha256": "b581c054fcbef76f5973ec32cadee3d6660382a05a37aeda4eb79d748ba058df",
-      "preimage_sha256": "48cdb6b8bcc758bb2e9892f069bf4a2d41fe108d5538a326d5a425bb64a521ae",
+      "preimage_sha256": "b06c4251e5942a6b9cb2e6bb8125c7f273e2e059464bc064ed86106eb6a34b24",
       "sections": [
         {
-          "line": 58,
+          "line": 62,
           "text": "  uint64_t seed64 = 0u;\n  const SkColorType ct = pm.colorType();\n  const bool apply_noise =\n      config.Get(\"uxr-synthetic-device-tests\") == \"true\" &&\n      !config.Has(\"uxr-disable-fingerprint-noise\") && !seed_text.empty() &&\n      seed_text.find_first_not_of(\"0123456789\") == std::string::npos &&\n      base::StringToUint64(seed_text, &seed64) && seed64 != 0u &&\n      (ct == kRGBA_8888_SkColorType || ct == kBGRA_8888_SkColorType);\n"
-        },
-        {
-          "line": 152,
-          "text": "      colorType = kN32_SkColorType;  // Work around for bug with JPEG encoder\n    // Opaque exports must select the same PNG format as the pixmap/Blob path.\n    const SkAlphaType alpha_type =\n        paint_image_info.alphaType() == kOpaque_SkAlphaType\n            ? kOpaque_SkAlphaType\n            : kUnpremul_SkAlphaType;\n    const SkImageInfo info =\n        SkImageInfo::Make(paint_image_info.width(), paint_image_info.height(),\n                          paint_image_info.colorType(), alpha_type,\n                          paint_image_info.refColorSpace());\n    const size_t rowBytes = info.minRowBytes();\n    size_t size = info.computeByteSize(rowBytes);\n"
         }
       ],
-      "output_sha256": "7d0ea5ec0e53466b71b17b209909859f898f6c50b1ad3694c895c9a7fd4e95c5",
+      "output_sha256": "46a24d9a3121d9a7b43568901489b570a24f4f1784138b03be1c55d9c6c1365b",
       "created_by_series": false
     },
     "0162": {
@@ -142,84 +138,111 @@
     "0165": {
       "target": "third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc",
       "patch_sha256": "0abe15824152def979db3bb71d61d03fbbdbeb072a77318f8f47773b990baaa8",
-      "preimage_sha256": "ce8ddbcb52eca32b85cdfd716bda0edbc0422d8336ce9b7572628d32c5195fe2",
+      "preimage_sha256": "f355afc6ae316078d748a99aeaef1cda530441f727a3129190e0a70c0c0edd46",
       "sections": [
         {
-          "line": 7,
+          "line": 8,
           "text": "#include \"base/strings/string_number_conversions.h\"\n#include \"base/uxr_config.h\"\n\n#include <array>\n#include <bit>\n#include <cmath>\n"
         },
         {
-          "line": 132,
+          "line": 173,
           "text": "\nnamespace {\n\n// Opaque canvas uploads must contain opaque alpha bytes, not merely carry\n// kOpaque metadata. Otherwise native CPU/GPU/export paths can reinterpret\n// untouched ImageData alpha as premultiplication and corrupt the same pixels.\n// Copy only the clipped dirty rectangle; never modify script-owned ImageData.\nbool UxrCopyOpaqueImageData(const SkPixmap& source,\n                            const gfx::Rect& source_rect,\n                            SkBitmap& owned_copy) {\n  std::array<uint8_t, 4> alpha_bytes{};\n  size_t component_bytes = 0;\n  switch (source.colorType()) {\n    case kRGBA_8888_SkColorType:\n    case kBGRA_8888_SkColorType:\n      alpha_bytes[0] = 255;\n      component_bytes = 1;\n      break;\n    case kRGBA_F16_SkColorType: {\n      const auto one = std::bit_cast<std::array<uint8_t, 2>>(uint16_t{0x3c00});\n      alpha_bytes[0] = one[0];\n      alpha_bytes[1] = one[1];\n      component_bytes = 2;\n      break;\n    }\n    case kRGBA_F32_SkColorType:\n      alpha_bytes = std::bit_cast<std::array<uint8_t, 4>>(1.0f);\n      component_bytes = 4;\n      break;\n    default:\n      return false;\n  }\n  SkPixmap clipped;\n  if (!source.extractSubset(&clipped, gfx::RectToSkIRect(source_rect)) ||\n      !owned_copy.tryAllocPixels(clipped.info())) {\n    return false;\n  }\n  const SkPixmap& copy = owned_copy.pixmap();\n  const auto source_bytes = gfx::SkPixmapToSpan(clipped);\n  auto bytes = gfx::SkPixmapToWritableSpan(copy);\n  const auto alpha = base::span(alpha_bytes).first(component_bytes);\n  for (int y = 0; y < copy.height(); ++y) {\n    auto row = bytes.subspan(static_cast<size_t>(y) * copy.rowBytes(),\n                             copy.info().minRowBytes());\n    // Copy components verbatim, including RGB at zero alpha and F16/F32 bit\n    // patterns. No color conversion or premultiplication belongs in this step.\n    row.copy_from(\n        source_bytes.subspan(static_cast<size_t>(y) * clipped.rowBytes(),\n                             clipped.info().minRowBytes()));\n    for (int x = 0; x < copy.width(); ++x) {\n      row.subspan(static_cast<size_t>(x) * component_bytes * 4,\n                  component_bytes * 4)\n          .last(component_bytes)\n          .copy_from(alpha);\n    }\n  }\n  return true;\n}\n\n\n\n"
         },
         {
-          "line": 643,
+          "line": 1645,
           "text": "                                   validate_and_create_params, exception_state);\n  if (!image_data)\n    return nullptr;\n\n  if (auto* bridge = canvas_bridge::CanvasBridgeClient::Get();\n      bridge && bridge->Connected()) {\n"
         }
       ],
-      "output_sha256": "eaf92efcdb1b8876bb9c2f5f3c15b4797f726163bb93874990d059b7b8387f8b",
+      "output_sha256": "c4e4bb4c2483f605cdc13ffd48a98eb0e133603a87c52b34d756696c10c70935",
       "created_by_series": false
     },
     "0222": {
       "target": "third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc",
-      "patch_sha256": "b86ce9d384d17b0ba0d0d0ca4b9dec8b5b2341afccf821c269735cf301a8fd09",
-      "preimage_sha256": "eaf92efcdb1b8876bb9c2f5f3c15b4797f726163bb93874990d059b7b8387f8b",
+      "patch_sha256": "2e147e0cc34f64374459e91fb8f0e25d1ca20ce72cc7cf52d05642231729a990",
+      "preimage_sha256": "c4e4bb4c2483f605cdc13ffd48a98eb0e133603a87c52b34d756696c10c70935",
       "sections": [
         {
-          "line": 6,
-          "text": "\n#include \"base/strings/string_number_conversions.h\"\n#include \"base/uxr_config.h\"\n\n#include <algorithm>\n#include <array>\n"
+          "line": 7,
+          "text": "#include <inttypes.h>\n#include \"base/strings/string_number_conversions.h\"\n#include \"base/uxr_config.h\"\n\n#include <algorithm>\n#include <array>\n"
         },
         {
-          "line": 771,
+          "line": 1773,
           "text": "  if (ph_config.GpuBackendPolicy().canvas_pixel_noise && !ph_seed_text.empty() &&\n      ph_seed_text.find_first_not_of(\"0123456789\") == std::string::npos &&\n      base::StringToUint64(ph_seed_text, &ph_seed64) && ph_seed64 != 0u) {\n    // SplitMix64's finalizer folds high bits without changing legacy 32-bit seeds.\n    uint64_t high = ph_seed64 >> 32;\n    high = (high ^ (high >> 30)) * 0xbf58476d1ce4e5b9ULL;\n    high = (high ^ (high >> 27)) * 0x94d049bb133111ebULL;\n    high ^= high >> 31;\n    const uint32_t ph_seed = static_cast<uint32_t>(ph_seed64) ^\n                             static_cast<uint32_t>(high) ^\n                             static_cast<uint32_t>(high >> 32);\n    const SkPixmap ph_pm = image_data->GetSkPixmap();\n    const SkColorType ph_ct = ph_pm.colorType();\n    if (ph_pm.addr() && (ph_ct == kRGBA_8888_SkColorType ||\n"
         },
         {
-          "line": 799,
+          "line": 1801,
           "text": "                static_cast<uint32_t>(sy) + static_cast<uint32_t>(ph_y);\n            for (uint32_t ch = 0; ch < 3; ++ch) {\n              const size_t index = ph_ct == kBGRA_8888_SkColorType ? 2 - ch : ch;\n              const uint32_t v = ph_pixel[index];\n              uint32_t z = ph_seed ^ (ax * 374761393u) ^ (ay * 668265263u) ^\n                           (ch * 0x9e3779b9u) ^ (v * 2654435761u);\n              z ^= z >> 16;\n              z *= 0x85ebca6bu;\n              z ^= z >> 13;\n              z *= 0xc2b2ae35u;\n              z ^= z >> 16;\n              const int nv = static_cast<int>(v) + ((z & 1u) ? 1 : -1);\n              ph_pixel[index] =\n                  static_cast<uint8_t>(nv < 0 ? 0 : (nv > 255 ? 255 : nv));\n            }\n          }\n        }\n"
         }
       ],
-      "output_sha256": "ef2e04546ea777db568580d8b73aa70a25eea1f9dedffe9c1a8394f893a09f7b"
+      "output_sha256": "166267e4666e89e43a8d844cbd091e32ecc42b0d2de4466441b68b3a74506a53"
     },
     "0223": {
       "target": "third_party/blink/renderer/platform/graphics/image_data_buffer.cc",
-      "patch_sha256": "5871f21512afe6e7f3708e53c966e5038dacf49a4ef612c751257997a02f273e",
-      "preimage_sha256": "7d0ea5ec0e53466b71b17b209909859f898f6c50b1ad3694c895c9a7fd4e95c5",
+      "patch_sha256": "89b98d5e88020b966bfcc480ff75f392a90cf27504fe3f28c64be117c3c14df4",
+      "preimage_sha256": "46a24d9a3121d9a7b43568901489b570a24f4f1784138b03be1c55d9c6c1365b",
       "sections": [
         {
-          "line": 36,
-          "text": "#include \"base/memory/ptr_util.h\"\n#include \"base/strings/string_number_conversions.h\"\n#include \"base/uxr_config.h\"\n#include \"third_party/blink/renderer/platform/image-encoders/image_encoder_utils.h\"\n#include \"third_party/blink/renderer/platform/runtime_enabled_features.h\"\n#include \"third_party/blink/renderer/platform/wtf/text/base64.h\"\n"
+          "line": 37,
+          "text": "#include \"base/memory/ptr_util.h\"\n#include \"base/strings/string_number_conversions.h\"\n#include \"base/uxr_config.h\"\n#include \"base/types/optional_util.h\"\n#include \"third_party/blink/renderer/platform/image-encoders/image_encoder_utils.h\"\n#include \"third_party/blink/renderer/platform/runtime_enabled_features.h\"\n"
         },
         {
-          "line": 62,
+          "line": 66,
           "text": "      seed_text.find_first_not_of(\"0123456789\") == std::string::npos &&\n      base::StringToUint64(seed_text, &seed64) && seed64 != 0u &&\n      (ct == kRGBA_8888_SkColorType || ct == kBGRA_8888_SkColorType);\n  // SplitMix64's finalizer folds high bits without changing legacy 32-bit seeds.\n  uint64_t high = seed64 >> 32;\n  high = (high ^ (high >> 30)) * 0xbf58476d1ce4e5b9ULL;\n  high = (high ^ (high >> 27)) * 0x94d049bb133111ebULL;\n  high ^= high >> 31;\n  const uint32_t seed = static_cast<uint32_t>(seed64) ^\n                        static_cast<uint32_t>(high) ^\n                        static_cast<uint32_t>(high >> 32);\n  const bool normalize_alpha = pm.info().alphaType() != kUnpremul_SkAlphaType;\n  // Disabled noise must preserve the native pixmap/encoder alpha path.\n  if (!apply_noise)\n"
         },
         {
-          "line": 94,
+          "line": 98,
           "text": "        continue;\n      for (uint32_t ch = 0; ch < 3; ++ch) {\n        const size_t index = ct == kBGRA_8888_SkColorType ? 2 - ch : ch;\n        const uint32_t v = pixel[index];\n        uint32_t z = seed ^ (static_cast<uint32_t>(x) * 374761393u) ^\n                     (static_cast<uint32_t>(y) * 668265263u) ^\n                     (ch * 0x9e3779b9u) ^ (v * 2654435761u);\n        z ^= z >> 16;\n        z *= 0x85ebca6bu;\n        z ^= z >> 13;\n        z *= 0xc2b2ae35u;\n        z ^= z >> 16;\n        const int nv = static_cast<int>(v) + ((z & 1u) ? 1 : -1);\n        pixel[index] =\n            static_cast<uint8_t>(nv < 0 ? 0 : (nv > 255 ? 255 : nv));\n      }\n    }\n  }\n"
         }
       ],
-      "output_sha256": "038ec8b60cd5b8f027574d7095030452a462505c470081b504f70e69ab285c6b"
+      "output_sha256": "96033ffebdcfd76902eec3a38a8dd24e6fec1acfc6dd1374160b969e07727157"
     }
   },
   "map_async_callback": "void GPUBuffer::OnMapAsyncCallback(\n    ScriptPromiseResolver<IDLUndefined>* resolver,\n    wgpu::MapAsyncStatus status,\n    wgpu::StringView message) {\n  switch (status) {\n    case wgpu::MapAsyncStatus::Success:\n      resolver->Resolve();\n      break;\n    case wgpu::MapAsyncStatus::CallbackCancelled:\n      resolver->RejectWithDOMException(DOMExceptionCode::kAbortError,\n                                       String::FromUtf8(message));\n      break;\n    case wgpu::MapAsyncStatus::Aborted:\n      resolver->RejectWithDOMException(DOMExceptionCode::kAbortError,\n                                       String::FromUtf8(message));\n      break;\n    case wgpu::MapAsyncStatus::Error:\n      resolver->RejectWithDOMException(DOMExceptionCode::kOperationError,\n                                       String::FromUtf8(message));\n      break;\n  }\n  map_async_future_ = std::nullopt;\n}",
-  "core_commit": "e71b91c6e336d0f25cfc6b9ef09298a9d2506e24",
+  "core_commit": "a0d83e70ad876025e7727266318c9e8d23b98a3b",
   "core_inputs": [
     {
       "path": "patches/extra/bromite/fingerprinting-flags-client-rects-and-measuretext.patch",
-      "sha256": "f8afff23b1afe2e0f04a3972282b9be5e9beebb86ce1693141b5df71f20ab857",
-      "target_fragment": "diff --git a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n--- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n+++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n@@ -110,6 +110,9 @@\n // https://github.com/include-what-you-use/include-what-you-use/issues/1122\n // IWYU pragma: no_include \"base/numerics/clamped_math.h\"\n \n+#include \"third_party/blink/renderer/core/offscreencanvas/offscreen_canvas.h\"\n+#include \"third_party/blink/renderer/core/frame/local_dom_window.h\"\n+\n namespace blink {\n \n class MemoryManagedPaintCanvas;\n@@ -1189,9 +1192,22 @@ TextMetrics* BaseRenderingContext2D::mea\n   TextDirection direction =\n       ToTextDirection(state.GetDirection(), host, computed_style);\n \n-  return MakeGarbageCollected<TextMetrics>(\n+  TextMetrics* text_metrics = MakeGarbageCollected<TextMetrics>(\n       font, direction, state.GetTextBaseline(), state.GetTextAlign(), text,\n       host->GetPlainTextPainter());\n+\n+  // Scale text metrics if enabled\n+  if (RuntimeEnabledFeatures::FingerprintingCanvasMeasureTextNoiseEnabled()) {\n+    if (HostAsOffscreenCanvas()) {\n+      if (auto* window = DynamicTo<LocalDOMWindow>(GetTopExecutionContext())) {\n+        if (window->GetFrame() && window->GetFrame()->GetDocument())\n+          text_metrics->Shuffle(window->GetFrame()->GetDocument()->GetNoiseFactorX());\n+      }\n+    } else if (canvas) {\n+      text_metrics->Shuffle(canvas->GetDocument().GetNoiseFactorX());\n+    }\n+  }\n+  return text_metrics;\n }\n \n String BaseRenderingContext2D::lang() const {\n"
+      "sha256": "e7e081cae2abd72a5a0dfab1a0c41f5f8142bb94c26a169ffb03aeb0c2c158ad",
+      "target_fragment": "diff --git a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n--- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n+++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n@@ -152,6 +152,9 @@\n // https://github.com/include-what-you-use/include-what-you-use/issues/1122\n // IWYU pragma: no_include \"base/numerics/clamped_math.h\"\n \n+#include \"third_party/blink/renderer/core/offscreencanvas/offscreen_canvas.h\"\n+#include \"third_party/blink/renderer/core/frame/local_dom_window.h\"\n+\n namespace blink {\n \n class MemoryManagedPaintCanvas;\n@@ -2249,7 +2252,20 @@ void BaseRenderingContext2D::DrawTextInt\n }\n \n TextMetrics* BaseRenderingContext2D::measureText(const String& text) {\n-  return MakeGarbageCollected<TextMetrics>(*shapeText(text));\n+  TextMetrics* text_metrics = MakeGarbageCollected<TextMetrics>(*shapeText(text));\n+\n+  // Scale text metrics if enabled\n+  if (RuntimeEnabledFeatures::FingerprintingCanvasMeasureTextNoiseEnabled()) {\n+    if (HostAsOffscreenCanvas()) {\n+      if (auto* window = DynamicTo<LocalDOMWindow>(GetTopExecutionContext())) {\n+        if (window->GetFrame() && window->GetFrame()->GetDocument())\n+          text_metrics->Shuffle(window->GetFrame()->GetDocument()->GetNoiseFactorX());\n+      }\n+    } else if (HTMLCanvasElement* canvas = HostAsHTMLCanvasElement()) {\n+      text_metrics->Shuffle(canvas->GetDocument().GetNoiseFactorX());\n+    }\n+  }\n+  return text_metrics;\n }\n \n ShapedText* BaseRenderingContext2D::shapeText(const String& text) {\n"
     },
     {
       "path": "patches/extra/bromite/flag-fingerprinting-canvas-image-data-noise.patch",
-      "sha256": "6e3dce40e54244e4ca146fdf364f9211ac96c0cf732cec4c28dfa45753136ae5",
-      "target_fragment": "diff --git a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n--- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n+++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n@@ -517,6 +517,9 @@ ImageData* BaseRenderingContext2D::getIm\n           snapshot->PaintImageForCurrentFrame().GetSkImageInfo().bounds();\n       DCHECK(!bounds.intersect(SkIRect::MakeXYWH(sx, sy, sw, sh)));\n     }\n+    if (read_pixels_successful && RuntimeEnabledFeatures::FingerprintingCanvasImageDataNoiseEnabled()) {\n+      StaticBitmapImage::ShuffleSubchannelColorData(image_data_pixmap.addr(), image_data_pixmap.info(), sx, sy);\n+    }\n   }\n \n   return image_data;\n"
+      "sha256": "3d782cd5af2390ed70387093fe1d80b53aa18071a47e20f11de0aa37f59d75c5",
+      "target_fragment": "diff --git a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n--- a/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n+++ b/third_party/blink/renderer/modules/canvas/canvas2d/base_rendering_context_2d.cc\n@@ -1520,6 +1520,9 @@ ImageData* BaseRenderingContext2D::getIm\n           snapshot->PaintImageForCurrentFrame().GetSkImageInfo().bounds();\n       DCHECK(!bounds.intersect(SkIRect::MakeXYWH(sx, sy, sw, sh)));\n     }\n+    if (read_pixels_successful && RuntimeEnabledFeatures::FingerprintingCanvasImageDataNoiseEnabled()) {\n+      StaticBitmapImage::ShuffleSubchannelColorData(image_data_pixmap.addr(), image_data_pixmap.info());\n+    }\n   }\n \n   return image_data;\n"
     },
     {
       "path": "patches/extra/bromite/fingerprinting-flags-client-rects-and-measuretext.patch",
-      "sha256": "f8afff23b1afe2e0f04a3972282b9be5e9beebb86ce1693141b5df71f20ab857",
-      "target_fragment": "diff --git a/third_party/blink/renderer/platform/graphics/image_data_buffer.cc b/third_party/blink/renderer/platform/graphics/image_data_buffer.cc\n--- a/third_party/blink/renderer/platform/graphics/image_data_buffer.cc\n+++ b/third_party/blink/renderer/platform/graphics/image_data_buffer.cc\n@@ -35,6 +35,7 @@\n #include \"base/compiler_specific.h\"\n #include \"base/memory/ptr_util.h\"\n #include \"third_party/blink/renderer/platform/image-encoders/image_encoder_utils.h\"\n+#include \"third_party/blink/renderer/platform/runtime_enabled_features.h\"\n #include \"third_party/blink/renderer/platform/wtf/text/base64.h\"\n #include \"third_party/blink/renderer/platform/wtf/text/strcat.h\"\n #include \"third_party/skia/include/core/SkImage.h\"\n"
+      "sha256": "e7e081cae2abd72a5a0dfab1a0c41f5f8142bb94c26a169ffb03aeb0c2c158ad",
+      "target_fragment": "diff --git a/third_party/blink/renderer/platform/graphics/image_data_buffer.cc b/third_party/blink/renderer/platform/graphics/image_data_buffer.cc\n--- a/third_party/blink/renderer/platform/graphics/image_data_buffer.cc\n+++ b/third_party/blink/renderer/platform/graphics/image_data_buffer.cc\n@@ -37,6 +37,7 @@\n #include \"base/memory/ptr_util.h\"\n #include \"base/types/optional_util.h\"\n #include \"third_party/blink/renderer/platform/image-encoders/image_encoder_utils.h\"\n+#include \"third_party/blink/renderer/platform/runtime_enabled_features.h\"\n #include \"third_party/blink/renderer/platform/wtf/text/base64.h\"\n #include \"third_party/blink/renderer/platform/wtf/text/strcat.h\"\n #include \"third_party/skia/include/core/SkData.h\"\n"
     }
   ],
-  "source": "https://chromium.googlesource.com/chromium/src/+/refs/tags/153.0.8010.36",
-  "chromium_revision": "507c6ee3e2f3b2ca0e660547e5b9ea4820c67f4c"
+  "source": "https://chromium.googlesource.com/chromium/src/+/refs/tags/159.0.8154.58",
+  "chromium_revision": "dddaafb376caed960222ec039fe068737c3bb2db",
+  "offsets": {
+    "0041": {
+      "2": 1,
+      "3": 1
+    },
+    "0146": {
+      "1": 1058
+    },
+    "0160": {
+      "1": 1002,
+      "2": 1002,
+      "3": 1058
+    },
+    "0161": {
+      "1": 4
+    },
+    "0165": {
+      "1": 1,
+      "2": 41,
+      "3": 41,
+      "4": 1002
+    },
+    "0222": {
+      "2": 644,
+      "3": 644
+    }
+  }
 }

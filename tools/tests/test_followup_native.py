@@ -35,11 +35,15 @@ def native_sources(tmp_path_factory):
         path = directory / evidence["target"]
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(original.encode())
-        apply(directory, patch_path(number))
+        apply(directory, patch_path(number), offsets=EVIDENCE["offsets"].get(number))
         result[number] = path.read_text(encoding="utf-8")
-        apply(directory, patch_path(number), reverse=True)
+        apply(directory, patch_path(number), reverse=True, offsets=EVIDENCE["offsets"].get(number))
         assert path.read_bytes() == original.encode()
     return result
+
+
+def test_evidence_is_for_the_pinned_version():
+    assert EVIDENCE["chromium_version"] == (ROOT / "CHROMIUM_VERSION").read_text().strip()
 
 
 @pytest.mark.parametrize("number", list(EVIDENCE["sources"]))
@@ -51,7 +55,7 @@ def test_patch_roundtrip(native_sources, number):
 def test_independent_pinned_preimage(tmp_path, number):
     root = os.environ.get("CHROMIX_FOLLOWUP_UPSTREAM_ROOT")
     if not root:
-        pytest.skip("independently acquired Chromium 152 source required")
+        pytest.skip("independently acquired Chromium source required")
     evidence = EVIDENCE["sources"][number]
     source = Path(root) / evidence["target"]
     original, mtime = source.read_bytes(), source.stat().st_mtime_ns
@@ -63,8 +67,8 @@ def test_independent_pinned_preimage(tmp_path, number):
     dest = tmp_path / evidence["target"]
     dest.parent.mkdir(parents=True)
     dest.write_bytes(original)
-    apply(tmp_path, patch_path(number))
-    apply(tmp_path, patch_path(number), reverse=True)
+    apply(tmp_path, patch_path(number), offsets=EVIDENCE["offsets"].get(number))
+    apply(tmp_path, patch_path(number), reverse=True, offsets=EVIDENCE["offsets"].get(number))
     assert dest.read_bytes() == original
     assert source.read_bytes() == original and source.stat().st_mtime_ns == mtime
 
