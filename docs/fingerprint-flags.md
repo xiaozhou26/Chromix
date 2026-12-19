@@ -87,6 +87,14 @@ Ordinary launches default to the shared native GPU policy introduced by
 `0158`–`0164` and made the default by `0172`–`0173`. Python and Node no longer
 inject `--ignore-gpu-blocklist`; native driver restrictions and fallback apply.
 
+On Linux, Chromix adds `--enable-unsafe-swiftshader` unless you pass
+`--disable-software-rasterizer`. Chromium 159 otherwise gives pages no WebGL in
+headless mode or on a machine without a GPU. Headless mode then always uses
+SwiftShader, as before 159, even next to a GPU; pass `--enable-gpu` to use the
+GPU. With a window it is only the fallback. Pages see SwiftShader as the
+renderer. Upstream calls the switch unsafe because SwiftShader compiles shaders
+from untrusted pages on the CPU.
+
 Patches `0101`/`0102` and `0147` use the actual drawing buffer's provider metadata
 and unmodified `GL_RENDERER`. ANGLE SwiftShader/WARP/null, Microsoft Basic Render
 Driver and recognized native software renderers suppress overrides, even with

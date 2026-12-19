@@ -1380,6 +1380,10 @@
         {
           "path": "patches/chromium159-additions/0276-webrtc-udp-relay-renderer-switch.patch",
           "sha256": "67ff26e8a9c3ec3b6a96ef5d6e2d8a20bf8ec60aacfe9e7a3545c0daff01f953"
+        },
+        {
+          "path": "patches/chromium159-additions/0277-linux-software-webgl.patch",
+          "sha256": "134453eb267db56062fee16d303b348d72d95572cdb49f43f849c3205597f356"
         }
       ]
     },
@@ -1552,6 +1556,10 @@
         {
           "path": "patches/chromium159-additions/0276-webrtc-udp-relay-renderer-switch.patch",
           "sha256": "67ff26e8a9c3ec3b6a96ef5d6e2d8a20bf8ec60aacfe9e7a3545c0daff01f953"
+        },
+        {
+          "path": "patches/chromium159-additions/0277-linux-software-webgl.patch",
+          "sha256": "134453eb267db56062fee16d303b348d72d95572cdb49f43f849c3205597f356"
         }
       ]
     },
@@ -1716,6 +1724,10 @@
         {
           "path": "patches/chromium159-additions/0276-webrtc-udp-relay-renderer-switch.patch",
           "sha256": "67ff26e8a9c3ec3b6a96ef5d6e2d8a20bf8ec60aacfe9e7a3545c0daff01f953"
+        },
+        {
+          "path": "patches/chromium159-additions/0277-linux-software-webgl.patch",
+          "sha256": "134453eb267db56062fee16d303b348d72d95572cdb49f43f849c3205597f356"
         }
       ]
     }
