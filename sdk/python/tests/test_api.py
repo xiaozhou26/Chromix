@@ -263,6 +263,7 @@ def offline_launch(monkeypatch, tmp_path):
 
 
 def persistent(profile, asynchronous=False, **kwargs):
+    kwargs.setdefault("persist_fingerprint", True)
     if asynchronous:
         async def run():
             context = await api.launch_persistent_context_async(user_data_dir=profile, **kwargs)
@@ -416,6 +417,20 @@ def test_orphan_temporary_file_does_not_block_initialization(tmp_path, offline_l
     seed = fingerprint(persistent(tmp_path))
     assert (tmp_path / SEED_FILE).read_bytes() == f"{seed}\n".encode()
     assert orphan.read_bytes() == b"12"
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+def test_persistent_profile_draws_a_new_fingerprint_per_launch(tmp_path, monkeypatch, offline_launch, asynchronous):
+    values = iter(range(1, 9))
+    monkeypatch.setattr(api.secrets, "randbits", lambda bits: next(values))
+    path = tmp_path / SEED_FILE
+    path.write_bytes(b"77\n")
+    launch = lambda **kw: fingerprint(persistent(tmp_path, asynchronous, persist_fingerprint=False, **kw))
+    assert launch() != launch()
+    assert "77" not in (launch(), launch())
+    assert launch(args=["--fingerprint=42"]) == launch(args=["--fingerprint=42"]) == "42"
+    assert fingerprint(persistent(tmp_path, asynchronous)) == "77"
+    assert all("persist_fingerprint" not in options for options in offline_launch.launches)
 
 
 def test_nonpersistent_launches_keep_per_launch_randomness(tmp_path, monkeypatch, offline_launch):

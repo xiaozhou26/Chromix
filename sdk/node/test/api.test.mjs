@@ -138,10 +138,19 @@ function fingerprint(args) {
 }
 
 async function persistent(userDataDir, options = {}) {
-  const ctx = await fixtureApi.launchPersistentContext({ userDataDir, ...options });
+  const ctx = await fixtureApi.launchPersistentContext({ userDataDir, persistFingerprint: true, ...options });
   await ctx.close();
   return ctx.options.args;
 }
+
+test("persistent profile draws a new fingerprint per launch by default", async (t) => {
+  const profile = offline(t), options = { persistFingerprint: false };
+  const seeds = new Set();
+  for (let i = 0; i < 4; i++) seeds.add(fingerprint(await persistent(profile, options)));
+  assert.equal(seeds.size, 4);
+  assert.equal(existsSync(join(profile, ".chromix-fingerprint-seed")), false);
+  assert.equal(fingerprint(await persistent(profile, { ...options, args: ["--fingerprint=42"] })), "42");
+});
 
 test("persistent profile reuses one seed without rewriting or mutating options", async (t) => {
   const root = offline(t), profile = join(root, "nested", "profile");
@@ -331,7 +340,7 @@ test("separate Node processes converge on the same first seed", { timeout: 30000
     syncBuiltinESMExports();
     globalThis.fetch = async () => { throw new Error("Network attempted"); };
     const api = await import(${JSON.stringify(fixtureUrl)});
-    const ctx = await api.launchPersistentContext({ userDataDir: ${JSON.stringify(profile)} });
+    const ctx = await api.launchPersistentContext({ userDataDir: ${JSON.stringify(profile)}, persistFingerprint: true });
     process.stdout.write(ctx.options.args.find(a => a.startsWith("--fingerprint=")));
     await ctx.close();
     process.disconnect();

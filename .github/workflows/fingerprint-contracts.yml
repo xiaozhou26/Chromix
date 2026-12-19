@@ -104,6 +104,8 @@ jobs:
 
       - name: Lint the complete patch series
         run: python -X utf8 tools/check_patches.py
+      - name: Go SDK
+        run: go -C sdk/go test ./...
       - name: Python, source and extracted-method regression (not native Chromium)
         run: >-
           python -X utf8 -m pytest -q

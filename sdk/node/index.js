@@ -62,7 +62,7 @@ function personaGeometryFor(options) {
   return entry;
 }
 
-export const VERSION = "0.1.5";
+export const VERSION = "0.2.0";
 export const CHROMIUM_VERSION = "152";
 export const CHROMIUM_BUILD_VERSION = BROWSER_VERSION;
 export const DEFAULT_VIEWPORT = { width: 1920, height: 947 };
@@ -672,7 +672,9 @@ export async function launchPersistentContext(options = {}) {
   const chromium = await loadChromium();
   if (!options.userDataDir) throw new Error("launchPersistentContext requires options.userDataDir");
   let args = options.contextOptions?.args ?? options.launchOptions?.args ?? options.args ?? [];
-  if ((options.stealthArgs ?? true) && !args.some((a) => a.split("=", 1)[0] === "--fingerprint")) {
+  // Without a pinned seed every launch is a new identity, saved profile or not.
+  if (options.persistFingerprint && (options.stealthArgs ?? true) &&
+      !args.some((a) => a.split("=", 1)[0] === "--fingerprint")) {
     args = [...args, `--fingerprint=${await profileSeed(options.userDataDir)}`];
   }
   const launchOptions = { ...options.launchOptions };

@@ -29,7 +29,7 @@ Chromix combines source-level Chromium patches with Python and Node.js SDKs. Use
 | Capability | What you can do | Details |
 |---|---|---|
 | Python + Node automation | Launch Chromix through Playwright; use Puppeteer from Node | [Python](sdk/python/README.md), [Node](sdk/node/README.md) |
-| Persistent profiles | Retain cookies/localStorage and reuse a fingerprint seed | [Profile example](#persistent-profiles) |
+| Persistent profiles | Retain cookies/localStorage, optionally with a fixed fingerprint | [Profile example](#persistent-profiles) |
 | Browser identity | Configure UA, platform, locale, timezone, hardware and display properties | [Public flags](docs/fingerprint-flags.md) |
 | Proxy-aware configuration | Use HTTP/HTTPS/SOCKS proxies and optionally derive locale/timezone through GeoIP | [Proxy example](#proxy-and-geoip) |
 | Rendering and media policies | Configure native GPU policy, fonts, audio and codec restrictions | [Backend policies](docs/backend-policy.md) |
@@ -134,7 +134,7 @@ docker run --rm ghcr.io/xiaozhou26/chromix:latest --version
 
 ### Persistent profiles
 
-Use one user-data directory per identity. The SDK stores a seed with the profile so subsequent launches reuse it.
+Every launch gets a new random fingerprint, which stays the same until the browser closes. To keep one fingerprint with a profile, pass `persist_fingerprint=True` (Python) or `persistFingerprint: true` (Node), or pin a seed with `--fingerprint=42`.
 
 ```python
 from chromix import launch_persistent_context
@@ -144,6 +144,7 @@ context = launch_persistent_context(
     headless=False,
     locale="en-US",
     timezone="America/New_York",
+    persist_fingerprint=True,
 )
 try:
     page = context.new_page()
@@ -175,7 +176,7 @@ finally:
 
 Set `CHROMIX_PROXY` to your proxy URL, for example `http://user:pass@proxy.example:8080`. Explicit locale/timezone settings take precedence over GeoIP results. GeoIP makes a metadata request through the effective proxy.
 
-Authenticated SOCKS5 TCP requires a matching patched Chromix binary. WebRTC address presentation and actual traffic routing are separate: changing a candidate IP does not create a UDP tunnel. Read the [WebRTC/proxy contract](docs/fingerprint-flags.md#webrtc-ip-and-proxy-resolution) before relying on a particular network route.
+Authenticated SOCKS5 TCP requires a matching patched Chromix binary. WebRTC address presentation and actual traffic routing are separate: changing a candidate IP does not create a UDP tunnel. From Chromium 159 on, WebRTC UDP behind a `socks5://` proxy uses the proxy's UDP relay when it offers one, and is blocked otherwise. Read the [WebRTC/proxy contract](docs/fingerprint-flags.md#webrtc-ip-and-proxy-resolution) before relying on a particular network route.
 
 ### Input timing and extensions
 
@@ -234,15 +235,14 @@ Then use the usual SDK launch functions. This environment variable works in both
 
 ### Versions and download channels
 
-**Python SDK `152.0.7977.82.post5` and Node SDK `0.1.5` are published.** Their `stable` / `latest` mappings are Linux x64 / ARM64 → `v155.0.8059.39` and Windows x64 / ARM64 → `v154.0.8037.97`. macOS keeps stable `v151.0.7922.173` and latest `v152.0.7977.75`. Earlier post4 / 0.1.4 packages retain Linux `v154.0.8037.97`; upgrade your SDK or select a verified local executable with `CLOAKBROWSER_BINARY_PATH`. Upgrade with `python -m pip install --upgrade chromix` or `npm install @xiaoxiaofeihh/chromix@latest`. SDK package versions remain separate from the browser version.
+**Python SDK `152.0.7977.82.post6`, Node SDK `0.2.0` and Go SDK `v0.1.0` are published.** The Python and Node `stable` / `latest` mappings are Linux x64 / ARM64 → `v155.0.8059.39` and Windows x64 / ARM64 → `v154.0.8037.97`. macOS keeps stable `v151.0.7922.173` and latest `v152.0.7977.75`. Earlier post4 / 0.1.4 packages retain Linux `v154.0.8037.97`; upgrade your SDK or select a verified local executable with `CLOAKBROWSER_BINARY_PATH`. From these Python and Node versions on, a persistent profile gets a new fingerprint on every launch unless you pin it (see [Persistent profiles](#persistent-profiles)). Upgrade with `python -m pip install --upgrade chromix` or `npm install @xiaoxiaofeihh/chromix@latest`. SDK package versions remain separate from the browser version.
 
 These are separate version sources:
 
 | Version source | Version / target | Meaning |
 |---|---|---|
-| `main` Linux / Windows source pins | Chromium `154.0.8037.97` | Main source configuration remains unchanged |
+| `main` source pins (Windows, macOS, Linux) | Chromium `159.0.8154.58` | Not built or released yet; see [Chromium 159 builds](docs/chromium159-builds.md) |
 | Linux 155 build branch | Chromium `155.0.8059.39` | Independent release build; does not upgrade the source pins on `main` |
-| `main` macOS source pin | Chromium `154.0.8037.97` | Build cache from upstream run `37654894671`; existing published downloads remain unchanged until the new build is verified |
 | Container `latest` / `154.0.8037.97` | amd64 / arm64 `154.0.8037.97` | Both architectures use the same release; the old `.57` tag is retained |
 | SDK Linux x64 / ARM64 `stable` / `latest` | [`v155.0.8059.39`](https://github.com/xiaozhou26/Chromix/releases/tag/v155.0.8059.39) | Published in Python `152.0.7977.82.post5` / Node `0.1.5` |
 | SDK Windows x64 `stable` / `latest` | [`v154.0.8037.97`](https://github.com/xiaozhou26/Chromix/releases/tag/v154.0.8037.97) | Published in Python `152.0.7977.82.post3` / Node `0.1.3` |
@@ -293,6 +293,7 @@ When reporting an issue, include OS/architecture, browser version, SDK version, 
 | Choose a feature and configure it | [Feature guide (中文)](docs/features.md) |
 | Use Python / async contexts | [Python SDK](sdk/python/README.md) |
 | Use Node / Playwright / Puppeteer | [Node SDK](sdk/node/README.md) |
+| Open a window from a Go service and wait for a person | [Go SDK](sdk/go/README.md) |
 | Run a Linux container | [Docker](docs/docker.md) |
 | Look up native browser switches | [Fingerprint flags](docs/fingerprint-flags.md) |
 | Understand rendering and media behavior | [Backend policy](docs/backend-policy.md), [Canvas](docs/canvas-chain.md), [GPU](docs/gpu-backend.md) |
@@ -319,6 +320,7 @@ Useful development checks, with the appropriate development dependencies install
 python3 tools/check_patches.py
 python3 -m unittest discover -s tools/tests -v
 npm --prefix sdk/node test
+go -C sdk/go test ./...
 git diff --check
 ```
 

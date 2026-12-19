@@ -197,10 +197,12 @@ def _profile_seed(user_data_dir: str | os.PathLike) -> int:
         os.unlink(temporary)
 
 
-def _persistent_args(user_data_dir, stealth_args, args):
+def _persistent_args(user_data_dir, stealth_args, args, persist_fingerprint=False):
     if not user_data_dir or not os.fspath(user_data_dir):
         raise ValueError("launch_persistent_context requires user_data_dir")
-    if not stealth_args or any(a.split("=", 1)[0] == "--fingerprint" for a in args or []):
+    # Without a pinned seed every launch is a new identity, saved profile or not.
+    if (not persist_fingerprint or not stealth_args or
+            any(a.split("=", 1)[0] == "--fingerprint" for a in args or [])):
         return args
     return list(args or []) + [f"--fingerprint={_profile_seed(user_data_dir)}"]
 
@@ -611,11 +613,16 @@ def launch_persistent_context(user_data_dir: str | os.PathLike,
                               license_key: str | None = None,
                               browser_version: str | None = None,
                               release_channel: str | None = None,
+                              persist_fingerprint: bool = False,
                               **kwargs: Any) -> Any:
-    """Launch with a persistent profile and seed; returns a BrowserContext."""
+    """Launch with a persistent profile; returns a BrowserContext.
+
+    The fingerprint is new on every launch. persist_fingerprint=True reuses the
+    seed saved in the profile; args=["--fingerprint=<seed>"] pins one directly.
+    """
     from playwright.sync_api import sync_playwright
 
-    args = _persistent_args(user_data_dir, stealth_args, args)
+    args = _persistent_args(user_data_dir, stealth_args, args, persist_fingerprint)
     fonts_dir = kwargs.pop("fonts_dir", None)
     binary, chrome_args, proxy_kwargs, geometry = _prepare(
         headless, proxy, args, stealth_args, timezone, locale, geoip,
@@ -717,7 +724,8 @@ async def launch_persistent_context_async(**kw: Any) -> Any:
     from playwright.async_api import async_playwright
 
     user_data_dir = kw.get("user_data_dir")
-    args = _persistent_args(user_data_dir, kw.get("stealth_args", True), kw.get("args"))
+    args = _persistent_args(user_data_dir, kw.get("stealth_args", True), kw.get("args"),
+                            kw.pop("persist_fingerprint", False))
     headless = kw.get("headless", True)
     fonts_dir = kw.get("fonts_dir")
     binary, chrome_args, proxy_kwargs, geometry = _prepare(

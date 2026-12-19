@@ -16,9 +16,11 @@ _INTEGERS = {
     "--fingerprint-taskbar-height": (0, 32768),
     "--fingerprint-storage-quota": (0, ((1 << 63) - 1) // (1024 * 1024)),
 }
-_PREFERENCE_BOOLEANS = {"reduced-motion", "reduced-transparency", "inverted-colors"}
+_PREFERENCE_BOOLEANS = {"reduced-motion", "reduced-transparency", "inverted-colors", "webauthn-uvpaa"}
 _PREFERENCE_INTEGERS = {"max-touch-points": (0, 16), "timer-resolution": (0, 1000),
-                        "audio-seed": (1, (1 << 64) - 1)}
+                        "audio-seed": (1, (1 << 64) - 1),
+                        "microphones": (0, 8), "speakers": (0, 8), "cameras": (0, 8),
+                        "audio-sample-rate": (3000, 768000), "audio-max-channel-count": (1, 32)}
 _PREFERENCE_ENUMS = {
     "gpu-backend": {"native", "compatibility"},
     "pixel-noise": {"native", "seeded"},
@@ -30,6 +32,8 @@ _PREFERENCE_ENUMS = {
     "pointer": {"fine", "coarse", "none"},
     "hover": {"hover", "none"},
     "hdr": {"native"},
+    "media-devices": {"auto", "persona", "native"},
+    "webrtc-udp-proxy": {"socks5", "off"},
     "keyboard-layout": {"native", "us", "en-US"},
 }
 _CODECS = {"codec-h264", "codec-vp8", "codec-vp9", "codec-av1", "codec-hevc"}
@@ -117,6 +121,9 @@ def normalize_fingerprint_args(args, *, final=False):
         elif preference in _PREFERENCE_ENUMS:
             if value not in _PREFERENCE_ENUMS[preference]:
                 raise ValueError(f"{key} requires one of {', '.join(sorted(_PREFERENCE_ENUMS[preference]))}")
+        elif preference == "audio-output-latency":
+            if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", value) or float(value) > 1:
+                raise ValueError(f"{key} requires seconds between 0 and 1")
         elif preference in _CODECS:
             if not _valid_codec(value):
                 raise ValueError(f"{key} requires native, disabled or supported[,smooth][,power-efficient]")

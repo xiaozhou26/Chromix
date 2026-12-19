@@ -89,12 +89,12 @@ test("disabling fingerprint defaults does not discard top-level launch features"
 test("persistent adapter reuses the same profile identity", async t => {
   offline(t);
   const userDataDir = join(root, "persistent");
-  const ctx = await api.launchPersistentContext({ userDataDir });
+  const ctx = await api.launchPersistentContext({ userDataDir, persistFingerprint: true });
   await Promise.all([ctx.close(), ctx.close()]);
   assert.equal(state.closes, 1);
   assert.equal(state.contextCloses, 0);
   const seed = readFileSync(join(userDataDir, ".chromix-fingerprint-seed"), "utf8").trim();
-  const second = await api.launchPersistentContext({ userDataDir });
+  const second = await api.launchPersistentContext({ userDataDir, persistFingerprint: true });
   await second.close();
   assert.ok(state.calls.every(call => call.args.includes(`--fingerprint=${seed}`)));
   assert.ok(state.calls.every(call => call.userDataDir === userDataDir));

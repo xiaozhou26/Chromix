@@ -1,6 +1,6 @@
 {
   "name": "@xiaoxiaofeihh/chromix",
-  "version": "0.1.5",
+  "version": "0.2.0",
   "description": "Drive the Chromix stealth Chromium engine with a CloakBrowser-compatible API.",
   "type": "module",
   "main": "index.js",

@@ -68,7 +68,7 @@ export async function buildLaunchOptions(options = {}) {
   const proxy = validate(options);
   const userDataDir = options.userDataDir ?? options.launchOptions?.userDataDir;
   let args = [...(options.launchOptions?.args ?? options.args ?? [])];
-  if (userDataDir && (options.stealthArgs ?? true) &&
+  if (userDataDir && options.persistFingerprint && (options.stealthArgs ?? true) &&
       !args.some(arg => arg.split("=", 1)[0] === "--fingerprint"))
     args.push(`--fingerprint=${await profileSeed(userDataDir)}`);
   const prepared = { ...options, args, launchOptions: { ...options.launchOptions,

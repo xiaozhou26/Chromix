@@ -112,9 +112,10 @@ Chromium's profile lock. Use a separate directory per independent session.
 | Launch configuration | Seed behavior |
 |---|---|
 | `launch()` / `launchContext()` with defaults | New nonzero random 32-bit seed per launch |
-| Persistent context with defaults | Creates `.chromix-fingerprint-seed` in the profile once, then reuses it |
+| Persistent context with defaults | New random seed per launch too; only cookies and other profile data persist |
+| Persistent context with `persistFingerprint: true` | Creates `.chromix-fingerprint-seed` in the profile once, then reuses it |
 | `args: ['--fingerprint=42']` | Explicit seed wins; does not create or rewrite the seed file |
-| `stealthArgs: false` | No default seed injection or profile seed I/O |
+| `stealthArgs: false` | No default seed injection or profile seed I/O. Chromix 159+ then draws its own seed per launch; pass `--fingerprint=off` for the native fingerprint |
 
 The seed file is one decimal 32-bit value plus a newline, atomically created and
 shared with Python and the Puppeteer adapter. For Playwright persistent contexts,
@@ -172,7 +173,8 @@ backend. With a browser built from patches `0154`–`0157`, the launch SDK also
 supports native SOCKS5 TCP username/password authentication via the high-level
 `proxy` option. Credentials are endpoint-bound in the launch environment, not
 argv or `page.authenticate`; context-specific SOCKS credentials are rejected.
-Unrelated launches scrub inherited auth, including Windows case aliases. UDP ASSOCIATE is not implemented;
+Unrelated launches scrub inherited auth, including Windows case aliases. From Chromium 159 on, WebRTC UDP goes through the
+proxy's UDP ASSOCIATE relay;
 end-to-end validation against a matching native build remains pending.
 SOCKS5/4a metadata lookups use remote
 destination DNS; SOCKS4 uses local IPv4 DNS. Lookup accepts one raw
@@ -263,7 +265,7 @@ try {
 |---|---|
 | `launch(options)` | Native Puppeteer `Browser` |
 | `launchContext(options)` | New isolated `BrowserContext`; close also closes its browser |
-| `launchPersistentContext({ userDataDir, ...options })` | Default persistent context; close closes its browser |
+| `launchPersistentContext({ userDataDir, ...options })` | Default persistent context; close closes its browser. `persistFingerprint: true` keeps its seed |
 | `connect(options)` | Connect to a caller-owned browser; use `browser.disconnect()` to detach |
 | `buildLaunchOptions(options)` | Assemble Puppeteer launch settings without launching |
 
@@ -386,7 +388,8 @@ coverage.
 
 Choose the mechanism that matches your task:
 
-- **Same profile across runs:** use [persistent contexts](#persistent-profiles-and-seeds).
+- **Same profile across runs:** use [persistent contexts](#persistent-profiles-and-seeds), with
+  `persistFingerprint: true` to keep the fingerprint as well.
 - **Playwright session snapshot:** use `storageState` for cookies/localStorage.
   This is a plaintext credential-bearing file, not a full profile or a seed backup.
 - **Encrypted cookies between live contexts/SDKs:** use the migration helpers below.
@@ -504,7 +507,8 @@ Common options include `headless`, `proxy`, `args`, `stealthArgs`, `timezone`,
 
 Defaults claim the native OS persona: `linux`, `windows`, or `macos`.
 Default page viewport geometry is native. Public fingerprint mode supplies
-CPU/RAM 8/8, platform-specific screen/taskbar defaults and a 102400 MiB quota.
+CPU/RAM and screen values picked by the launch seed (fixed 8/8 and platform
+screens before Chromium 159), taskbar defaults and a 102400 MiB quota.
 The older seeded synthetic viewport/hardware pools require explicit
 `args: ['--uxr-synthetic-device-tests=true']` and remain separate test templates.
 
@@ -523,8 +527,8 @@ GPU vendor/renderer, CPU/RAM, screen/taskbar, brand/version/platform version,
 timezone/locale, quota, Windows font metrics, WebRTC IP/auto, noise/off,
 third-party cookies and `FakeShadowRoot` are available through `args`, along
 with GPU mode, restricted fonts, graph audio isolation, millisecond clock
-resolution, codec restrictions and effective CSS/input preferences. Voice tables
-are synthetic fixtures. See the [complete flag contract](../../docs/fingerprint-flags.md)
+resolution, codec restrictions and effective CSS/input preferences. Chromium 159
+adds media devices, the platform authenticator, audio output and WebRTC UDP relay. See the [complete flag contract](../../docs/fingerprint-flags.md)
 for defaults and limitations. Updating this SDK does not add native features
 to an old executable; use a browser rebuilt from the matching patch stack.
 
@@ -669,7 +673,9 @@ or change the built-in channel mapping.
 
 ### Upgrade from this checkout
 
-This checkout uses SDK package version `0.1.5` with the mappings above.
+This checkout uses SDK package version `0.2.0` with the mappings above.
+From this version on, persistent contexts get a new fingerprint on every launch.
+Pass `persistFingerprint: true` to reuse the seed saved in the profile, as before.
 An already installed registry package does not acquire these mappings automatically.
 From the repository root,
 install the updated Node SDK with `npm install ./sdk/node`, then run

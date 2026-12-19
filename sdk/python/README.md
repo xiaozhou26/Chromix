@@ -129,9 +129,10 @@ Chromium's profile lock. Use a separate directory per independent session.
 | Launch configuration | Seed behavior |
 |---|---|
 | `launch()` / `launch_context()` with defaults | New nonzero random 32-bit seed per launch |
-| Persistent context with defaults | Creates `.chromix-fingerprint-seed` in the profile once, then reuses it |
+| Persistent context with defaults | New random seed per launch too; only cookies and other profile data persist |
+| Persistent context with `persist_fingerprint=True` | Creates `.chromix-fingerprint-seed` in the profile once, then reuses it |
 | `args=["--fingerprint=42"]` | Explicit seed wins; does not create or rewrite the seed file |
-| `stealth_args=False` | No default seed injection or profile seed I/O |
+| `stealth_args=False` | No default seed injection or profile seed I/O. Chromix 159+ then draws its own seed per launch; pass `--fingerprint=off` for the native fingerprint |
 
 The seed file is one decimal 32-bit value plus a newline, atomically created and
 shared with the Node SDK. If you choose an explicit seed, supply it on every
@@ -184,7 +185,8 @@ alone does not extend Chromium's proxy backend. A browser rebuilt with patches
 high-level `proxy` option. Endpoint-bound credentials travel in its launch
 environment, not argv or origin HTTP auth. Unrelated launches scrub inherited
 auth, including Windows case aliases; font environment merging cannot restore
-it. UDP ASSOCIATE is not implemented; end-to-end validation against a matching
+it. From Chromium 159 on, WebRTC UDP goes through the
+proxy's UDP ASSOCIATE relay; end-to-end validation against a matching
 native build remains pending.
 SOCKS5/4a metadata lookups resolve destination names at the proxy; SOCKS4 uses local
 IPv4 DNS. Single raw `--proxy-server` routes are supported for lookup;
@@ -244,7 +246,8 @@ native patches needed by the options you use.
 
 Choose the mechanism that matches your task:
 
-- **Same profile across runs:** use [persistent contexts](#persistent-profiles-and-seeds).
+- **Same profile across runs:** use [persistent contexts](#persistent-profiles-and-seeds), with
+  `persist_fingerprint=True` to keep the fingerprint as well.
 - **Playwright session snapshot:** use `storage_state` for cookies/localStorage.
   This is a plaintext credential-bearing file, not a full profile or a seed backup.
 - **Encrypted cookies between live contexts/SDKs:** use the migration helpers below.
@@ -413,7 +416,8 @@ claim about detection outcomes or advanced behavioral simulation.
 
 Defaults claim the native OS persona: `linux`, `windows`, or `macos`, with native
 context viewport geometry. The browser's public fingerprint mode supplies
-CPU/RAM 8/8, platform-specific screen/taskbar defaults and a 102400 MiB quota. The older seeded synthetic
+CPU/RAM and screen values picked by the launch seed (fixed 8/8 and platform
+screens before Chromium 159), taskbar defaults and a 102400 MiB quota. The older seeded synthetic
 viewport/hardware pools require `args=["--uxr-synthetic-device-tests=true"]`;
 that separate test mode retains deterministic cross-SDK templates. Explicit
 viewport options still win outside measured mode.
@@ -434,7 +438,8 @@ hardware concurrency, device memory, screen/taskbar, brand/version/platform
 version, timezone/locale, storage quota, Windows font metrics, WebRTC IP/auto,
 noise/off, third-party cookies and `FakeShadowRoot`. Backend policy flags add
 GPU mode, restricted fonts, graph audio isolation, clock resolution, codec
-restrictions and effective CSS/input preferences. Voice tables are synthetic fixtures.
+restrictions and effective CSS/input preferences. Chromium 159 adds
+media devices, the platform authenticator, audio output and WebRTC UDP relay.
 See the [complete flag contract](../../docs/fingerprint-flags.md) for defaults
 and native-versus-SDK boundaries. These source changes require a rebuilt browser;
 updating this Python package alone does not upgrade an older executable.
@@ -584,7 +589,9 @@ or change the built-in channel mapping.
 
 ### Upgrade from this checkout
 
-This checkout uses SDK package version `152.0.7977.82.post5` with the mappings above.
+This checkout uses SDK package version `152.0.7977.82.post6` with the mappings above.
+From this version on, persistent contexts get a new fingerprint on every launch.
+Pass `persist_fingerprint=True` to reuse the seed saved in the profile, as before.
 An already installed registry package does not acquire these mappings automatically.
 From the repository root,
 install the updated Python SDK with `python -m pip install --upgrade ./sdk/python`,

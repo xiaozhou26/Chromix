@@ -136,7 +136,10 @@ def test_equivalent_proxy_endpoints_keep_high_level_credentials(raw, configured)
     'gpu-backend=native', 'audio-render=isolated', 'audio-seed=18446744073709551615',
     'pointer=fine', 'hover=none', 'color-scheme=dark', 'forced-colors=active',
     'preferred-contrast=less', 'keyboard-layout=native', 'codec-h264=disabled',
-    'codec-av1=native', 'codec-vp9=supported,smooth,power-efficient'])
+    'codec-av1=native', 'codec-vp9=supported,smooth,power-efficient',
+    'media-devices=persona', 'microphones=0', 'speakers=2', 'cameras=8', 'webauthn-uvpaa=false',
+    'webrtc-udp-proxy=socks5', 'webrtc-udp-proxy=off', 'audio-sample-rate=48000',
+    'audio-output-latency=0.024', 'audio-max-channel-count=2'])
 def test_backend_options_have_matching_public_and_native_syntax(prefix, flag):
     args = [prefix + flag]
     assert normalize_fingerprint_args(args) == args
@@ -146,7 +149,10 @@ def test_backend_options_have_matching_public_and_native_syntax(prefix, flag):
     'max-touch-points=17', 'audio-seed=0', 'audio-seed=18446744073709551616', 'audio-render=noise',
     'gpu-backend=software', 'hdr=high', 'color-scheme=auto', 'codec-h264=smooth',
     'codec-h264=supported,', 'codec-vp8= supported', 'codec-vp9=supported,unknown',
-    'keyboard-layout=us', 'font-policy=restricted'])
+    'keyboard-layout=us', 'font-policy=restricted',
+    'media-devices=fake', 'cameras=9', 'microphones=-1', 'webauthn-uvpaa=maybe', 'webrtc-udp-proxy=http',
+    'audio-sample-rate=2999', 'audio-sample-rate=48k', 'audio-output-latency=1.5', 'audio-output-latency=',
+    'audio-max-channel-count=0'])
 def test_backend_invalid_values_fail_before_launch(flag):
     for prefix in ('--fingerprint-', '--uxr-'):
         with pytest.raises(ValueError):

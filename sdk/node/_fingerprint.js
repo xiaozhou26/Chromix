@@ -11,9 +11,10 @@ const INTEGERS = new Map([
   ["--fingerprint-taskbar-height", [0n, 32768n]],
   ["--fingerprint-storage-quota", [0n, ((1n << 63n) - 1n) / 1048576n]],
 ]);
-const PREFERENCE_BOOLEANS = new Set(["reduced-motion", "reduced-transparency", "inverted-colors"]);
+const PREFERENCE_BOOLEANS = new Set(["reduced-motion", "reduced-transparency", "inverted-colors", "webauthn-uvpaa"]);
 const PREFERENCE_INTEGERS = new Map([["max-touch-points", [0n, 16n]], ["timer-resolution", [0n, 1000n]],
-  ["audio-seed", [1n, (1n << 64n) - 1n]]]);
+  ["audio-seed", [1n, (1n << 64n) - 1n]], ["microphones", [0n, 8n]], ["speakers", [0n, 8n]], ["cameras", [0n, 8n]],
+  ["audio-sample-rate", [3000n, 768000n]], ["audio-max-channel-count", [1n, 32n]]]);
 const PREFERENCE_ENUMS = new Map(Object.entries({
   "gpu-backend": ["native", "compatibility"],
   "pixel-noise": ["native", "seeded"],
@@ -23,6 +24,7 @@ const PREFERENCE_ENUMS = new Map(Object.entries({
   "preferred-contrast": ["more", "less", "no-preference"],
   "forced-colors": ["active", "none", "true", "false", "1", "0"],
   pointer: ["fine", "coarse", "none"], hover: ["hover", "none"], hdr: ["native"],
+  "media-devices": ["auto", "persona", "native"], "webrtc-udp-proxy": ["socks5", "off"],
   "keyboard-layout": ["native", "us", "en-US"],
 }));
 const CODECS = new Set(["codec-h264", "codec-vp8", "codec-vp9", "codec-av1", "codec-hevc"]);
@@ -102,6 +104,9 @@ export function normalizeFingerprintArgs(args = [], { final = false } = {}) {
     } else if (PREFERENCE_ENUMS.has(preference)) {
       if (!PREFERENCE_ENUMS.get(preference).includes(value))
         throw new Error(`${key} requires one of ${PREFERENCE_ENUMS.get(preference).join(", ")}`);
+    } else if (preference === "audio-output-latency") {
+      if (!/^[0-9]+(?:\.[0-9]+)?$/.test(value) || Number(value) > 1)
+        throw new Error(`${key} requires seconds between 0 and 1`);
     } else if (CODECS.has(preference)) {
       if (!validCodec(value))
         throw new Error(`${key} requires native, disabled or supported[,smooth][,power-efficient]`);
