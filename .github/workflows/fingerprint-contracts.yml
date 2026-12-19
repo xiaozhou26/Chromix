@@ -55,7 +55,10 @@ jobs:
       PYTHONUTF8: '1'
       PYTHONIOENCODING: utf-8
     steps:
+      # Historical selection contracts read files out of earlier commits.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -64,6 +67,11 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: sdk/node/package-lock.json
+      # The version the platform builds pin; the macOS image has no Go.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.1'
+          cache: false
 
       # The frozen Intel stage6 tests run the release route, which the real
       # macOS builds give GNU timeout from coreutils. Expose that one tool: the
@@ -81,11 +89,27 @@ jobs:
           "$tools/timeout" --version | grep -F 'GNU coreutils'
           echo "$tools" >> "$GITHUB_PATH"
 
+      # The image's LLVM 20 is older than its MSVC library accepts (STL1000).
+      # Use the official release, with its own sanitizer runtimes.
       - name: Native test tools on Windows
         if: runner.os == 'Windows'
         shell: pwsh
+        env:
+          LLVM_VERSION: 22.1.8
+          LLVM_SHA256: 16e5709785fef73c854646241c4a92c5cd574318d1b33c63330dd7721903e55c
         run: |
-          'C:\Program Files\LLVM\bin' >> $env:GITHUB_PATH
+          $ErrorActionPreference = 'Stop'
+          $installer = Join-Path $env:RUNNER_TEMP 'llvm.exe'
+          $llvm = Join-Path $env:RUNNER_TEMP 'llvm'
+          curl.exe -fsSL --retry 5 --retry-all-errors -o $installer "https://github.com/llvm/llvm-project/releases/download/llvmorg-$env:LLVM_VERSION/LLVM-$env:LLVM_VERSION-win64.exe"
+          if ($LASTEXITCODE) { throw 'LLVM download failed' }
+          if ((Get-FileHash $installer -Algorithm SHA256).Hash -ne $env:LLVM_SHA256) { throw 'LLVM hash mismatch' }
+          7z x -y "-o$llvm" $installer bin lib\clang | Select-Object -Last 5
+          if ($LASTEXITCODE) { throw 'LLVM extraction failed' }
+          $version = (& "$llvm\bin\clang++.exe" --version) -join "`n"
+          $version
+          if ($LASTEXITCODE -or -not $version.Contains("clang version $env:LLVM_VERSION")) { throw 'unexpected clang++' }
+          "$llvm\bin" >> $env:GITHUB_PATH
           'C:\Program Files\Git\usr\bin' >> $env:GITHUB_PATH
 
       - name: Install SDK test dependencies (no browser download)
