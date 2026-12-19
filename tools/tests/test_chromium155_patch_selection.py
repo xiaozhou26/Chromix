@@ -290,7 +290,10 @@ def test_windows155_historical_225_selection_identity(tmp_path):
     revision = "b8821cd2f782ca4da9b998b437fc3acb09cb3fea"
     repo = tmp_path / "historical"
     repo.mkdir()
-    raw = subprocess.run([shutil.which("git"), "-C", str(ROOT), "archive", revision],
+    # git archive converts line endings like a checkout; a Windows host must read
+    # the same LF bytes as the others, because the selection key hashes them.
+    raw = subprocess.run([shutil.which("git"), "-c", "core.autocrlf=false", "-c", "core.eol=lf",
+                          "-C", str(ROOT), "archive", revision],
                          check=True, capture_output=True).stdout
     with tarfile.open(fileobj=io.BytesIO(raw)) as archive:
         archive.extractall(repo, filter="data")
