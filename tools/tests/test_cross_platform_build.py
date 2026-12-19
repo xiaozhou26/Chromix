@@ -99,7 +99,7 @@ class CrossPlatformBuildRegressionTest(unittest.TestCase):
                 self.assertIn("go version", verify["run"])
                 self.assertIn('test "$(go env GOVERSION)" = go1.27.1', verify["run"])
                 mac_tools = next(step for step in steps if step.get("name") == "Install macOS build tools")
-                self.assertEqual(mac_tools["run"], "brew install ninja coreutils gpatch zstd")
+                self.assertEqual(mac_tools["run"], "bash build/macos/install-tools.sh")
 
     def test_posix_resolves_platform_version_before_cache_and_runtime(self):
         import yaml

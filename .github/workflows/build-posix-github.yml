@@ -314,7 +314,7 @@ jobs:
       # Chromium supplies clang; Homebrew supplies the remaining build tools.
       - name: Install macOS build tools
         if: runner.os == 'macOS'
-        run: brew install ninja coreutils gpatch zstd
+        run: bash build/macos/install-tools.sh
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -1086,7 +1086,7 @@ jobs:
       # Chromium supplies clang; Homebrew supplies the remaining build tools.
       - name: Install macOS build tools
         if: runner.os == 'macOS'
-        run: brew install ninja coreutils gpatch zstd
+        run: bash build/macos/install-tools.sh
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -1653,7 +1653,7 @@ jobs:
       # Chromium supplies clang; Homebrew supplies the remaining build tools.
       - name: Install macOS build tools
         if: runner.os == 'macOS'
-        run: brew install ninja coreutils gpatch zstd
+        run: bash build/macos/install-tools.sh
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -2220,7 +2220,7 @@ jobs:
       # Chromium supplies clang; Homebrew supplies the remaining build tools.
       - name: Install macOS build tools
         if: runner.os == 'macOS'
-        run: brew install ninja coreutils gpatch zstd
+        run: bash build/macos/install-tools.sh
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -2787,7 +2787,7 @@ jobs:
       # Chromium supplies clang; Homebrew supplies the remaining build tools.
       - name: Install macOS build tools
         if: runner.os == 'macOS'
-        run: brew install ninja coreutils gpatch zstd
+        run: bash build/macos/install-tools.sh
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -3354,7 +3354,7 @@ jobs:
       # Chromium supplies clang; Homebrew supplies the remaining build tools.
       - name: Install macOS build tools
         if: runner.os == 'macOS'
-        run: brew install ninja coreutils gpatch zstd
+        run: bash build/macos/install-tools.sh
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -3921,7 +3921,7 @@ jobs:
       # Chromium supplies clang; Homebrew supplies the remaining build tools.
       - name: Install macOS build tools
         if: runner.os == 'macOS'
-        run: brew install ninja coreutils gpatch zstd
+        run: bash build/macos/install-tools.sh
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -4488,7 +4488,7 @@ jobs:
       # Chromium supplies clang; Homebrew supplies the remaining build tools.
       - name: Install macOS build tools
         if: runner.os == 'macOS'
-        run: brew install ninja coreutils gpatch zstd
+        run: bash build/macos/install-tools.sh
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

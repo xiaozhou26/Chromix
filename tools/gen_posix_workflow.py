@@ -208,7 +208,7 @@ MAC_STEPS = """      - name: Select compatible Xcode
       # Chromium supplies clang; Homebrew supplies the remaining build tools.
       - name: Install macOS build tools
         if: runner.os == 'macOS'
-        run: brew install ninja coreutils gpatch zstd
+        run: bash build/macos/install-tools.sh
 """
 
 NODE_PY = """      - name: Set up Node.js
