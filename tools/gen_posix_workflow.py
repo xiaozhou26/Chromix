@@ -720,6 +720,27 @@ def auxiliary_steps(text: str) -> str:
                                   "        continue-on-error: ${{ " + COMPILE_RELEASE + " }}\n        uses: actions/upload-artifact@v4")
 
 
+def retried_uploads(stage: int) -> str:
+    """Upload each checkpoint part again when its first upload breaks off.
+
+    upload-artifact does not resume, so one dropped connection used to discard a
+    whole stage. The retry has its own artifact name, as an unfinished upload may
+    still hold the first one; the next stage's part* pattern matches both.
+    """
+    marker = "      - name: Upload tree part "
+    result = []
+    for block in (auxiliary_steps(UPLOAD_PARTS) % {"stage": stage}).split(marker)[1:]:
+        part, rest = block.split("\n", 1)
+        condition, rest = rest.split("\n", 1)
+        policy, rest = rest.split("\n", 1)
+        result.append(f"{marker}{part}\n        id: tree_part_{part}\n{condition}\n"
+                      f"        continue-on-error: true\n{rest}")
+        result.append(f"      - name: Retry upload of tree part {part}\n"
+                      f"        if: ${{{{ !cancelled() && steps.tree_part_{part}.outcome == 'failure' }}}}\n"
+                      f"{policy}\n" + rest.replace(f"-part{part}\n", f"-part{part}-retry\n"))
+    return "".join(result)
+
+
 def job(stage: int, first_stage: int = 1) -> str:
     needs = f"posix-{stage - 1}" if stage > first_stage else None
     # Job titles also carry GHA expressions; build them without f-strings.
@@ -1013,7 +1034,7 @@ def job(stage: int, first_stage: int = 1) -> str:
     parts.append(LINUX_FAILURE % {"stage": stage})
     parts.append(auxiliary_steps(SNAPSHOT_ENSURE) % {"stage": stage})
     parts.append("\n")
-    parts.append(auxiliary_steps(UPLOAD_PARTS) % {"stage": stage})
+    parts.append(retried_uploads(stage))
     parts.append(FINAL_UPLOADS.replace("if: steps.stage.outputs.finished == 'true'", "if: " + LEGACY_FINISHED
                                       ).replace("if: always()", "if: always() && !(" + COMPILE_RELEASE + ")") % {"stage": stage})
     return "".join(parts)

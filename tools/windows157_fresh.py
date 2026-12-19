@@ -229,12 +229,12 @@ def latest_snapshot(client, repository: str, run_id: int, arch: str, sha: str,
         raise ValueError("fresh snapshot producer identity mismatch")
     artifacts = client.items(f"/actions/runs/{run_id}/artifacts", "artifacts")
     candidates = {}
-    pattern = re.compile(rf"win-{arch}-{release.major}-tree-s([1-9]|1[0-2])-attempt-([1-9][0-9]*)-part([1-4])")
+    pattern = re.compile(rf"win-{arch}-{release.major}-tree-s([1-9]|1[0-2])-attempt-([1-9][0-9]*)-part([1-4])(-retry)?")
     for item in artifacts:
         match = pattern.fullmatch(item.get("name", ""))
         if match:
-            stage, attempt, part = map(int, match.groups())
-            candidates.setdefault((attempt, stage), []).append((part, item))
+            stage, attempt, part = map(int, match.groups()[:3])
+            candidates.setdefault((attempt, stage), []).append((part, item, bool(match[4])))
     for (attempt, stage), parts in sorted(candidates.items(), reverse=True):
         if attempt > run.get("run_attempt", 0):
             continue
@@ -249,10 +249,16 @@ def latest_snapshot(client, repository: str, run_id: int, arch: str, sha: str,
             return len(matches) == 1 and matches[0].get("conclusion") == "success"
         if not passed("Ensure build tree snapshot") or not all(passed(f"Upload tree part {n}") for n in range(1, 5)):
             continue
-        parts.sort(key=lambda pair: pair[0])
-        if [part for part, _ in parts] != list(range(1, len(parts) + 1)):
+        # A part's first upload may fail without failing its step; its retry may not.
+        retries = {step.get("name"): step.get("conclusion") for step in steps
+                   if step.get("name", "").startswith("Retry upload of tree part ")}
+        if (any(result not in ("skipped", "success") for result in retries.values())
+                or any(retry and not passed(f"Retry upload of tree part {part}") for part, _, retry in parts)):
             continue
-        selected = [item for _, item in parts]
+        parts.sort(key=lambda entry: entry[0])
+        if [part for part, _, _ in parts] != list(range(1, len(parts) + 1)):
+            continue
+        selected = [item for _, item, _ in parts]
         if any(item.get("expired") is not False or not isinstance(item.get("size_in_bytes"), int)
                or item["size_in_bytes"] <= 0 or not re.fullmatch(r"sha256:[0-9a-f]{64}", item.get("digest", ""))
                or item.get("workflow_run", {}).get("id") != run_id

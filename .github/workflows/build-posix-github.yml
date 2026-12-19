@@ -843,8 +843,9 @@ jobs:
           fi
 
       - name: Upload tree part 1
+        id: tree_part_1
         if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
-        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s1-attempt-${{ github.run_attempt }}-part1
@@ -852,9 +853,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 2
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 1
+        if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s1-attempt-${{ github.run_attempt }}-part1-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-1/p1/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 2
+        id: tree_part_2
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s1-attempt-${{ github.run_attempt }}-part2
@@ -862,9 +874,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 3
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 2
+        if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s1-attempt-${{ github.run_attempt }}-part2-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-1/p2/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 3
+        id: tree_part_3
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s1-attempt-${{ github.run_attempt }}-part3
@@ -872,12 +895,33 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 4
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 3
+        if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
         uses: actions/upload-artifact@v4
         with:
+          name: ${{ inputs.artifact }}-tree-s1-attempt-${{ github.run_attempt }}-part3-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-1/p3/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 4
+        id: tree_part_4
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
           name: ${{ inputs.artifact }}-tree-s1-attempt-${{ github.run_attempt }}-part4
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-1/p4/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Retry upload of tree part 4
+        if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s1-attempt-${{ github.run_attempt }}-part4-retry
           path: ${{ runner.temp }}/chromix-build/.snapshot-stage-1/p4/
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
@@ -1410,8 +1454,9 @@ jobs:
           fi
 
       - name: Upload tree part 1
+        id: tree_part_1
         if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
-        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s2-attempt-${{ github.run_attempt }}-part1
@@ -1419,9 +1464,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 2
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 1
+        if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s2-attempt-${{ github.run_attempt }}-part1-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-2/p1/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 2
+        id: tree_part_2
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s2-attempt-${{ github.run_attempt }}-part2
@@ -1429,9 +1485,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 3
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 2
+        if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s2-attempt-${{ github.run_attempt }}-part2-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-2/p2/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 3
+        id: tree_part_3
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s2-attempt-${{ github.run_attempt }}-part3
@@ -1439,12 +1506,33 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 4
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 3
+        if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
         uses: actions/upload-artifact@v4
         with:
+          name: ${{ inputs.artifact }}-tree-s2-attempt-${{ github.run_attempt }}-part3-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-2/p3/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 4
+        id: tree_part_4
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
           name: ${{ inputs.artifact }}-tree-s2-attempt-${{ github.run_attempt }}-part4
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-2/p4/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Retry upload of tree part 4
+        if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s2-attempt-${{ github.run_attempt }}-part4-retry
           path: ${{ runner.temp }}/chromix-build/.snapshot-stage-2/p4/
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
@@ -1977,8 +2065,9 @@ jobs:
           fi
 
       - name: Upload tree part 1
+        id: tree_part_1
         if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
-        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s3-attempt-${{ github.run_attempt }}-part1
@@ -1986,9 +2075,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 2
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 1
+        if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s3-attempt-${{ github.run_attempt }}-part1-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-3/p1/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 2
+        id: tree_part_2
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s3-attempt-${{ github.run_attempt }}-part2
@@ -1996,9 +2096,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 3
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 2
+        if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s3-attempt-${{ github.run_attempt }}-part2-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-3/p2/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 3
+        id: tree_part_3
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s3-attempt-${{ github.run_attempt }}-part3
@@ -2006,12 +2117,33 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 4
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 3
+        if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
         uses: actions/upload-artifact@v4
         with:
+          name: ${{ inputs.artifact }}-tree-s3-attempt-${{ github.run_attempt }}-part3-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-3/p3/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 4
+        id: tree_part_4
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
           name: ${{ inputs.artifact }}-tree-s3-attempt-${{ github.run_attempt }}-part4
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-3/p4/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Retry upload of tree part 4
+        if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s3-attempt-${{ github.run_attempt }}-part4-retry
           path: ${{ runner.temp }}/chromix-build/.snapshot-stage-3/p4/
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
@@ -2544,8 +2676,9 @@ jobs:
           fi
 
       - name: Upload tree part 1
+        id: tree_part_1
         if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
-        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s4-attempt-${{ github.run_attempt }}-part1
@@ -2553,9 +2686,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 2
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 1
+        if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s4-attempt-${{ github.run_attempt }}-part1-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-4/p1/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 2
+        id: tree_part_2
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s4-attempt-${{ github.run_attempt }}-part2
@@ -2563,9 +2707,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 3
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 2
+        if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s4-attempt-${{ github.run_attempt }}-part2-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-4/p2/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 3
+        id: tree_part_3
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s4-attempt-${{ github.run_attempt }}-part3
@@ -2573,12 +2728,33 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 4
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 3
+        if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
         uses: actions/upload-artifact@v4
         with:
+          name: ${{ inputs.artifact }}-tree-s4-attempt-${{ github.run_attempt }}-part3-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-4/p3/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 4
+        id: tree_part_4
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
           name: ${{ inputs.artifact }}-tree-s4-attempt-${{ github.run_attempt }}-part4
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-4/p4/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Retry upload of tree part 4
+        if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s4-attempt-${{ github.run_attempt }}-part4-retry
           path: ${{ runner.temp }}/chromix-build/.snapshot-stage-4/p4/
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
@@ -3111,8 +3287,9 @@ jobs:
           fi
 
       - name: Upload tree part 1
+        id: tree_part_1
         if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
-        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s5-attempt-${{ github.run_attempt }}-part1
@@ -3120,9 +3297,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 2
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 1
+        if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s5-attempt-${{ github.run_attempt }}-part1-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-5/p1/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 2
+        id: tree_part_2
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s5-attempt-${{ github.run_attempt }}-part2
@@ -3130,9 +3318,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 3
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 2
+        if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s5-attempt-${{ github.run_attempt }}-part2-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-5/p2/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 3
+        id: tree_part_3
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s5-attempt-${{ github.run_attempt }}-part3
@@ -3140,12 +3339,33 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 4
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 3
+        if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
         uses: actions/upload-artifact@v4
         with:
+          name: ${{ inputs.artifact }}-tree-s5-attempt-${{ github.run_attempt }}-part3-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-5/p3/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 4
+        id: tree_part_4
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
           name: ${{ inputs.artifact }}-tree-s5-attempt-${{ github.run_attempt }}-part4
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-5/p4/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Retry upload of tree part 4
+        if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s5-attempt-${{ github.run_attempt }}-part4-retry
           path: ${{ runner.temp }}/chromix-build/.snapshot-stage-5/p4/
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
@@ -3678,8 +3898,9 @@ jobs:
           fi
 
       - name: Upload tree part 1
+        id: tree_part_1
         if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
-        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s6-attempt-${{ github.run_attempt }}-part1
@@ -3687,9 +3908,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 2
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 1
+        if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s6-attempt-${{ github.run_attempt }}-part1-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-6/p1/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 2
+        id: tree_part_2
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s6-attempt-${{ github.run_attempt }}-part2
@@ -3697,9 +3929,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 3
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 2
+        if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s6-attempt-${{ github.run_attempt }}-part2-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-6/p2/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 3
+        id: tree_part_3
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s6-attempt-${{ github.run_attempt }}-part3
@@ -3707,12 +3950,33 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 4
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 3
+        if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
         uses: actions/upload-artifact@v4
         with:
+          name: ${{ inputs.artifact }}-tree-s6-attempt-${{ github.run_attempt }}-part3-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-6/p3/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 4
+        id: tree_part_4
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
           name: ${{ inputs.artifact }}-tree-s6-attempt-${{ github.run_attempt }}-part4
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-6/p4/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Retry upload of tree part 4
+        if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s6-attempt-${{ github.run_attempt }}-part4-retry
           path: ${{ runner.temp }}/chromix-build/.snapshot-stage-6/p4/
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
@@ -4245,8 +4509,9 @@ jobs:
           fi
 
       - name: Upload tree part 1
+        id: tree_part_1
         if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
-        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s7-attempt-${{ github.run_attempt }}-part1
@@ -4254,9 +4519,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 2
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 1
+        if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s7-attempt-${{ github.run_attempt }}-part1-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-7/p1/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 2
+        id: tree_part_2
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s7-attempt-${{ github.run_attempt }}-part2
@@ -4264,9 +4540,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 3
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 2
+        if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s7-attempt-${{ github.run_attempt }}-part2-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-7/p2/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 3
+        id: tree_part_3
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s7-attempt-${{ github.run_attempt }}-part3
@@ -4274,12 +4561,33 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 4
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 3
+        if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
         uses: actions/upload-artifact@v4
         with:
+          name: ${{ inputs.artifact }}-tree-s7-attempt-${{ github.run_attempt }}-part3-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-7/p3/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 4
+        id: tree_part_4
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
           name: ${{ inputs.artifact }}-tree-s7-attempt-${{ github.run_attempt }}-part4
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-7/p4/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Retry upload of tree part 4
+        if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s7-attempt-${{ github.run_attempt }}-part4-retry
           path: ${{ runner.temp }}/chromix-build/.snapshot-stage-7/p4/
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
@@ -4812,8 +5120,9 @@ jobs:
           fi
 
       - name: Upload tree part 1
+        id: tree_part_1
         if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
-        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s8-attempt-${{ github.run_attempt }}-part1
@@ -4821,9 +5130,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 2
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 1
+        if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s8-attempt-${{ github.run_attempt }}-part1-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-8/p1/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 2
+        id: tree_part_2
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s8-attempt-${{ github.run_attempt }}-part2
@@ -4831,9 +5151,20 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 3
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 2
+        if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s8-attempt-${{ github.run_attempt }}-part2-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-8/p2/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 3
+        id: tree_part_3
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact }}-tree-s8-attempt-${{ github.run_attempt }}-part3
@@ -4841,12 +5172,33 @@ jobs:
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
           compression-level: 0
-      - name: Upload tree part 4
-        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+      - name: Retry upload of tree part 3
+        if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
         continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
         uses: actions/upload-artifact@v4
         with:
+          name: ${{ inputs.artifact }}-tree-s8-attempt-${{ github.run_attempt }}-part3-retry
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-8/p3/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Upload tree part 4
+        id: tree_part_4
+        if: ${{ !cancelled() && ((always() && inputs.platform == 'macos' && steps.stage.outcome == 'failure' && steps.stage.outputs.mac157_failed_checkpoint == 'true') || steps.stage.outputs.upload_snapshot == 'true' || steps.runtime_checkpoint.outputs.upload_snapshot == 'true' || (inputs.platform == 'linux' && steps.linux_runtime_checkpoint.outputs.upload_snapshot == 'true')) && steps.checkpoint.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
           name: ${{ inputs.artifact }}-tree-s8-attempt-${{ github.run_attempt }}-part4
+          path: ${{ runner.temp }}/chromix-build/.snapshot-stage-8/p4/
+          if-no-files-found: warn
+          retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}
+          compression-level: 0
+      - name: Retry upload of tree part 4
+        if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+        continue-on-error: ${{ inputs.platform == 'macos' && steps.stage.outputs.finished == 'true' && steps.stage.outputs.release_policy == 'macos-compile-release' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}-tree-s8-attempt-${{ github.run_attempt }}-part4-retry
           path: ${{ runner.temp }}/chromix-build/.snapshot-stage-8/p4/
           if-no-files-found: warn
           retention-days: ${{ inputs.platform == 'macos' && 14 || 3 }}

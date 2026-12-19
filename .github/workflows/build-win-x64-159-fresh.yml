@@ -138,11 +138,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s1-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s1-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s1-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -156,11 +178,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s1-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s1-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s1-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -250,11 +294,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s2-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s2-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s2-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -268,11 +334,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s2-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s2-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s2-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -362,11 +450,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s3-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s3-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s3-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -380,11 +490,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s3-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s3-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s3-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -474,11 +606,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s4-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s4-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s4-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -492,11 +646,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s4-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s4-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s4-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -586,11 +762,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s5-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s5-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s5-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -604,11 +802,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s5-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s5-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s5-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -698,11 +918,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s6-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s6-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s6-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -716,11 +958,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s6-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s6-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s6-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -810,11 +1074,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s7-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s7-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s7-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -828,11 +1114,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s7-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s7-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s7-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -922,11 +1230,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s8-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s8-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s8-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -940,11 +1270,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s8-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s8-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s8-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -1034,11 +1386,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s9-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s9-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s9-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -1052,11 +1426,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s9-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s9-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s9-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -1146,11 +1542,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s10-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s10-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s10-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -1164,11 +1582,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s10-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s10-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s10-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -1258,11 +1698,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s11-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s11-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s11-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -1276,11 +1738,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s11-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s11-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s11-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14
@@ -1370,11 +1854,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_1
+      continue-on-error: true
+    - name: Retry upload of tree part 1
+      if: ${{ !cancelled() && steps.tree_part_1.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s12-attempt-${{ github.run_attempt }}-part1-retry
+        path: C:\parts\p1\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 2
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s12-attempt-${{ github.run_attempt }}-part2
+        path: C:\parts\p2\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_2
+      continue-on-error: true
+    - name: Retry upload of tree part 2
+      if: ${{ !cancelled() && steps.tree_part_2.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s12-attempt-${{ github.run_attempt }}-part2-retry
         path: C:\parts\p2\*
         if-no-files-found: warn
         retention-days: 14
@@ -1388,11 +1894,33 @@ jobs:
         if-no-files-found: warn
         retention-days: 14
         compression-level: 0
+      id: tree_part_3
+      continue-on-error: true
+    - name: Retry upload of tree part 3
+      if: ${{ !cancelled() && steps.tree_part_3.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s12-attempt-${{ github.run_attempt }}-part3-retry
+        path: C:\parts\p3\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
     - name: Upload tree part 4
       if: ${{ always() && steps.stage.outputs.snapshot_safe == 'true' && steps.stage.outputs.finished != 'true' }}
       uses: actions/upload-artifact@v4
       with:
         name: win-x64-159-tree-s12-attempt-${{ github.run_attempt }}-part4
+        path: C:\parts\p4\*
+        if-no-files-found: warn
+        retention-days: 14
+        compression-level: 0
+      id: tree_part_4
+      continue-on-error: true
+    - name: Retry upload of tree part 4
+      if: ${{ !cancelled() && steps.tree_part_4.outcome == 'failure' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: win-x64-159-tree-s12-attempt-${{ github.run_attempt }}-part4-retry
         path: C:\parts\p4\*
         if-no-files-found: warn
         retention-days: 14

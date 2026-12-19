@@ -122,6 +122,10 @@ def validate(client, repository: str, run_id: int, stage: int, attempt: int, arc
         raise ValueError("donor stage has no verified checkpoint")
     if any(steps.get(f"Upload tree part {index}") != "success" for index in range(1, 5)):
         raise ValueError("donor checkpoint upload set is incomplete")
+    # A part's first upload may fail without failing its step; its retry may not.
+    if any(steps.get(f"Retry upload of tree part {index}") not in (None, "skipped", "success")
+           for index in range(1, 5)):
+        raise ValueError("donor checkpoint upload retry failed")
     artifact_platform = "mac" if platform == "macos" else platform
     prefix = f"chromix-{artifact_platform}-{arch}-tree-s{stage}-attempt-{attempt}-part"
     artifacts = [item for item in client.items(f"/actions/runs/{run_id}/artifacts", "artifacts")
@@ -133,6 +137,10 @@ def validate(client, repository: str, run_id: int, stage: int, attempt: int, arc
     by_part = {}
     for item in artifacts:
         suffix = item["name"][len(prefix):]
+        if suffix.endswith("-retry"):
+            suffix = suffix.removesuffix("-retry")
+            if steps.get(f"Retry upload of tree part {suffix}") != "success":
+                raise ValueError("snapshot upload retry did not succeed")
         if suffix not in ("1", "2", "3", "4") or suffix in by_part:
             raise ValueError("invalid or duplicate snapshot part")
         if item.get("expired") is not False or not isinstance(item.get("size_in_bytes"), int) or item["size_in_bytes"] <= 0:

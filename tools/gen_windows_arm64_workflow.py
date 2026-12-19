@@ -148,6 +148,21 @@ def workflow():
     return result
 
 
+def retried_upload(step, part):
+    """Let an upload fail once and return the step that repeats it.
+
+    upload-artifact does not resume, so one dropped connection would discard the
+    stage. The retry has its own artifact name, as an unfinished upload may still
+    hold the first one; the next stage's part* pattern matches both.
+    """
+    retry = deepcopy(step)
+    step.update({'id': f'tree_part_{part}', 'continue-on-error': True})
+    retry['name'] = f'Retry upload of tree part {part}'
+    retry['if'] = f"${{{{ !cancelled() && steps.tree_part_{part}.outcome == 'failure' }}}}"
+    retry['with']['name'] += '-retry'
+    return retry
+
+
 def fresh_workflow(arch, major=156):
     """Keep each explicit source authorization separate from historical entries."""
     if major not in (156, 157, 159) or major == 157 and arch != "x64":
@@ -228,6 +243,8 @@ if ($LASTEXITCODE -ne 0) {{ throw 'Snapshot download/digest verification failed'
 ''' + fresh_extract() + (append_patches(arch) if major == 159 else '')})
                 continue
             steps.append(step)
+            if major == 159 and label.startswith('Upload tree part'):
+                steps.append(retried_upload(step, part))
             if label == 'Download tree from previous stage':
                 steps.append({'name': 'Restore preserved source and output', 'shell': 'powershell', 'run': fresh_extract()})
         job['steps'] = steps
