@@ -10,7 +10,7 @@ name: build-win-x64-159-fresh
       resume_run_id:
         type: string
         default: ''
-        description: 'After failure: donor run containing the latest valid same-SHA preserved tree; never fresh fallback.'
+        description: 'After failure: donor run containing the latest valid preserved tree; never fresh fallback.'
       compile_jobs:
         type: string
         default: auto
@@ -76,7 +76,22 @@ jobs:
 
         if ($LASTEXITCODE -ne 0) { throw ''Preserved tree restore failed'' }
 
-        Remove-Item -LiteralPath C:\restore -Recurse -Force'
+        Remove-Item -LiteralPath C:\restore -Recurse -Force
+
+        $donor = (Get-Content "$env:RUNNER_TEMP\windows159-snapshot.json" -Raw | ConvertFrom-Json).head_sha
+
+        & git fetch --no-tags --depth 1 origin $donor
+
+        if ($LASTEXITCODE -ne 0) { throw ''Donor commit is unavailable'' }
+
+        & git worktree add --detach "$env:RUNNER_TEMP\chromix-previous-repo" $donor
+
+        if ($LASTEXITCODE -ne 0) { throw ''Donor checkout failed'' }
+
+        python tools/append159_patches.py --workdir C:\c\chromix --previous-repo "$env:RUNNER_TEMP\chromix-previous-repo"
+        --platform windows --arch x64
+
+        if ($LASTEXITCODE -ne 0) { throw ''Preserved tree cannot be carried forward'' }'
     - name: Verify native process-tree cleanup
       shell: powershell
       timeout-minutes: 5

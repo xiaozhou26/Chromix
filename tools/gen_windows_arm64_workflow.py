@@ -164,7 +164,8 @@ def fresh_workflow(arch, major=156):
         'use_upstream_cache': {'type': 'boolean', 'default': True,
                                'description': f'Set false explicitly to authorize this Windows{major} fresh/native-PGO2 path.'},
         'resume_run_id': {'type': 'string', 'default': '',
-                          'description': 'After failure: donor run containing the latest valid same-SHA preserved tree; never fresh fallback.'},
+                          'description': 'After failure: donor run containing the latest valid '
+                                         + ('' if major == 159 else 'same-SHA ') + 'preserved tree; never fresh fallback.'},
         'compile_jobs': {'type': 'string', 'default': 'auto'},
     }}}
     result['concurrency']['group'] = name + '-${{ github.ref }}'
@@ -224,7 +225,7 @@ def fresh_workflow(arch, major=156):
 if ($LASTEXITCODE -ne 0) {{ throw 'No valid preserved snapshot; refusing fresh fallback' }}
 python tools/download_windows_snapshot.py --manifest "$env:RUNNER_TEMP\\windows{major}-snapshot.json" --destination C:\\restore --report "$env:RUNNER_TEMP\\windows{major}-download.json"
 if ($LASTEXITCODE -ne 0) {{ throw 'Snapshot download/digest verification failed' }}
-''' + fresh_extract()})
+''' + fresh_extract() + (append_patches(arch) if major == 159 else '')})
                 continue
             steps.append(step)
             if label == 'Download tree from previous stage':
@@ -466,6 +467,17 @@ if (Test-Path C:\\c\\chromix) { throw 'Refusing to overwrite existing source/out
 & 7z.exe x C:\\restore\\tree.7z.001 -oC:\\c -y
 if ($LASTEXITCODE -ne 0) { throw 'Preserved tree restore failed' }
 Remove-Item -LiteralPath C:\\restore -Recurse -Force'''
+
+
+def append_patches(arch):
+    return f'''
+$donor = (Get-Content "$env:RUNNER_TEMP\\windows159-snapshot.json" -Raw | ConvertFrom-Json).head_sha
+& git fetch --no-tags --depth 1 origin $donor
+if ($LASTEXITCODE -ne 0) {{ throw 'Donor commit is unavailable' }}
+& git worktree add --detach "$env:RUNNER_TEMP\\chromix-previous-repo" $donor
+if ($LASTEXITCODE -ne 0) {{ throw 'Donor checkout failed' }}
+python tools/append159_patches.py --workdir C:\\c\\chromix --previous-repo "$env:RUNNER_TEMP\\chromix-previous-repo" --platform windows --arch {arch}
+if ($LASTEXITCODE -ne 0) {{ throw 'Preserved tree cannot be carried forward' }}'''
 
 
 def render_fresh(arch, major=156):

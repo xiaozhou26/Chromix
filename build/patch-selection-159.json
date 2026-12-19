@@ -1364,6 +1364,10 @@
         {
           "path": "patches/chromium159-additions/0272-persona-launch-switches.patch",
           "sha256": "89f8e7177d9bfb3e0090ae3a0004765bdb465cb4f9f53b0f09f989fca634cec6"
+        },
+        {
+          "path": "patches/chromium159-additions/0273-speech-voice-string-api.patch",
+          "sha256": "02e4192346953356d93eb987a1d878dc701bf8e39916dba53a3077537683538f"
         }
       ]
     },
@@ -1520,6 +1524,10 @@
         {
           "path": "patches/chromium159-additions/0272-persona-launch-switches.patch",
           "sha256": "89f8e7177d9bfb3e0090ae3a0004765bdb465cb4f9f53b0f09f989fca634cec6"
+        },
+        {
+          "path": "patches/chromium159-additions/0273-speech-voice-string-api.patch",
+          "sha256": "02e4192346953356d93eb987a1d878dc701bf8e39916dba53a3077537683538f"
         }
       ]
     },
@@ -1668,6 +1676,10 @@
         {
           "path": "patches/chromium159-additions/0272-persona-launch-switches.patch",
           "sha256": "89f8e7177d9bfb3e0090ae3a0004765bdb465cb4f9f53b0f09f989fca634cec6"
+        },
+        {
+          "path": "patches/chromium159-additions/0273-speech-voice-string-api.patch",
+          "sha256": "02e4192346953356d93eb987a1d878dc701bf8e39916dba53a3077537683538f"
         }
       ]
     }

@@ -211,10 +211,17 @@ def probe(src: Path, arch: str, release: Release = WINDOWS157) -> None:
 
 def latest_snapshot(client, repository: str, run_id: int, arch: str, sha: str,
                     release: Release = WINDOWS157) -> dict:
-    """Select only a complete same-SHA checkpoint; never fall back to fresh."""
+    """Select only a complete checkpoint of this commit; never fall back to fresh.
+
+    Chromium 159 also takes one from an earlier commit of main:
+    append159_patches.py then proves that only appended patches separate them.
+    """
     identity(arch, release)
     workflow = f"build-win-{arch}-{release.major}-fresh"
     run = client.get(f"/actions/runs/{run_id}")
+    if (release.major == "159" and run.get("head_branch") == "main"
+            and re.fullmatch(r"[0-9a-f]{40}", run.get("head_sha") or "")):
+        sha = run["head_sha"]
     if (run.get("id") != run_id or run.get("head_sha") != sha or run.get("status") != "completed"
             or run.get("event") != "workflow_dispatch"
             or run.get("path") != f".github/workflows/{workflow}.yml"

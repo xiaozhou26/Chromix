@@ -337,7 +337,12 @@ RESUME_STEPS = """      - name: Validate selected POSIX checkpoint
           RECOVERY_EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          test "$CACHE_REQUIRED" = true
+          # Linux159 has no upstream cache; its checkpoints come from source builds.
+          if [ "$BUILD_PLATFORM:$CHROMIUM_VERSION" = linux:159.0.8154.58 ]; then
+            test "$CACHE_REQUIRED" = false
+          else
+            test "$CACHE_REQUIRED" = true
+          fi
           if [ "$BUILD_PLATFORM" = linux ] && [ '${{ inputs.arch }}' = x64 ] &&
              [ "$RECOVERY_EVENT" = workflow_dispatch ] &&
              [ "$SNAPSHOT_RUN_ID" = 38149695142 ] && [ "$SNAPSHOT_STAGE" = 2 ] &&
@@ -452,6 +457,12 @@ RESUME_STEPS = """      - name: Validate selected POSIX checkpoint
               --previous-repo "$GITHUB_WORKSPACE/.chromix-previous-repo" --repo "$GITHUB_WORKSPACE" \\
               --arch '${{ inputs.arch }}' --origin "${RUNNER_TEMP}/chromix-logs/snapshot-origin.json" \\
               --download-report "${RUNNER_TEMP}/chromix-logs/snapshot-download.json" \\
+              2>&1 | tee "${RUNNER_TEMP}/chromix-logs/snapshot-migration.log"
+          elif [ "$CHROMIUM_VERSION" = 159.0.8154.58 ]; then
+            test -z '${{ inputs.resume_migration }}'
+            python3 tools/append159_patches.py --workdir "$WORK" \\
+              --previous-repo "$GITHUB_WORKSPACE/.chromix-previous-repo" \\
+              --repo "$GITHUB_WORKSPACE" --platform '${{ inputs.platform }}' --arch '${{ inputs.arch }}' \\
               2>&1 | tee "${RUNNER_TEMP}/chromix-logs/snapshot-migration.log"
           else
             test -z '${{ inputs.resume_migration }}'

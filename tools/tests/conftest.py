@@ -30,6 +30,8 @@ FROZEN = {
     "test_linux157_arm64_pvt_link": {
         "test_binding_rejects_each_profile_identity_drift",
         "test_parent_review_is_required"},
+    "test_linux157_upload": {
+        "test_generated_all_stages_match_and_native_gates_unchanged"},
     "test_linux157_x64_storage": {
         "test_parent_review_is_required_before_profile_switch",
         "test_profile_binding_rejects_each_identity_change"},

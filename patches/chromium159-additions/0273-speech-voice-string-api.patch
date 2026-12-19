@@ -1,0 +1,14 @@
+diff --git a/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc b/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc
+--- a/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc
++++ b/third_party/blink/renderer/modules/speech/uxr_speech_synthesis.cc
+@@ -294,8 +294,8 @@
+       override {
+     auto item = std::make_unique<Item>();
+     item->client.Bind(std::move(client), task_runner_);
+-    const bool remote = utterance->voice.StartsWith("Google ") ||
+-                        utterance->voice.StartsWith(String::FromUtf8("Google\u00A0"));
++    const bool remote = utterance->voice.starts_with("Google ") ||
++                        utterance->voice.starts_with(String::FromUtf8("Google\u00A0"));
+     // The network voices fetch their audio first and report no boundaries.
+     item->delay = base::Milliseconds(remote ? 350 : 100);
+     item->events = Timeline(utterance->text, utterance->rate, !remote);

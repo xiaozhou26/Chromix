@@ -18,13 +18,22 @@ Linux 不用上游缓存：上游产物写死了它容器里的绝对路径和�
 
 ## 补丁
 
-原 224 个基础补丁及各历史版本清单字节不变。159 有 58 个重基的覆盖补丁，加上各平台附加补丁后：Windows 265、macOS 261、Linux 259。哈希由 `build/patch-selection-159.json` 和 `patches/chromium159/manifest.json` 固定。
+原 224 个基础补丁及各历史版本清单字节不变。159 有 58 个重基的覆盖补丁，加上各平台附加补丁后：Windows 266、macOS 262、Linux 260。哈希由 `build/patch-selection-159.json` 和 `patches/chromium159/manifest.json` 固定。
 
 ```bash
 python3 patches/chromium159-verification/verify.py
 ```
 
 该脚本在官方源文件上依次应用 core、平台和 Chromix 补丁，再完整反向、正向各一遍，六种情形（三平台 × 是否做域名替换）的结果记录在 `patches/chromium159-verification/verified.json`。
+
+`0273` 修正 `0266` 中写错的字符串函数名（首次编译发现），单独追加而不改旧补丁，这样已编译的检查点可以接着用。
+
+### 从检查点续编
+
+修复只追加补丁时，`tools/append159_patches.py` 把旧提交的检查点推进到当前补丁列表：旧补丁、源码版本和准备脚本必须逐字节不变，只应用新增补丁，其余文件保留时间戳，Ninja 只重编受影响的部分。改动旧补丁则必须从头编译。
+
+- Linux / macOS：`build-{linux,macos}-{x64,arm64}.yml` 填 `resume_run_id`、`resume_tree_stage`、`resume_attempt` 和完整的 `resume_artifact_ids`；Linux 仍要 `use_upstream_cache=false`，macOS 仍要 `true`。
+- Windows：`build-win-{x64,arm64}-159-fresh.yml` 填 `resume_run_id`，自动选该次运行最后一个完整检查点。
 
 ## 行为变化
 
