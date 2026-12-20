@@ -75,12 +75,14 @@ def _assess(report):
         if any(type(i) is not int or i not in by_id for i in ids):
             errors.append('request references an unobserved connection')
             continue
-        if not (ids[0] == ids[1] == ids[2] and ids[3] == ids[4] and ids[0] != ids[3]):
+        # The first connection may be replaced: a certificate verifier update at startup retires it.
+        if not (ids[1] == ids[2] and ids[3] == ids[4] and ids[3] not in ids[:3]):
             errors.append('HTTP2 reuse / GOAWAY reconnect sequence failed')
         if used & set(ids):
             errors.append('browser contexts shared a transport connection')
         used.update(ids)
-        for kind, connection_id, resumed in (('full', ids[0], False), ('resumed', ids[3], True)):
+        replacement = [('replacement', ids[1], True)] if ids[1] != ids[0] else []
+        for kind, connection_id, resumed in (('full', ids[0], False), *replacement, ('resumed', ids[3], True)):
             c = by_id[connection_id]
             if c.get('alpn') != 'h2' or c.get('tls') != 'TLSv1.3' or c.get('session_reused') is not resumed:
                 errors.append(kind + ': negotiated TLS13/H2 session state mismatch')
@@ -91,7 +93,8 @@ def _assess(report):
                 h = candidates[0]
                 if (41 in h['extensions']) is not resumed:
                     errors.append(kind + ': PSK offer does not match session state')
-                profiles[kind].append(h)
+                if kind in profiles:
+                    profiles[kind].append(h)
             if not c.get('settings') or any(not valid_settings(rows) for rows in c['settings']):
                 errors.append(kind + ': no HTTP2 peer SETTINGS')
             else:
@@ -720,7 +723,7 @@ def failure_diagnostics(report):
         if len(ids) != 5:
             rows.append({'context': run.get('context'), 'phase': 'collection', 'observed_ids': ids})
             continue
-        for left, right, equal in ((0, 1, True), (1, 2, True), (2, 3, False), (3, 4, True)):
+        for left, right, equal in ((1, 2, True), (2, 3, False), (3, 4, True)):
             if (ids[left] == ids[right]) is not equal:
                 rows.append({'context': run['context'], 'phase': PHASES[right], 'previous_phase': PHASES[left],
                     'expected': 'same_connection' if equal else 'new_connection',

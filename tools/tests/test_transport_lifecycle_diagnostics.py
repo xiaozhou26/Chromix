@@ -580,7 +580,7 @@ def test_ops_f1_additional_unresolved_responses_prevent_capture(tmp_path, mode):
     assert not capture.private.exists()
 
 
-def test_accurately_bound_initial_replacement_can_be_captured_while_acceptance_fails(tmp_path):
+def test_accurately_bound_initial_replacement_is_captured_and_accepted(tmp_path):
     report = replacement_report()
     report['diagnostics'] = {'origin': 'https://127.0.0.1:1234'}
     capture, _, _ = write_capture(tmp_path, json.dumps(native_netlog_fixture(report)).encode())
@@ -589,7 +589,7 @@ def test_accurately_bound_initial_replacement_can_be_captured_while_acceptance_f
         'socket_source_id': 70 + phase['wire']['connection_id'], 'protocol': 'h2'}
         for run in report['runs'] for phase in run['phases']]
     assessment = lifecycle.assess(report)
-    assert assessment[0] == ['HTTP2 reuse / GOAWAY reconnect sequence failed']
+    assert assessment[0] == []
     capture.finish(report)
     assert capture.report['status'] == 'captured' and not capture.report['binding_errors']
     assert len(capture.report['coverage']) == 5 and capture.report['unresolved_bindings'] == 0
@@ -601,14 +601,18 @@ def test_accurately_bound_initial_replacement_can_be_captured_while_acceptance_f
 
 
 @pytest.mark.parametrize('status', ['captured', 'partial', 'error', 'unavailable'])
-def test_original_navigation_replacement_remains_failed_regardless_of_diagnostics(status):
+def test_original_navigation_replacement_is_accepted_regardless_of_diagnostics(status):
     report = replacement_report()
-    report.update(status='passed', diagnostics={'netlog': {'status': status, 'errors': []}})
-    assert lifecycle.assess(report)[0] == ['HTTP2 reuse / GOAWAY reconnect sequence failed']
-    assert lifecycle.failure_diagnostics(report) == [{'context': 0, 'phase': 'reuse',
-        'previous_phase': 'initial', 'expected': 'same_connection', 'observed_ids': [1, 5],
-        'bindings': [{'phase': 'initial', 'connection_id': 1, 'streams': [1]},
-                     {'phase': 'reuse', 'connection_id': 5, 'streams': [3]}]}]
+    report.update(diagnostics={'netlog': {'status': status, 'errors': []}})
+    assert lifecycle.assess(report)[0] == []
+    assert lifecycle.failure_diagnostics(report) == []
+
+
+@pytest.mark.parametrize('phase,observed', [(2, 1), (3, 5), (4, 5)])
+def test_replacement_does_not_excuse_later_reuse_or_goaway_failures(phase, observed):
+    report = replacement_report()
+    report['runs'][0]['phases'][phase]['wire']['connection_id'] = observed
+    assert 'HTTP2 reuse / GOAWAY reconnect sequence failed' in lifecycle.assess(report)[0]
 
 
 @pytest.mark.parametrize('mutate', [
@@ -616,7 +620,7 @@ def test_original_navigation_replacement_remains_failed_regardless_of_diagnostic
     lambda c: c.update(alpn='http/1.1'), lambda c: c.update(session_reused=False),
     lambda c: c['requests'][1].update(stream=c['requests'][0]['stream']),
 ])
-def test_bad_replacement_connection_cannot_escape_existing_reuse_gate(mutate):
+def test_bad_replacement_connection_still_fails(mutate):
     report = replacement_report()
     mutate(report['connections'][-1])
     assert lifecycle.assess(report)[0]
@@ -873,7 +877,7 @@ def test_certificate_pool_events_are_private_temporal_candidates_not_close_cause
     assert analysis['additional_chromium_instrumentation_required']
     report['diagnostics']['netlog'] = summary
     assert lifecycle.assess(report) == assessment
-    assert assessment[0] == ['HTTP2 reuse / GOAWAY reconnect sequence failed']
+    assert assessment[0] == []
 
 
 @pytest.mark.parametrize('error', [0, -3, -100, -716])

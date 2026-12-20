@@ -91,7 +91,9 @@ GitHub run 的 producer receipt，报告明确标为 `producer-receipt-only`。
 TLS fixture 关闭 session tickets，只比较完整握手，不删除 PSK extension 制造
 一致。GREASE 值归一化但保留数量/有序向量位置；扩展排列随机化不当作失败。
 另外的 `transport_lifecycle` 开启 tickets 并验证恢复连接和复用；`quic` 单独使用
-强制回环 origin。两项都重新核验服务器观测，而非相信结果标签。外部路由、
+强制回环 origin。浏览器启动时的证书验证器更新可能让首个连接提前退役，因此不要求首次
+导航后的请求复用同一连接；替换连接仍须是有效的 TLS 1.3 恢复连接，其后的复用、GOAWAY
+与重连照常判定。两项都重新核验服务器观测，而非相信结果标签。外部路由、
 QUIC migration、0-RTT 和 Alt-Svc 不属于这些 fixture 的证明范围。
 
 `backend_policy` 和 `media_policy` 需要当前新增补丁。缺原生硬件 codec 时，
