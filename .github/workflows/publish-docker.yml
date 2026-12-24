@@ -18,8 +18,8 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/xiaozhou26/chromix
-  AMD64_VERSION: 154.0.8037.97
-  ARM64_VERSION: 154.0.8037.97
+  AMD64_VERSION: 159.0.8154.58
+  ARM64_VERSION: 159.0.8154.58
 
 jobs:
   build:

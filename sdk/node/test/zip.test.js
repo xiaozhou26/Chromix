@@ -93,6 +93,10 @@ function mockRelease(t, plat, bytes, failure = "") {
   return urls;
 }
 
+// The built-in browser version; mac-x64 waits for its 159 asset.
+const defaultVersion = (plat, channel = "stable") => plat !== "mac-x64" ? "159.0.8154.58"
+  : channel === "latest" ? "152.0.7977.75" : "151.0.7922.173";
+
 function mockPlatform(t, platform, arch) {
   const descriptors = Object.fromEntries(["platform", "arch"].map((key) => [key, Object.getOwnPropertyDescriptor(process, key)]));
   Object.defineProperty(process, "platform", { value: platform, configurable: true });
@@ -114,7 +118,7 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
   ["darwin", "x64", "mac-x64"], ["darwin", "arm64", "mac-arm64"]]) {
   test(`ZIP download, public API and cache: ${plat}`, async (t) => {
     mockPlatform(t, platform, arch);
-    const tag = plat.startsWith("linux-") ? "v155.0.8059.39" : plat.startsWith("win-") ? "v154.0.8037.97" : "v151.0.7922.173";
+    const tag = `v${defaultVersion(plat)}`;
     const urls = mockRelease(t, plat, zipFixture(bundle(plat)));
     assert.equal(binary.resolvePlatform(), plat);
     assert.equal(api.binaryInfo(options).installed, false);
@@ -241,7 +245,7 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
 for (const missing of ["launcher", "binary", "directory", "external-link"]) {
   test(`public API rejects incomplete ${plat} cache: ${missing}`, { skip: missing === "external-link" && process.platform === "win32" }, async (t) => {
     mockPlatform(t, platform, arch);
-    const tag = plat.startsWith("linux-") ? "v155.0.8059.39" : plat.startsWith("win-") ? "v154.0.8037.97" : "v151.0.7922.173";
+    const tag = `v${defaultVersion(plat)}`;
     const root = join(cache, tag, plat);
     const launcher = join(root, binary.ASSETS[plat].launcher), chrome = binary.binaryPath(plat, root);
     mkdirSync(dirname(chrome), { recursive: true });
@@ -265,7 +269,7 @@ for (const failure of ["", "http"]) {
   test(`Windows cache isolation without architecture fallback: ${plat} ${channel} ${failure || "success"}`, async (t) => {
     mockPlatform(t, "win32", arch);
     const options = { releaseChannel: channel };
-    const tag = "v154.0.8037.97";
+    const tag = "v159.0.8154.58";
     const otherRoot = join(cache, tag, other);
     mkdirSync(join(otherRoot, "chromix"), { recursive: true });
     writeFileSync(join(otherRoot, "chromix", "chromix.cmd"), "other launcher");
@@ -305,7 +309,7 @@ for (const [arch, plat] of [["x64", "win-x64"], ["arm64", "win-arm64"]]) {
       });
     }
     mockRelease(t, plat, zipFixture(bundle(plat)));
-    const tag = "v154.0.8037.97";
+    const tag = "v159.0.8154.58";
     const launch = await api.buildLaunchOptions({ ...options, stealthArgs: false });
     assert.equal(launch.executablePath, join(cache, tag, plat, "chromix", "chrome.exe"));
     assert.deepEqual(launch.args.filter((arg) => arg.startsWith("--uxr-widevine-cdm=")),
@@ -358,8 +362,7 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
     test(`platform channel, install and CLI agree: ${plat} ${channel || "default"}`, async (t) => {
       mockPlatform(t, platform, arch);
       process.env.CLOAKBROWSER_RELEASE_CHANNEL = channel;
-      const version = plat.startsWith("linux-") ? "155.0.8059.39" : plat.startsWith("win-") ? "154.0.8037.97" :
-        channel === "latest" ? "152.0.7977.75" : "151.0.7922.173";
+      const version = defaultVersion(plat, channel);
       const urls = mockRelease(t, plat, zipFixture(bundle(plat)));
       assert.equal(api.binaryInfo().version, version);
       assert.equal(api.binaryInfo().channel, channel || "stable");
@@ -394,9 +397,9 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
       writeFileSync(oldChrome, "old browser");
       writeFileSync(join(oldRoot, binary.ASSETS[plat].launcher), "old launcher");
       const urls = mockRelease(t, plat, zipFixture(bundle(plat)));
-      const promoted = ["linux-x64", "linux-arm64", "win-x64", "win-arm64"].includes(plat);
+      const promoted = plat !== "mac-x64";
       assert.equal(api.binaryInfo({ releaseChannel: channel }).installed, !promoted);
-      const selectedTag = plat.startsWith("linux-") ? "v155.0.8059.39" : promoted ? "v154.0.8037.97" : oldTag;
+      const selectedTag = promoted ? "v159.0.8154.58" : oldTag;
       assert.equal(await api.ensureBinary({ releaseChannel: channel }), binary.binaryPath(plat, join(cache, selectedTag, plat)));
       assert.equal(urls.length, promoted ? 2 : 0);
       assert.equal(await api.ensureBinary({ browserVersion: oldTag }), oldChrome);
@@ -434,6 +437,15 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
         await assert.rejects(api.ensureBinary({ browserVersion: version }), /Unsupported browser version/);
       }
     }
+    for (const version of ["159", "v159"]) {
+      if (plat !== "mac-x64") {
+        const info = api.binaryInfo({ browserVersion: version });
+        assert.deepEqual([info.version, info.channel], ["159.0.8154.58", "stable"]);
+      } else {
+        assert.throws(() => api.binaryInfo({ browserVersion: version }), /Unsupported browser version/);
+        await assert.rejects(api.ensureBinary({ browserVersion: version }), /Unsupported browser version/);
+      }
+    }
     for (const version of ["15", "999", "152.0", "../154.0.8037.97"]) {
       assert.throws(() => api.binaryInfo({ browserVersion: version }), /Unsupported browser version/);
       await assert.rejects(api.ensureBinary({ browserVersion: version }), /Unsupported browser version/);
@@ -455,7 +467,7 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
     process.env.CLOAKBROWSER_BINARY_PATH = local;
     assert.equal(await api.ensureBinary({ browserVersion: "invalid", releaseChannel: "invalid" }), local);
     const info = api.binaryInfo();
-    assert.equal(info.version, plat.startsWith("linux-") ? "155.0.8059.39" : plat.startsWith("win-") ? "154.0.8037.97" : "151.0.7922.173");
+    assert.equal(info.version, defaultVersion(plat));
     assert.equal(info.installed, false);
     assert.equal(info.path, null);
     rmSync(local);
@@ -466,8 +478,8 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
     test(`update requires newer platform asset: ${plat} ${scenario}`, async (t) => {
       mockPlatform(t, platform, arch);
       process.env.CLOAKBROWSER_RELEASE_CHANNEL = "latest";
-      const current = plat.startsWith("linux-") ? "155.0.8059.39" : plat.startsWith("win-") ? "154.0.8037.97" : "152.0.7977.75";
-      let candidate = scenario === "matching" ? "156.0.1.2" : "154.0.8037.97";
+      const current = defaultVersion(plat, "latest");
+      let candidate = scenario === "linux-only" ? "159.0.8154.58" : "160.0.1.2";
       if (scenario === "older") candidate = "151.0.7922.173";
       if (scenario === "invalid") candidate = "not-a-version";
       t.mock.method(globalThis, "fetch", async (url) => {
@@ -481,7 +493,7 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
         updateAvailable: scenario === "matching",
       });
       assert.equal((await api.checkForUpdate({ browserVersion: "155.0.1.2", releaseChannel: "stable" })).currentVersion,
-        plat.startsWith("linux-") ? "155.0.8059.39" : plat.startsWith("win-") ? "154.0.8037.97" : "151.0.7922.173");
+        defaultVersion(plat));
     });
   }
 }
@@ -497,13 +509,13 @@ for (const [channel, oldTag] of [["stable", "v151.0.7922.173"], ["latest", "v152
     const urls = mockRelease(t, plat, Buffer.alloc(0), "http");
     await assert.rejects(api.ensureBinary({ releaseChannel: channel }), /download failed: 404/);
     const info = api.binaryInfo({ releaseChannel: channel });
-    assert.equal(info.version, "154.0.8037.97");
+    assert.equal(info.version, "159.0.8154.58");
     assert.equal(info.installed, false);
     assert.equal(info.path, null);
     assert.equal(await api.ensureBinary({ browserVersion: oldTag }), oldChrome);
     assert.equal(readFileSync(oldChrome, "utf8"), "old browser");
     assert.deepEqual(urls, [`${host}/chromix-${plat}.zip`]);
-    assert.deepEqual(readdirSync(join(cache, "v154.0.8037.97")), []);
+    assert.deepEqual(readdirSync(join(cache, "v159.0.8154.58")), []);
   });
 }
 
@@ -542,14 +554,14 @@ test("updates use exact environment and per-call versions", async (t) => {
 
 
 for (const [arch, plat] of [["x64", "linux-x64"], ["arm64", "linux-arm64"]])
-for (const version of ["155", "v155", "155.0.8059.39", "v155.0.8059.39", "154", "v154"]) {
+for (const version of ["159", "v159", "v159.0.8154.58", "155", "v155", "155.0.8059.39", "v155.0.8059.39", "154", "v154"]) {
   test(`Linux release selector installs exact tag: ${plat} ${version}`, async (t) => {
     mockPlatform(t, "linux", arch);
-    const expected = version.replace(/^v/, "") === "154" ? "154.0.8037.97" : "155.0.8059.39";
+    const expected = { 154: "154.0.8037.97", 155: "155.0.8059.39", 159: "159.0.8154.58" }[version.replace(/^v/, "").slice(0, 3)];
     process.env.CLOAKBROWSER_VERSION = version;
     const info = api.binaryInfo();
     assert.equal(info.version, expected);
-    assert.equal(info.channel, ["155", "v155"].includes(version) ? "stable" : null);
+    assert.equal(info.channel, ["159", "v159"].includes(version) ? "stable" : null);
     const urls = mockRelease(t, plat, zipFixture(bundle(plat)));
     assert.equal(await api.ensureBinary(), binary.binaryPath(plat, join(cache, `v${expected}`, plat)));
     assert.equal(api.binaryInfo().installed, true);

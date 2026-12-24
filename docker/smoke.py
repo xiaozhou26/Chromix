@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import uuid
 
-VERSIONS = {"amd64": "154.0.8037.97", "arm64": "154.0.8037.97"}
+VERSIONS = {"amd64": "159.0.8154.58", "arm64": "159.0.8154.58"}
 ROOT = Path(__file__).resolve().parent
 MARKER = '<p id="result">chromix-docker-js-ok</p>'
 

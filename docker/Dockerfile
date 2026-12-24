@@ -44,9 +44,9 @@ ENTRYPOINT ["/usr/local/bin/chromix"]
 CMD ["--version"]
 
 FROM runtime AS runtime-amd64
-LABEL org.opencontainers.image.version="154.0.8037.97"
+LABEL org.opencontainers.image.version="159.0.8154.58"
 
 FROM runtime AS runtime-arm64
-LABEL org.opencontainers.image.version="154.0.8037.97"
+LABEL org.opencontainers.image.version="159.0.8154.58"
 
 FROM runtime-${TARGETARCH}

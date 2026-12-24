@@ -471,9 +471,9 @@ Canvas/WebGL/audio/client-rect noise implementations.
 The SDK accepts and validates new noise parameters such as
 `--fingerprint-pixel-noise=seeded`, but SDK parameter support does not mean the
 released browser binary implements them. The Windows ARM64 `v154.0.8037.97`
-bundle reused for this release is the existing 216-patch build; it does not
-include the new pixel-noise implementation. Upgrading the SDK or selecting this
-channel does not enable it; a browser rebuilt with the matching new patches is required.
+bundle is an earlier 216-patch build; it does not
+include the new pixel-noise implementation. Upgrading the SDK or pinning that
+version does not enable it; a browser rebuilt with the matching new patches is required.
 
 Ordinary launches now default to `--fingerprint-gpu-backend=native`; explicit
 WebGL name hints require `compatibility`. The SDK no longer injects
@@ -548,19 +548,20 @@ Channel tags are built into the installed SDK and resolved independently by plat
 
 | Platform | `stable` (default) | `latest` |
 |---|---|---|
-| Linux x64 | `v155.0.8059.39` | `v155.0.8059.39` |
-| Linux arm64 | `v155.0.8059.39` | `v155.0.8059.39` |
-| Windows x64 | `v154.0.8037.97` | `v154.0.8037.97` |
-| Windows arm64 | `v154.0.8037.97` | `v154.0.8037.97` |
-| macOS x64 / arm64 | `v151.0.7922.173` | `v152.0.7977.75` |
+| Linux x64 | `v159.0.8154.58` | `v159.0.8154.58` |
+| Linux arm64 | `v159.0.8154.58` | `v159.0.8154.58` |
+| Windows x64 | `v159.0.8154.58` | `v159.0.8154.58` |
+| Windows arm64 | `v159.0.8154.58` | `v159.0.8154.58` |
+| macOS arm64 | `v159.0.8154.58` | `v159.0.8154.58` |
+| macOS x64 | `v151.0.7922.173` | `v152.0.7977.75` |
 
-Linux x64/arm64 select Chromium 155 assets in this rollout. Windows x64/arm64
-remain on Chromium 154.
-macOS retains its prior channel mappings; `latest` does not mean GitHub's
-globally newest release. Major `151` still selects `v151.0.7922.173`, and `152`
-selects `v152.0.7977.75`, including on Linux x64/arm64 and Windows x64/arm64. Major `154` is
+Linux, Windows and macOS arm64 select Chromium 159 assets in this rollout.
+macOS x64 retains its prior channel mappings until its 159 asset is published;
+`latest` does not mean GitHub's globally newest release. Major `159` is rejected
+on macOS x64. Major `151` still selects `v151.0.7922.173`, and `152`
+selects `v152.0.7977.75`, including on the platforms that moved to 159. Major `154` is
 available only on Linux x64/arm64 and Windows x64/arm64, retaining
-`v154.0.8037.97` even after Linux channel promotion. Major `155` (or `v155`)
+`v154.0.8037.97` even after channel promotion. Major `155` (or `v155`)
 selects `v155.0.8059.39` only on Linux x64/arm64; it is rejected on Windows
 and macOS. A full version such as `155.0.8059.39` or `v155.0.8059.39`
 pins that exact release tag on any platform: it never substitutes the channel's
@@ -570,8 +571,9 @@ missing assets fail without falling back to another version.
 An exact 155 pin does not declare Windows or macOS 155 availability.
 
 The SDK package version is not the browser version; the compatibility matrix
-above determines the default browser. Linux 155 runtime acceptance remains
-`full=false`: dedicated noise validation was not covered. Neither the release
+above determines the default browser. Chromium 159 runtime acceptance remains
+`full=false` on every platform, and the Windows arm64 bundle failed one native
+check (HTTP/2 connection reuse right after startup). Neither the release
 nor passing SDK tests constitute an all-features-passed runtime claim.
 
 `binary_info()` and CLI `info` report the same selected release/cache metadata used
@@ -589,8 +591,8 @@ or change the built-in channel mapping.
 
 ### Upgrade from this checkout
 
-This checkout uses SDK package version `152.0.7977.82.post6` with the mappings above.
-From this version on, persistent contexts get a new fingerprint on every launch.
+This checkout uses SDK package version `152.0.7977.82.post7` with the mappings above.
+Since `152.0.7977.82.post6`, persistent contexts get a new fingerprint on every launch.
 Pass `persist_fingerprint=True` to reuse the seed saved in the profile, as before.
 An already installed registry package does not acquire these mappings automatically.
 From the repository root,

@@ -5,16 +5,16 @@ arch="${1:?usage: download.sh amd64|arm64 destination}"
 destination="${2:?missing destination}"
 case "$arch" in
     amd64)
-        version=154.0.8037.97
+        version=159.0.8154.58
         asset=chromix-linux-x64.zip
         manifest=SHA256SUMS
-        digest=dc7dfd45d0dc1c1eea52f36a2dcdc4111e2780540392d30913107c50bf353aa5
+        digest=a56d134ddd3c442d306d1003c0b608fc98a853a5759f9a2bfc968a42cfb2d1d2
         ;;
     arm64)
-        version=154.0.8037.97
+        version=159.0.8154.58
         asset=chromix-linux-arm64.zip
         manifest=SHA256SUMS-linux-arm64
-        digest=2a6982052a74571e506bd171a058a114f8a4bc3f296b851440e96e4dae5f55fd
+        digest=ef80d3b6f4d18ba8a0a48c58f062f118c9dd1a045bacf457302c38933e4d6779
         ;;
     *) echo "Unsupported architecture: $arch" >&2; exit 2 ;;
 esac

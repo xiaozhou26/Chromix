@@ -1,20 +1,21 @@
 # Linux Docker 镜像
 
-此镜像将已发布的 Linux 包装入 Ubuntu 24.04，不重新编译 Chromium。当前固定 **amd64 和 arm64 均使用 [v154.0.8037.97](https://github.com/xiaozhou26/Chromix/releases/tag/v154.0.8037.97)**。默认提供浏览器 CLI，也可显式使用 `serve`（别名 `cdp`）启动 CDP server。**不预装 Python/Node SDK 或 Playwright**；新增运行依赖为 Ubuntu 的 `python3`（仅标准库，用于进程监督和健康检查）及 `socat`（HTTP/WebSocket TCP 透明转发）。保留发布包中的字体、资源及许可证，入口通过包内 `chromix` 脚本配置字体。此处新增的 server/Compose 需要从当前源码构建；不表示 registry 中现有 `.97`/`latest` 已包含这些改动。
+此镜像将已发布的 Linux 包装入 Ubuntu 24.04，不重新编译 Chromium。当前固定 **amd64 和 arm64 均使用 [v159.0.8154.58](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58)**。默认提供浏览器 CLI，也可显式使用 `serve`（别名 `cdp`）启动 CDP server。**不预装 Python/Node SDK 或 Playwright**；新增运行依赖为 Ubuntu 的 `python3`（仅标准库，用于进程监督和健康检查）及 `socat`（HTTP/WebSocket TCP 透明转发）。保留发布包中的字体、资源及许可证，入口通过包内 `chromix` 脚本配置字体。
 
 本次工作流发布的标签策略如下（镜像前缀均为 `ghcr.io/xiaozhou26/chromix`）：
 
 | 标签 | `linux/amd64` 浏览器版本 | `linux/arm64` 浏览器版本 | 更新策略 |
 | --- | --- | --- | --- |
-| `154.0.8037.97` | `154.0.8037.97` | `154.0.8037.97` | 双架构 manifest，由原先仅 amd64 补齐 ARM64 `.97` |
-| `amd64-154.0.8037.97` | `154.0.8037.97` | **不提供** | 同一 amd64 镜像的明确架构别名 |
-| `arm64-154.0.8037.97` | **不提供** | `154.0.8037.97` | 同一 arm64 镜像的明确架构别名 |
-| `latest` | `154.0.8037.97` | `154.0.8037.97` | 与 `.97` 相同的双架构镜像 |
+| `159.0.8154.58` | `159.0.8154.58` | `159.0.8154.58` | 双架构 manifest |
+| `amd64-159.0.8154.58` | `159.0.8154.58` | **不提供** | 同一 amd64 镜像的明确架构别名 |
+| `arm64-159.0.8154.58` | **不提供** | `159.0.8154.58` | 同一 arm64 镜像的明确架构别名 |
+| `latest` | `159.0.8154.58` | `159.0.8154.58` | 与 `159.0.8154.58` 相同的双架构镜像 |
+| `154.0.8037.97` | `154.0.8037.97` | `154.0.8037.97` | 保留原有已发布双架构标签，**不覆盖** |
 | `154.0.8037.57` | `154.0.8037.57` | `154.0.8037.57` | 保留原有已发布双架构标签，**不覆盖** |
 
-Docker 按平台选择镜像，当前 `.97` 与 `latest` 的两个架构均为同一浏览器版本。OCI `org.opencontainers.image.version` 写在各架构镜像配置中，amd64 和 arm64 均为 `154.0.8037.97`。生产环境建议使用版本标签 `:154.0.8037.97`、明确架构别名或镜像 digest。
+Docker 按平台选择镜像，当前 `159.0.8154.58` 与 `latest` 的两个架构均为同一浏览器版本。OCI `org.opencontainers.image.version` 写在各架构镜像配置中，amd64 和 arm64 均为 `159.0.8154.58`。生产环境建议使用版本标签 `:159.0.8154.58`、明确架构别名或镜像 digest。
 
-原 `.57` 双架构发布已有[原生构建与匿名拉取验证](https://github.com/xiaozhou26/Chromix/actions/runs/37442214640)。本次双架构 `.97`/`latest` 的实际发布状态须以新的工作流运行及 registry 检查为准；修改配置不等于已经发布成功。
+原 `.57` 双架构发布已有[原生构建与匿名拉取验证](https://github.com/xiaozhou26/Chromix/actions/runs/37442214640)。本次双架构 `159.0.8154.58`/`latest` 的实际发布状态须以新的工作流运行及 registry 检查为准；修改配置不等于已经发布成功。
 
 ## 快速开始
 
@@ -22,15 +23,15 @@ Docker 按平台选择镜像，当前 `.97` 与 `latest` 的两个架构均为�
 
 ```sh
 # AMD64 原生宿主：自动选择 linux/amd64。
-docker pull ghcr.io/xiaozhou26/chromix:154.0.8037.97
-docker run --rm ghcr.io/xiaozhou26/chromix:154.0.8037.97 --version
+docker pull ghcr.io/xiaozhou26/chromix:159.0.8154.58
+docker run --rm ghcr.io/xiaozhou26/chromix:159.0.8154.58 --version
 
 # ARM64 原生宿主：同一版本标签自动选择 linux/arm64。
-docker pull ghcr.io/xiaozhou26/chromix:154.0.8037.97
-docker run --rm ghcr.io/xiaozhou26/chromix:154.0.8037.97 --version
+docker pull ghcr.io/xiaozhou26/chromix:159.0.8154.58
+docker run --rm ghcr.io/xiaozhou26/chromix:159.0.8154.58 --version
 ```
 
-无参数也等价于 `--version`。两个架构的浏览器均报告 Chromium `154.0.8037.97`。ARM64 原生拉取 `.97` 标签会得到新版 ARM64 镜像，而不是旧版 `.57`。镜像默认以 `chromix` 用户（UID/GID `10001:10001`）运行。除 `serve`/`cdp` 子命令外，参数原样传给浏览器；所有模式都没有隐式添加 `--no-sandbox` 或 `--disable-setuid-sandbox`。
+无参数也等价于 `--version`。两个架构的浏览器均报告 Chromium `159.0.8154.58`。ARM64 原生拉取 `159.0.8154.58` 标签会得到新版 ARM64 镜像，而不是旧版 `.57`。镜像默认以 `chromix` 用户（UID/GID `10001:10001`）运行。除 `serve`/`cdp` 子命令外，参数原样传给浏览器；所有模式都没有隐式添加 `--no-sandbox` 或 `--disable-setuid-sandbox`。
 
 ### 默认保留 sandbox 的 headless DOM
 
@@ -176,14 +177,14 @@ python3 docker/smoke.py chromix:local --apparmor-profile chromix-docker
 `smoke.py` 实际启动容器，不以 build 成功代替运行测试，检查：
 
 1. 默认 UID 是 10001；
-2. 本地镜像为受支持的 Linux 架构，OCI `org.opencontainers.image.version` 和 `--version` 均匹配该架构固定版本（amd64 和 arm64 均为 `.97`）；
+2. 本地镜像为受支持的 Linux 架构，OCI `org.opencontainers.image.version` 和 `--version` 均匹配该架构固定版本（amd64 和 arm64 均为 `159.0.8154.58`）；
 3. `--network=none` 下读取只读挂载的本地 HTML，JavaScript 修改 DOM 后必须出现指定标记；
 4. `chrome://sandbox` 必须显示 namespace 和 seccomp-BPF sandbox 均启用；
 5. 使用相同 sandbox 策略启动 `serve`，随机发布到宿主 `127.0.0.1` 端口，等待 Docker healthcheck healthy，核对 `/json/version` 返回宿主端口，使用该 URL 完成真实 WebSocket Upgrade、`Browser.getVersion`、新建 target 和 JavaScript 求值，最后验证 SIGTERM 正常退出。该步骤需要 Docker bridge 网络，但测试页面不依赖外部站点。
 
 `smoke.py` 默认从本地镜像配置读取架构，也可传 `--arch amd64` 或 `--arch arm64` 强制检查预期平台，防止测错镜像；工作流始终传入原生 runner 的架构。每次容器调用有超时，异常时也清理容器；不会自动用 `--no-sandbox` 重试。单元测试使用替身验证入口参数、失败退出、摘要核对和 smoke 判定逻辑；server 测试实际启动 fake browser/bridge 进程，以 Python HTTP/TCP mock 验证启动等待、Host 保留、WebSocket Upgrade/字节转发、健康检查和 SIGTERM/SIGINT/子进程故障清理（测试需本机 `9222`、`9223` 空闲）。这些测试**不能替代实际容器 smoke**。在另一架构上构建可指定 `--platform=linux/amd64` 或 `linux/arm64`，但本地模拟执行不是原生架构验收；发布工作流使用两个原生 runner。
 
-本次新增 server 的本机验证已通过 fake browser/bridge 的进程与 HTTP/WebSocket 测试，以及 macOS Chrome `154.0.8037.98` 替代浏览器配合 Python TCP bridge 的发现 URL（包括不同 Host 端口）、CDP JavaScript、healthcheck 和 SIGTERM 检查。本机 Docker daemon 不可用且未安装 socat，**真实 socat、Linux `.97` 双架构镜像、Compose 容器运行及远端镜像完整 smoke 尚未执行**；本地替代验证不代表这些验收已经完成，也没有触发发布。
+本次新增 server 的本机验证已通过 fake browser/bridge 的进程与 HTTP/WebSocket 测试，以及 macOS Chrome `154.0.8037.98` 替代浏览器配合 Python TCP bridge 的发现 URL（包括不同 Host 端口）、CDP JavaScript、healthcheck 和 SIGTERM 检查。本机 Docker daemon 不可用且未安装 socat，**真实 socat、Linux `154.0.8037.97` 双架构镜像、Compose 容器运行及远端镜像完整 smoke 尚未执行**；本地替代验证不代表这些验收已经完成，也没有触发发布。
 
 ## 固定资产与完整性核对
 
@@ -191,10 +192,10 @@ python3 docker/smoke.py chromix:local --apparmor-profile chromix-docker
 
 | Docker 架构 | release 版本 | 发布资产 | 校验 manifest | 固定 SHA-256 |
 | --- | --- | --- | --- | --- |
-| `linux/amd64` | `154.0.8037.97` | `chromix-linux-x64.zip` | `SHA256SUMS` | `dc7dfd45d0dc1c1eea52f36a2dcdc4111e2780540392d30913107c50bf353aa5` |
-| `linux/arm64` | `154.0.8037.97` | `chromix-linux-arm64.zip` | `SHA256SUMS-linux-arm64` | `2a6982052a74571e506bd171a058a114f8a4bc3f296b851440e96e4dae5f55fd` |
+| `linux/amd64` | `159.0.8154.58` | `chromix-linux-x64.zip` | `SHA256SUMS` | `a56d134ddd3c442d306d1003c0b608fc98a853a5759f9a2bfc968a42cfb2d1d2` |
+| `linux/arm64` | `159.0.8154.58` | `chromix-linux-arm64.zip` | `SHA256SUMS-linux-arm64` | `ef80d3b6f4d18ba8a0a48c58f062f118c9dd1a045bacf457302c38933e4d6779` |
 
-AMD64 下载地址为 `https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.97/chromix-linux-x64.zip`；ARM64 下载地址为 `https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.97/chromix-linux-arm64.zip`。两个校验 manifest 均从同一个 `.97` release 下载，不跨版本复用。
+AMD64 下载地址为 `https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-linux-x64.zip`；ARM64 下载地址为 `https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-linux-arm64.zip`。两个校验 manifest 均从同一个 `159.0.8154.58` release 下载，不跨版本复用。
 
 Release 发布时，主 `SHA256SUMS` 合并 x64 与 arm64 两行，同时提供 `SHA256SUMS-linux-arm64`。Docker 的 amd64 下载器从主文件精确选取 x64 行，arm64 下载器使用独立 manifest；构建前须确保 ARM64 ZIP 与独立 manifest 已发布。未知架构、下载失败、缺失/重复/不匹配摘要、ZIP 损坏均使 build 失败。基础 Ubuntu 标签和 apt 安全更新未按 digest 锁定，因此是浏览器资产固定，而不是整个镜像逐字节可复现。
 
@@ -208,8 +209,8 @@ Release 发布时，主 `SHA256SUMS` 合并 x64 与 arm64 两行，同时提供 
 - 自动触发仅限 `main` 上的 `docker/**`、`docs/docker.md` 和该工作流本身的变更。
 - `ubuntu-22.04` 构建 `linux/amd64`，`ubuntu-24.04-arm` 构建 `linux/arm64`；不使用 QEMU。
 - 每个 runner 先 build/load，再检查架构及 OCI version，并通过现有 `docker/smoke.py` 执行真实的对应版本、本地页面、sandbox 及新增 CDP server smoke。仅通过后登录 GHCR，推送**同一个已测试镜像**到带 run ID/attempt/架构的临时标签，并保存 registry digest。
-- 两个架构均成功且固定版本一致后，用两个 `.97` 已测 digest 合并发布 `154.0.8037.97` 和 `latest`；另发布各自单架构的 `amd64-154.0.8037.97`、`arm64-154.0.8037.97` 别名。不写入原 `154.0.8037.57` 标签，并比较发布前后的旧标签 manifest 确认未变。
-- 检查 `.97` 与 `latest` 均恰好包含 Linux amd64、arm64 两个平台，架构别名仅包含对应平台，且各 manifest 的 digest 与已测试镜像完全相同。使用空 Docker 凭据配置匿名拉取 `.97` 与 `latest` 各自的两个平台，以及两个架构别名，逐一核对架构正确且 OCI version 均为 `.97`，并检查旧 `.57` manifest 仍可匿名访问。合并 runner 不执行跨架构浏览器，实际运行验收仍由前面的原生 runner 完成。
+- 两个架构均成功且固定版本一致后，用两个 `159.0.8154.58` 已测 digest 合并发布 `159.0.8154.58` 和 `latest`；另发布各自单架构的 `amd64-159.0.8154.58`、`arm64-159.0.8154.58` 别名。不写入已有的 `154.0.8037.97` 和 `154.0.8037.57` 标签，并比较发布前后的 `.57` manifest 确认未变。
+- 检查 `159.0.8154.58` 与 `latest` 均恰好包含 Linux amd64、arm64 两个平台，架构别名仅包含对应平台，且各 manifest 的 digest 与已测试镜像完全相同。使用空 Docker 凭据配置匿名拉取 `159.0.8154.58` 与 `latest` 各自的两个平台，以及两个架构别名，逐一核对架构正确且 OCI version 均为 `159.0.8154.58`，并检查旧 `.57` manifest 仍可匿名访问。合并 runner 不执行跨架构浏览器，实际运行验收仍由前面的原生 runner 完成。
 - 使用 `GITHUB_TOKEN`，发布 jobs 声明 `contents: read` 和 `packages: write`，不需要额外长期 PAT。整个发布并发组串行运行，避免旧任务覆盖新标签。
 
 **包可见性不是 Dockerfile/OCI 标签或 `packages: write` 能自动保证的。仓库管理员需处理：**
@@ -217,7 +218,7 @@ Release 发布时，主 `SHA256SUMS` 合并 x64 与 arm64 两行，同时提供 
 1. 确认仓库允许 GitHub Actions 创建/写入 GHCR packages，并允许所用 Docker Actions；已有 `chromix` package 时，在 Package settings → Manage Actions access 授予 `xiaozhou26/Chromix` 写入权限，或正确关联仓库并继承权限。
 2. 首次推送后，在 `ghcr.io/xiaozhou26/chromix` 对应 GitHub Package settings 中把 visibility 改为 **Public**；仓库公开不代表新容器包自动公开。该操作应由有权限的管理员完成。
 3. 工作流最后的匿名 pull 若因首次默认 Private 而失败，已推送的镜像/manifest 不会自动回滚。设置 Public 后重跑工作流并确认匿名检查通过，再宣布发布可用。
-4. 可在未登录机器上执行上方 `docker pull`，并用 `docker buildx imagetools inspect` 检查 `ghcr.io/xiaozhou26/chromix:154.0.8037.97`、`:latest` 和保留的 `:154.0.8037.57` 均各有 `linux/amd64`、`linux/arm64` 两个平台。必要时先使用空 `DOCKER_CONFIG` 排除本机凭据掩盖权限问题。
+4. 可在未登录机器上执行上方 `docker pull`，并用 `docker buildx imagetools inspect` 检查 `ghcr.io/xiaozhou26/chromix:159.0.8154.58`、`:latest` 和保留的 `:154.0.8037.57` 均各有 `linux/amd64`、`linux/arm64` 两个平台。必要时先使用空 `DOCKER_CONFIG` 排除本机凭据掩盖权限问题。
 5. 中间 `build-*` 标签可后续清理，但不要让清理策略删除当前版本/latest 所引用的镜像 digest。
 
 原 `.57` 首次发布已通过两个原生架构的版本、页面 JavaScript、namespace/seccomp sandbox 检查，以及最终标签的匿名拉取检查。后续版本仍以对应工作流和 registry 中实际 manifest 为准。

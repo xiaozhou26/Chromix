@@ -43,7 +43,7 @@ A **persona** is the browser identity configuration used for a launch. Its repor
 
 Choose a language below. The SDK resolves a locally configured executable first; otherwise it downloads and caches the browser selected by its **configured release channel**.
 
-> The SDK's `latest` channel is a pinned mapping, separate from GitHub's Latest release. To use Linux `v155.0.8059.39` before the new SDK is published, download its package and set `CLOAKBROWSER_BINARY_PATH`. The [Docker image](docs/docker.md) remains at `154.0.8037.97` for both architectures. Updating an SDK does not replace an explicitly configured browser.
+> The SDK's `latest` channel is a pinned mapping, separate from GitHub's Latest release. The [Docker image](docs/docker.md) uses `159.0.8154.58` for both architectures. Updating an SDK does not replace an explicitly configured browser.
 
 ### Python
 
@@ -121,14 +121,14 @@ Driver-specific options and context ownership are explained in the [Node API gui
 
 ### Docker / Linux
 
-The published Docker release provides **`154.0.8037.97` for both amd64 and arm64** under `latest` and `154.0.8037.97`. Docker's `amd64` platform selects the release's `linux-x64` archive; `arm64` selects `linux-arm64`.
+The Docker image provides **`159.0.8154.58` for both amd64 and arm64** under `latest` and `159.0.8154.58`. Docker's `amd64` platform selects the release's `linux-x64` archive; `arm64` selects `linux-arm64`.
 
 ```bash
 docker pull ghcr.io/xiaozhou26/chromix:latest
 docker run --rm ghcr.io/xiaozhou26/chromix:latest --version
 ```
 
-`latest` selects the matching architecture at `154.0.8037.97`; the existing `154.0.8037.57` tag remains unchanged for both architectures. The image is a non-root browser CLI; SDKs and a remote browser service are separate. See [Docker setup and commands](docs/docker.md) for checksum verification, sandbox requirements and headless use. The image build reuses release binaries rather than compiling Chromium again.
+`latest` selects the matching architecture at `159.0.8154.58`; the existing `154.0.8037.97` and `154.0.8037.57` tags remain unchanged. The image is a non-root browser CLI; SDKs and a remote browser service are separate. See [Docker setup and commands](docs/docker.md) for checksum verification, sandbox requirements and headless use. The image build reuses release binaries rather than compiling Chromium again.
 
 ## Common configurations
 
@@ -184,20 +184,20 @@ Add `humanize=True` in Python or `humanize: true` in Node to enable the SDK's in
 
 ## Downloads and platforms
 
-Download ZIPs and their checksum files from the **same release**. **Linux x64 / ARM64 downloads use [v155.0.8059.39](https://github.com/xiaozhou26/Chromix/releases/tag/v155.0.8059.39)**. Windows x64 / ARM64 remain at [v154.0.8037.97](https://github.com/xiaozhou26/Chromix/releases/tag/v154.0.8037.97), and macOS x64 / ARM64 remain at [v154.0.8037.57](https://github.com/xiaozhou26/Chromix/releases/tag/v154.0.8037.57). Docker is unchanged at `154.0.8037.97` for both architectures.
+Download ZIPs and their checksum files from the **same release**. **Linux, Windows and macOS Apple Silicon downloads use [v159.0.8154.58](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58)**. macOS Intel remains at [v154.0.8037.57](https://github.com/xiaozhou26/Chromix/releases/tag/v154.0.8037.57) until its 159 build is published. Docker uses `159.0.8154.58` for both architectures.
 
 | Target | Archive | Manual launcher inside the extracted directory |
 |---|---|---|
-| Windows x64 | [`chromix-win-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.97/chromix-win-x64.zip) | `chromix/chromix.cmd` |
-| Windows ARM64 | [`chromix-win-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.97/chromix-win-arm64.zip) | `chromix/chromix.cmd` |
-| Linux x64 | [`chromix-linux-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v155.0.8059.39/chromix-linux-x64.zip) | `chromix/chromix` |
-| Linux ARM64 | [`chromix-linux-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v155.0.8059.39/chromix-linux-arm64.zip) | `chromix/chromix` |
+| Windows x64 | [`chromix-win-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-win-x64.zip) | `chromix/chromix.cmd` |
+| Windows ARM64 | [`chromix-win-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-win-arm64.zip) | `chromix/chromix.cmd` |
+| Linux x64 | [`chromix-linux-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-linux-x64.zip) | `chromix/chromix` |
+| Linux ARM64 | [`chromix-linux-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-linux-arm64.zip) | `chromix/chromix` |
 | macOS Intel | [`chromix-mac-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.57/chromix-mac-x64.zip) | `chromix/chromix` |
-| macOS Apple Silicon | [`chromix-mac-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.57/chromix-mac-arm64.zip) | `chromix/chromix` |
+| macOS Apple Silicon | [`chromix-mac-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-mac-arm64.zip) | `chromix/chromix` |
 
 Platforms build and publish independently. Windows ARM64 cross-compiles on `windows-2022` and uses `windows-11-arm` for native verification. macOS bundles have no Developer ID distribution signature or notarization. Linux needs compatible system libraries and a working Chromium sandbox.
 
-**Checksum files may be platform-specific.** For `v155.0.8059.39`, Linux x64 uses [`SHA256SUMS-linux-x64`](https://github.com/xiaozhou26/Chromix/releases/download/v155.0.8059.39/SHA256SUMS-linux-x64), and Linux ARM64 uses [`SHA256SUMS-linux-arm64`](https://github.com/xiaozhou26/Chromix/releases/download/v155.0.8059.39/SHA256SUMS-linux-arm64); the release also provides a main [`SHA256SUMS`](https://github.com/xiaozhou26/Chromix/releases/download/v155.0.8059.39/SHA256SUMS). Windows x64 uses [`SHA256SUMS-win-x64`](https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.97/SHA256SUMS-win-x64); its ZIP is also listed in the same release's main [`SHA256SUMS`](https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.97/SHA256SUMS). Windows ARM64 uses [`SHA256SUMS-win-arm64`](https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.97/SHA256SUMS-win-arm64). Select the file containing your exact ZIP name; do not assume the generic manifest lists every platform.
+**Checksum files may be platform-specific.** Each platform in `v159.0.8154.58` has its own file, such as [`SHA256SUMS-linux-x64`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/SHA256SUMS-linux-x64) or [`SHA256SUMS-win-arm64`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/SHA256SUMS-win-arm64); the main [`SHA256SUMS`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/SHA256SUMS) lists every platform published in that release. Select the file containing your exact ZIP name; in older releases, do not assume the generic manifest lists every platform.
 
 Linux x64 example, after downloading both files:
 
@@ -235,24 +235,22 @@ Then use the usual SDK launch functions. This environment variable works in both
 
 ### Versions and download channels
 
-**Python SDK `152.0.7977.82.post6`, Node SDK `0.2.0` and Go SDK `v0.1.0` are published.** The Python and Node `stable` / `latest` mappings are Linux x64 / ARM64 → `v155.0.8059.39` and Windows x64 / ARM64 → `v154.0.8037.97`. macOS keeps stable `v151.0.7922.173` and latest `v152.0.7977.75`. Earlier post4 / 0.1.4 packages retain Linux `v154.0.8037.97`; upgrade your SDK or select a verified local executable with `CLOAKBROWSER_BINARY_PATH`. From these Python and Node versions on, a persistent profile gets a new fingerprint on every launch unless you pin it (see [Persistent profiles](#persistent-profiles)). Upgrade with `python -m pip install --upgrade chromix` or `npm install @xiaoxiaofeihh/chromix@latest`. SDK package versions remain separate from the browser version.
+**Python SDK `152.0.7977.82.post7` and Node SDK `0.2.1`** map `stable` / `latest` to `v159.0.8154.58` on Linux x64 / ARM64, Windows x64 / ARM64 and macOS ARM64. macOS x64 keeps stable `v151.0.7922.173` and latest `v152.0.7977.75` until its 159 build is published. Earlier packages keep their older mappings; upgrade your SDK or select a verified local executable with `CLOAKBROWSER_BINARY_PATH`. The Go SDK `v0.1.0` does not download a browser. Since Python post6 and Node `0.2.0`, a persistent profile gets a new fingerprint on every launch unless you pin it (see [Persistent profiles](#persistent-profiles)). Upgrade with `python -m pip install --upgrade chromix` or `npm install @xiaoxiaofeihh/chromix@latest`; check the installed version, because the two registries are published separately. SDK package versions remain separate from the browser version.
 
 These are separate version sources:
 
 | Version source | Version / target | Meaning |
 |---|---|---|
-| `main` source pins (Windows, macOS, Linux) | Chromium `159.0.8154.58` | Not built or released yet; see [Chromium 159 builds](docs/chromium159-builds.md) |
+| `main` source pins (Windows, macOS, Linux) | Chromium `159.0.8154.58` | Released for every platform except macOS x64; see [Chromium 159 builds](docs/chromium159-builds.md) |
 | Linux 155 build branch | Chromium `155.0.8059.39` | Independent release build; does not upgrade the source pins on `main` |
-| Container `latest` / `154.0.8037.97` | amd64 / arm64 `154.0.8037.97` | Both architectures use the same release; the old `.57` tag is retained |
-| SDK Linux x64 / ARM64 `stable` / `latest` | [`v155.0.8059.39`](https://github.com/xiaozhou26/Chromix/releases/tag/v155.0.8059.39) | Published in Python `152.0.7977.82.post5` / Node `0.1.5` |
-| SDK Windows x64 `stable` / `latest` | [`v154.0.8037.97`](https://github.com/xiaozhou26/Chromix/releases/tag/v154.0.8037.97) | Published in Python `152.0.7977.82.post3` / Node `0.1.3` |
-| SDK Windows ARM64 `stable` / `latest` | [`v154.0.8037.97`](https://github.com/xiaozhou26/Chromix/releases/tag/v154.0.8037.97) | Published in Python `152.0.7977.82.post4` / Node `0.1.4` |
-| SDK macOS `stable` | [`v151.0.7922.173`](https://github.com/xiaozhou26/Chromix/releases/tag/v151.0.7922.173) | Existing mapping retained; check asset availability |
-| SDK macOS `latest` | [`v152.0.7977.75`](https://github.com/xiaozhou26/Chromix/releases/tag/v152.0.7977.75) | Existing mapping retained; check asset availability |
+| Container `latest` / `159.0.8154.58` | amd64 / arm64 `159.0.8154.58` | Both architectures use the same release; older tags are retained |
+| SDK Linux, Windows and macOS ARM64 `stable` / `latest` | [`v159.0.8154.58`](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58) | Python `152.0.7977.82.post7` / Node `0.2.1` |
+| SDK macOS x64 `stable` | [`v151.0.7922.173`](https://github.com/xiaozhou26/Chromix/releases/tag/v151.0.7922.173) | Existing mapping retained; check asset availability |
+| SDK macOS x64 `latest` | [`v152.0.7977.75`](https://github.com/xiaozhou26/Chromix/releases/tag/v152.0.7977.75) | Existing mapping retained; check asset availability |
 
-Source pins are authoritative in [build/ungoogled-revisions.psd1](build/ungoogled-revisions.psd1); channel mappings are in the [Python](sdk/python/chromix/_binary.py) and [Node](sdk/node/_binary.js) downloaders. `CLOAKBROWSER_VERSION` accepts a configured major or an exact four-part release version; an explicit channel takes precedence. Exact versions fail if the requested platform asset is absent. A source feature requires a browser built with the corresponding patches; an SDK update alone cannot add it to an older executable. The Windows ARM64 `.97` package reuses the natively reverified 216-patch build; it does not include the new noise changes in the current source.
+Source pins are authoritative in [build/ungoogled-revisions.psd1](build/ungoogled-revisions.psd1); channel mappings are in the [Python](sdk/python/chromix/_binary.py) and [Node](sdk/node/_binary.js) downloaders. `CLOAKBROWSER_VERSION` accepts a configured major or an exact four-part release version; an explicit channel takes precedence. Exact versions fail if the requested platform asset is absent. A source feature requires a browser built with the corresponding patches; an SDK update alone cannot add it to an older executable.
 
-The Linux `v155.0.8059.39` release reuses the original 226-patch packages for both architectures. Native CI gates passed, but `fullAcceptance=false` and 164 acceptance gaps remain. There was no dedicated new pixel-noise validation; prior-patch noise coverage remains unknown. These results do not establish full acceptance or pixel-noise effectiveness.
+The native CI gates passed for every published `v159.0.8154.58` platform except Windows ARM64, where one check (HTTP/2 connection reuse right after startup) failed; see the [release notes](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58). All platforms remain at `full_acceptance=false`, so these results do not establish full acceptance.
 
 ## Feature scope and verification
 

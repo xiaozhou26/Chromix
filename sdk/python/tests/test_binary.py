@@ -109,6 +109,13 @@ def mock_release(monkeypatch, plat, data, failure=""):
     return urls
 
 
+def default_version(plat, channel="stable"):
+    """The built-in browser version; mac-x64 waits for its 159 asset."""
+    if plat and plat != "mac-x64":
+        return "159.0.8154.58"
+    return "152.0.7977.75" if channel == "latest" else "151.0.7922.173"
+
+
 @pytest.mark.parametrize("system,machine,plat", PLATFORMS)
 def test_zip_download_public_api_and_cache(cache, monkeypatch, system, machine, plat):
     monkeypatch.setattr(binary.platform, "system", lambda: system)
@@ -117,7 +124,7 @@ def test_zip_download_public_api_and_cache(cache, monkeypatch, system, machine, 
     assert binary.resolve_platform() == plat
     assert binary._ASSETS[plat][:2] == (f"chromix-{plat}.zip", "zip")
     assert not api.binary_info(release_channel="stable")["installed"]
-    tag = "v155.0.8059.39" if plat.startswith("linux-") else "v154.0.8037.97" if plat.startswith("win-") else TAG
+    tag = f"v{default_version(plat)}"
     root = cache / tag / plat
     chrome = binary._binary_path(plat, root)
     assert api.ensure_binary(release_channel="stable") == chrome
@@ -302,7 +309,7 @@ def test_public_api_rejects_incomplete_cache(cache, monkeypatch, plat, missing):
     if missing == "external-link" and os.name == "nt":
         pytest.skip("POSIX symlink fixture")
     monkeypatch.setattr(api, "resolve_platform", lambda: plat)
-    tag = "v155.0.8059.39" if plat.startswith("linux-") else "v154.0.8037.97" if plat.startswith("win-") else TAG
+    tag = f"v{default_version(plat)}"
     root = cache / tag / plat
     launcher = root / binary._ASSETS[plat][2]
     chrome = binary._binary_path(plat, root)
@@ -332,7 +339,7 @@ def test_public_api_rejects_incomplete_cache(cache, monkeypatch, plat, missing):
 def test_windows_cache_isolation_without_architecture_fallback(cache, monkeypatch, machine, plat, other, failure, channel):
     monkeypatch.setattr(binary.platform, "system", lambda: "Windows")
     monkeypatch.setattr(binary.platform, "machine", lambda: machine)
-    tag = "v154.0.8037.97"
+    tag = "v159.0.8154.58"
     other_root = cache / tag / other
     (other_root / "chromix").mkdir(parents=True)
     (other_root / "chromix/chromix.cmd").write_text("other launcher")
@@ -375,7 +382,7 @@ def test_windows_launch_executable_and_x64_widevine_compatibility(cache, monkeyp
     mock_release(monkeypatch, plat, zip_fixture(bundle(plat)))
     chrome, args, _, _ = api._prepare(
         True, None, [], False, None, None, False, None, False, release_channel="stable")
-    tag = "v154.0.8037.97"
+    tag = "v159.0.8154.58"
     assert chrome == cache / tag / plat / "chromix/chrome.exe"
     flags = [arg for arg in args if arg.startswith("--uxr-widevine-cdm=")]
     assert flags == ([f"--uxr-widevine-cdm={cdm}"] if plat == "win-x64" else [])
@@ -432,8 +439,7 @@ def test_platform_channels_info_install_and_cli(cache, monkeypatch, capsys, syst
     monkeypatch.setattr(binary.platform, "machine", lambda: machine)
     if channel:
         monkeypatch.setenv("CLOAKBROWSER_RELEASE_CHANNEL", channel)
-    expected = ("155.0.8059.39" if plat and plat.startswith("linux-") else "154.0.8037.97" if plat and plat.startswith("win-") else
-                "152.0.7977.75" if channel == "latest" else "151.0.7922.173")
+    expected = default_version(plat, channel)
     monkeypatch.delenv("CHROMIX_DOWNLOAD_HOST")
     calls = []
 
@@ -475,9 +481,9 @@ def test_platform_channel_promotion_preserves_old_caches(cache, monkeypatch, sys
     old_chrome.write_text("old browser")
     (old_root / binary._ASSETS[plat][2]).write_text("old launcher")
     urls = mock_release(monkeypatch, plat, zip_fixture(bundle(plat)))
-    promoted = plat in ("linux-x64", "linux-arm64", "win-x64", "win-arm64")
+    promoted = plat != "mac-x64"
     assert api.binary_info(release_channel=channel)["installed"] == (not promoted)
-    selected_tag = "v155.0.8059.39" if plat.startswith("linux-") else "v154.0.8037.97" if promoted else old_tag
+    selected_tag = "v159.0.8154.58" if promoted else old_tag
     assert api.ensure_binary(release_channel=channel) == binary._binary_path(plat, cache / selected_tag / plat)
     assert len(urls) == (2 if promoted else 0)
     assert api.ensure_binary(browser_version=old_tag) == old_chrome
@@ -500,12 +506,12 @@ def test_windows_promotion_failure_never_uses_old_channel_cache(cache, monkeypat
     with pytest.raises(urllib.error.HTTPError):
         api.ensure_binary(release_channel=channel)
     info = api.binary_info(release_channel=channel)
-    assert info["version"] == "154.0.8037.97"
+    assert info["version"] == "159.0.8154.58"
     assert not info["installed"] and info["path"] is None
     assert api.ensure_binary(browser_version=old_tag) == old_chrome
     assert old_chrome.read_text() == "old browser"
     assert urls == [f"{HOST}/chromix-{plat}.zip"]
-    assert list((cache / "v154.0.8037.97").iterdir()) == []
+    assert list((cache / "v159.0.8154.58").iterdir()) == []
 
 
 @pytest.mark.parametrize("system,machine,plat", PLATFORMS)
@@ -545,6 +551,15 @@ def test_major_and_invalid_selectors(cache, monkeypatch, plat):
                 api.binary_info(browser_version=version)
             with pytest.raises(ValueError, match="Unsupported browser version"):
                 api.ensure_binary(browser_version=version)
+    for version in ("159", "v159"):
+        if plat != "mac-x64":
+            info = api.binary_info(browser_version=version)
+            assert (info["version"], info["channel"]) == ("159.0.8154.58", "stable")
+        else:
+            with pytest.raises(ValueError, match="Unsupported browser version"):
+                api.binary_info(browser_version=version)
+            with pytest.raises(ValueError, match="Unsupported browser version"):
+                api.ensure_binary(browser_version=version)
     for version in ("15", "999", "152.0", "../154.0.8037.97"):
         with pytest.raises(ValueError, match="Unsupported browser version"):
             api.binary_info(browser_version=version)
@@ -568,7 +583,7 @@ def test_local_override_bypasses_resolution_but_info_stays_metadata(cache, monke
     monkeypatch.setenv("CLOAKBROWSER_BINARY_PATH", str(local))
     assert api.ensure_binary(browser_version="invalid", release_channel="invalid") == local
     info = api.binary_info()
-    assert info["version"] == ("155.0.8059.39" if plat and plat.startswith("linux-") else "154.0.8037.97" if plat and plat.startswith("win-") else "151.0.7922.173")
+    assert info["version"] == default_version(plat)
     assert not info["installed"] and info["path"] is None
     local.unlink()
     with pytest.raises(FileNotFoundError):
@@ -580,8 +595,8 @@ def test_local_override_bypasses_resolution_but_info_stays_metadata(cache, monke
 def test_update_requires_newer_platform_asset(cache, monkeypatch, plat, case):
     monkeypatch.setattr(api, "resolve_platform", lambda: plat)
     monkeypatch.setenv("CLOAKBROWSER_RELEASE_CHANNEL", "latest")
-    current = "155.0.8059.39" if plat and plat.startswith("linux-") else "154.0.8037.97" if plat and plat.startswith("win-") else "152.0.7977.75"
-    candidate = "156.0.1.2" if case == "matching" else "154.0.8037.97"
+    current = default_version(plat, "latest")
+    candidate = "159.0.8154.58" if case == "linux-only" else "160.0.1.2"
     if case == "older":
         candidate = "151.0.7922.173"
     if case == "invalid":
@@ -602,8 +617,7 @@ def test_update_requires_newer_platform_asset(cache, monkeypatch, plat, case):
     update = api.check_for_update()
     assert update == {"current_version": current, "latest_version": candidate if case == "matching" else current,
                       "update_available": case == "matching"}
-    assert api.check_for_update(browser_version="155.0.1.2", release_channel="stable")["current_version"] == (
-        "155.0.8059.39" if plat and plat.startswith("linux-") else "154.0.8037.97" if plat and plat.startswith("win-") else "151.0.7922.173")
+    assert api.check_for_update(browser_version="155.0.1.2", release_channel="stable")["current_version"] == default_version(plat)
 
 
 def test_explicit_missing_release_never_falls_back(cache, monkeypatch):
@@ -629,14 +643,14 @@ def test_update_uses_exact_environment_and_per_call_versions(cache, monkeypatch)
 
 
 @pytest.mark.parametrize("plat", ["linux-x64", "linux-arm64"])
-@pytest.mark.parametrize("version", ["155", "v155", "155.0.8059.39", "v155.0.8059.39", "154", "v154"])
+@pytest.mark.parametrize("version", ["159", "v159", "v159.0.8154.58", "155", "v155", "155.0.8059.39", "v155.0.8059.39", "154", "v154"])
 def test_linux_release_selectors_install_exact_tag(cache, monkeypatch, plat, version):
     monkeypatch.setattr(api, "resolve_platform", lambda: plat)
-    expected = "154.0.8037.97" if version.lstrip("v") == "154" else "155.0.8059.39"
+    expected = {"154": "154.0.8037.97", "155": "155.0.8059.39", "159": "159.0.8154.58"}[version.lstrip("v")[:3]]
     monkeypatch.setenv("CLOAKBROWSER_VERSION", version)
     info = api.binary_info()
     assert info["version"] == expected
-    assert info["channel"] == ("stable" if version in ("155", "v155") else None)
+    assert info["channel"] == ("stable" if version in ("159", "v159") else None)
     urls = mock_release(monkeypatch, plat, zip_fixture(bundle(plat)))
     chrome = api.ensure_binary()
     assert chrome == binary._binary_path(plat, cache / f"v{expected}" / plat)

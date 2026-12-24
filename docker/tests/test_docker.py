@@ -16,10 +16,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("docker_smoke", ROOT / "smoke.py")
 smoke = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(smoke)
-VERSIONS = {"amd64": "154.0.8037.97", "arm64": "154.0.8037.97"}
+VERSIONS = {"amd64": "159.0.8154.58", "arm64": "159.0.8154.58"}
 DIGESTS = {
-    "amd64": ("x64", "SHA256SUMS", "dc7dfd45d0dc1c1eea52f36a2dcdc4111e2780540392d30913107c50bf353aa5"),
-    "arm64": ("arm64", "SHA256SUMS-linux-arm64", "2a6982052a74571e506bd171a058a114f8a4bc3f296b851440e96e4dae5f55fd"),
+    "amd64": ("x64", "SHA256SUMS", "a56d134ddd3c442d306d1003c0b608fc98a853a5759f9a2bfc968a42cfb2d1d2"),
+    "arm64": ("arm64", "SHA256SUMS-linux-arm64", "ef80d3b6f4d18ba8a0a48c58f062f118c9dd1a045bacf457302c38933e4d6779"),
 }
 
 

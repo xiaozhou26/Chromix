@@ -24,26 +24,33 @@ _CHANNELS = {
 }
 _PLATFORM_CHANNELS = {
     "linux-x64": {
-        "stable": {"tag": "v155.0.8059.39"},
-        "latest": {"tag": "v155.0.8059.39"},
+        "stable": {"tag": "v159.0.8154.58"},
+        "latest": {"tag": "v159.0.8154.58"},
     },
     "linux-arm64": {
-        "stable": {"tag": "v155.0.8059.39"},
-        "latest": {"tag": "v155.0.8059.39"},
+        "stable": {"tag": "v159.0.8154.58"},
+        "latest": {"tag": "v159.0.8154.58"},
     },
     "win-x64": {
-        "stable": {"tag": "v154.0.8037.97"},
-        "latest": {"tag": "v154.0.8037.97"},
+        "stable": {"tag": "v159.0.8154.58"},
+        "latest": {"tag": "v159.0.8154.58"},
     },
     "win-arm64": {
-        "stable": {"tag": "v154.0.8037.97"},
-        "latest": {"tag": "v154.0.8037.97"},
+        "stable": {"tag": "v159.0.8154.58"},
+        "latest": {"tag": "v159.0.8154.58"},
+    },
+    # mac-x64 stays on _CHANNELS until its 159 asset is published.
+    "mac-arm64": {
+        "stable": {"tag": "v159.0.8154.58"},
+        "latest": {"tag": "v159.0.8154.58"},
     },
 }
-# Preserve historical major pins after Linux channel promotion.
+# Preserve historical major pins after channel promotion.
 _PLATFORM_VERSIONS = {
-    "linux-x64": {"154": "v154.0.8037.97"},
-    "linux-arm64": {"154": "v154.0.8037.97"},
+    "linux-x64": {"154": "v154.0.8037.97", "155": "v155.0.8059.39"},
+    "linux-arm64": {"154": "v154.0.8037.97", "155": "v155.0.8059.39"},
+    "win-x64": {"154": "v154.0.8037.97"},
+    "win-arm64": {"154": "v154.0.8037.97"},
 }
 _CACHE = Path(os.environ.get("CHROMIX_CACHE_DIR",
                              Path.home() / ".cache" / "chromix"))

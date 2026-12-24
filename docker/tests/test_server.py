@@ -65,7 +65,7 @@ if name == "browser":
                 self.end_headers()
                 self.wfile.write(b"\x81\x09bridge-ok")
                 return
-            body = json.dumps({"Browser": "Chromium/154.0.8037.97",
+            body = json.dumps({"Browser": "Chromium/159.0.8154.58",
                 "webSocketDebuggerUrl": "ws://" + self.headers["Host"] + "/devtools/browser/mock"
             }).encode()
             self.send_response(200)
