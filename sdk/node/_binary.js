@@ -10,7 +10,7 @@ import yauzl from "yauzl";
 
 export const VERSION = "152.0.7977.82";
 const REPO = "xiaozhou26/Chromix";
-// Defaults remain on prior releases until each platform asset is published.
+// Fallback for platforms without a per-platform mapping.
 export const CHANNELS = {
   stable: { tag: "v151.0.7922.173" },
   latest: { tag: "v152.0.7977.75" },
@@ -32,8 +32,11 @@ const PLATFORM_CHANNELS = {
     stable: { tag: "v159.0.8154.58" },
     latest: { tag: "v159.0.8154.58" },
   },
-  // mac-x64 stays on CHANNELS until its 159 asset is published.
   "mac-arm64": {
+    stable: { tag: "v159.0.8154.58" },
+    latest: { tag: "v159.0.8154.58" },
+  },
+  "mac-x64": {
     stable: { tag: "v159.0.8154.58" },
     latest: { tag: "v159.0.8154.58" },
   },

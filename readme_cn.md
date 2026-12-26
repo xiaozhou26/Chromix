@@ -183,7 +183,7 @@ Python 使用 `humanize=True`，Node 使用 `humanize: true` 启用 SDK 动作�
 
 ## 下载与平台
 
-从**同一个 Release** 下载浏览器 ZIP 和对应校验文件。**Linux、Windows 双架构和 macOS Apple Silicon 下载使用 [v159.0.8154.58](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58)**。macOS Intel 在 159 构建发布前保持 [v154.0.8037.57](https://github.com/xiaozhou26/Chromix/releases/tag/v154.0.8037.57)。Docker 双架构使用 `159.0.8154.58`。
+从**同一个 Release** 下载浏览器 ZIP 和对应校验文件。**Linux、Windows、macOS 双架构均使用 [v159.0.8154.58](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58)**。Docker 双架构使用 `159.0.8154.58`。
 
 | 目标平台 | 归档 | 解压后的手动启动入口 |
 |---|---|---|
@@ -191,7 +191,7 @@ Python 使用 `humanize=True`，Node 使用 `humanize: true` 启用 SDK 动作�
 | Windows ARM64 | [`chromix-win-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-win-arm64.zip) | `chromix/chromix.cmd` |
 | Linux x64 | [`chromix-linux-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-linux-x64.zip) | `chromix/chromix` |
 | Linux ARM64 | [`chromix-linux-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-linux-arm64.zip) | `chromix/chromix` |
-| macOS Intel | [`chromix-mac-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.57/chromix-mac-x64.zip) | `chromix/chromix` |
+| macOS Intel | [`chromix-mac-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-mac-x64.zip) | `chromix/chromix` |
 | macOS Apple Silicon | [`chromix-mac-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-mac-arm64.zip) | `chromix/chromix` |
 
 各平台独立构建和发布。Windows ARM64 在 `windows-2022` 交叉编译，在 `windows-11-arm` 做原生验证。macOS 包没有 Developer ID 分发签名和公证；Linux 需要兼容的系统库及可工作的 Chromium sandbox。
@@ -234,20 +234,18 @@ export CLOAKBROWSER_BINARY_PATH="/absolute/path/chromix/Chromium.app/Contents/Ma
 
 ### 分清三类版本
 
-**Python SDK `152.0.7977.82.post7` 和 Node SDK `0.2.1`** 将 Linux x64 / ARM64、Windows x64 / ARM64 和 macOS ARM64 的 `stable` / `latest` 切换到 `v159.0.8154.58`；macOS x64 在 159 构建发布前保持 stable `v151.0.7922.173` 与 latest `v152.0.7977.75`。更早的 SDK 包保持各自的旧映射，需要升级 SDK，或通过 `CLOAKBROWSER_BINARY_PATH` 指定已核验的本地浏览器。可使用 `python -m pip install --upgrade chromix` 或 `npm install @xiaoxiaofeihh/chromix@latest` 升级；两个包仓库分别发布，升级后请核对实际安装的版本。SDK 包版本与浏览器版本分别管理。
+**Python SDK `152.0.7977.82.post8` 和 Node SDK `0.2.2`** 将 Linux x64 / ARM64、Windows x64 / ARM64 和 macOS x64 / ARM64 的 `stable` / `latest` 切换到 `v159.0.8154.58`。更早的 SDK 包保持各自的旧映射，需要升级 SDK，或通过 `CLOAKBROWSER_BINARY_PATH` 指定已核验的本地浏览器。可使用 `python -m pip install --upgrade chromix` 或 `npm install @xiaoxiaofeihh/chromix@latest` 升级；两个包仓库分别发布，升级后请核对实际安装的版本。SDK 包版本与浏览器版本分别管理。
 
 | 版本来源 | 版本 / 目标 | 含义 |
 |---|---|---|
-| `main` 源码（Windows、macOS、Linux） | Chromium `159.0.8154.58` | 除 macOS x64 外均已发布，见 [Chromium 159 构建](docs/chromium159-builds.md) |
+| `main` 源码（Windows、macOS、Linux） | Chromium `159.0.8154.58` | 六个平台均已发布，见 [Chromium 159 构建](docs/chromium159-builds.md) |
 | Linux 155 构建分支 | Chromium `155.0.8059.39` | 独立发布构建，不代表 `main` 源码固定版本已升级 |
 | Docker `latest` / `159.0.8154.58` | amd64 / arm64 `159.0.8154.58` | 双架构使用同一发布版本，旧标签保留 |
-| SDK Linux、Windows 与 macOS ARM64 `stable` / `latest` | [`v159.0.8154.58`](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58) | Python `152.0.7977.82.post7` / Node `0.2.1` |
-| SDK macOS x64 `stable` | [`v151.0.7922.173`](https://github.com/xiaozhou26/Chromix/releases/tag/v151.0.7922.173) | 保留既有映射，使用前核对资产可用性 |
-| SDK macOS x64 `latest` | [`v152.0.7977.75`](https://github.com/xiaozhou26/Chromix/releases/tag/v152.0.7977.75) | 保留既有映射，使用前核对资产可用性 |
+| SDK Linux、Windows 与 macOS `stable` / `latest` | [`v159.0.8154.58`](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58) | Python `152.0.7977.82.post8` / Node `0.2.2` |
 
 源码配置以 [build/ungoogled-revisions.psd1](build/ungoogled-revisions.psd1) 为准，下载通道见 [Python](sdk/python/chromix/_binary.py) / [Node](sdk/node/_binary.js) 下载器。`CLOAKBROWSER_VERSION` 可选择已配置主版本或四段完整版本；显式通道优先。指定精确版本但该平台资产不存在时会报错，不静默退回其他版本。SDK 版本、浏览器发布版本和源码固定版本分别维护；新原生功能需要相应补丁编译出的浏览器。
 
-`v159.0.8154.58` 已发布的平台中，除 Windows ARM64 外原生 CI gate 均已通过；Windows ARM64 有一项检查（启动后首个 HTTP/2 连接的复用）未通过，见[发布说明](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58)。所有平台仍为 `full_acceptance=false`，不能据此宣称完整验收。
+Linux 双架构、Windows x64 和 macOS Apple Silicon 的原生 CI gate 均已通过；Windows ARM64（启动后首个 HTTP/2 连接的复用）和 macOS Intel（HEVC 录制）各有一项检查未通过，见[发布说明](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58)。所有平台仍为 `full_acceptance=false`，不能据此宣称完整验收。
 
 ## 功能边界与验证
 

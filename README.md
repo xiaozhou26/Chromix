@@ -184,7 +184,7 @@ Add `humanize=True` in Python or `humanize: true` in Node to enable the SDK's in
 
 ## Downloads and platforms
 
-Download ZIPs and their checksum files from the **same release**. **Linux, Windows and macOS Apple Silicon downloads use [v159.0.8154.58](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58)**. macOS Intel remains at [v154.0.8037.57](https://github.com/xiaozhou26/Chromix/releases/tag/v154.0.8037.57) until its 159 build is published. Docker uses `159.0.8154.58` for both architectures.
+Download ZIPs and their checksum files from the **same release**. **Linux, Windows and macOS downloads use [v159.0.8154.58](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58)**. Docker uses `159.0.8154.58` for both architectures.
 
 | Target | Archive | Manual launcher inside the extracted directory |
 |---|---|---|
@@ -192,7 +192,7 @@ Download ZIPs and their checksum files from the **same release**. **Linux, Windo
 | Windows ARM64 | [`chromix-win-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-win-arm64.zip) | `chromix/chromix.cmd` |
 | Linux x64 | [`chromix-linux-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-linux-x64.zip) | `chromix/chromix` |
 | Linux ARM64 | [`chromix-linux-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-linux-arm64.zip) | `chromix/chromix` |
-| macOS Intel | [`chromix-mac-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v154.0.8037.57/chromix-mac-x64.zip) | `chromix/chromix` |
+| macOS Intel | [`chromix-mac-x64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-mac-x64.zip) | `chromix/chromix` |
 | macOS Apple Silicon | [`chromix-mac-arm64.zip`](https://github.com/xiaozhou26/Chromix/releases/download/v159.0.8154.58/chromix-mac-arm64.zip) | `chromix/chromix` |
 
 Platforms build and publish independently. Windows ARM64 cross-compiles on `windows-2022` and uses `windows-11-arm` for native verification. macOS bundles have no Developer ID distribution signature or notarization. Linux needs compatible system libraries and a working Chromium sandbox.
@@ -235,22 +235,20 @@ Then use the usual SDK launch functions. This environment variable works in both
 
 ### Versions and download channels
 
-**Python SDK `152.0.7977.82.post7` and Node SDK `0.2.1`** map `stable` / `latest` to `v159.0.8154.58` on Linux x64 / ARM64, Windows x64 / ARM64 and macOS ARM64. macOS x64 keeps stable `v151.0.7922.173` and latest `v152.0.7977.75` until its 159 build is published. Earlier packages keep their older mappings; upgrade your SDK or select a verified local executable with `CLOAKBROWSER_BINARY_PATH`. The Go SDK `v0.1.0` does not download a browser. Since Python post6 and Node `0.2.0`, a persistent profile gets a new fingerprint on every launch unless you pin it (see [Persistent profiles](#persistent-profiles)). Upgrade with `python -m pip install --upgrade chromix` or `npm install @xiaoxiaofeihh/chromix@latest`; check the installed version, because the two registries are published separately. SDK package versions remain separate from the browser version.
+**Python SDK `152.0.7977.82.post8` and Node SDK `0.2.2`** map `stable` / `latest` to `v159.0.8154.58` on Linux x64 / ARM64, Windows x64 / ARM64 and macOS x64 / ARM64. Earlier packages keep their older mappings; upgrade your SDK or select a verified local executable with `CLOAKBROWSER_BINARY_PATH`. The Go SDK `v0.1.0` does not download a browser. Since Python post6 and Node `0.2.0`, a persistent profile gets a new fingerprint on every launch unless you pin it (see [Persistent profiles](#persistent-profiles)). Upgrade with `python -m pip install --upgrade chromix` or `npm install @xiaoxiaofeihh/chromix@latest`; check the installed version, because the two registries are published separately. SDK package versions remain separate from the browser version.
 
 These are separate version sources:
 
 | Version source | Version / target | Meaning |
 |---|---|---|
-| `main` source pins (Windows, macOS, Linux) | Chromium `159.0.8154.58` | Released for every platform except macOS x64; see [Chromium 159 builds](docs/chromium159-builds.md) |
+| `main` source pins (Windows, macOS, Linux) | Chromium `159.0.8154.58` | Released for all six platforms; see [Chromium 159 builds](docs/chromium159-builds.md) |
 | Linux 155 build branch | Chromium `155.0.8059.39` | Independent release build; does not upgrade the source pins on `main` |
 | Container `latest` / `159.0.8154.58` | amd64 / arm64 `159.0.8154.58` | Both architectures use the same release; older tags are retained |
-| SDK Linux, Windows and macOS ARM64 `stable` / `latest` | [`v159.0.8154.58`](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58) | Python `152.0.7977.82.post7` / Node `0.2.1` |
-| SDK macOS x64 `stable` | [`v151.0.7922.173`](https://github.com/xiaozhou26/Chromix/releases/tag/v151.0.7922.173) | Existing mapping retained; check asset availability |
-| SDK macOS x64 `latest` | [`v152.0.7977.75`](https://github.com/xiaozhou26/Chromix/releases/tag/v152.0.7977.75) | Existing mapping retained; check asset availability |
+| SDK Linux, Windows and macOS `stable` / `latest` | [`v159.0.8154.58`](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58) | Python `152.0.7977.82.post8` / Node `0.2.2` |
 
 Source pins are authoritative in [build/ungoogled-revisions.psd1](build/ungoogled-revisions.psd1); channel mappings are in the [Python](sdk/python/chromix/_binary.py) and [Node](sdk/node/_binary.js) downloaders. `CLOAKBROWSER_VERSION` accepts a configured major or an exact four-part release version; an explicit channel takes precedence. Exact versions fail if the requested platform asset is absent. A source feature requires a browser built with the corresponding patches; an SDK update alone cannot add it to an older executable.
 
-The native CI gates passed for every published `v159.0.8154.58` platform except Windows ARM64, where one check (HTTP/2 connection reuse right after startup) failed; see the [release notes](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58). All platforms remain at `full_acceptance=false`, so these results do not establish full acceptance.
+The native CI gates passed for Linux x64 / ARM64, Windows x64 and macOS Apple Silicon. Windows ARM64 (HTTP/2 connection reuse right after startup) and macOS Intel (HEVC recording) each failed one check; see the [release notes](https://github.com/xiaozhou26/Chromix/releases/tag/v159.0.8154.58). All platforms remain at `full_acceptance=false`, so these results do not establish full acceptance.
 
 ## Feature scope and verification
 

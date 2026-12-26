@@ -38,7 +38,7 @@ class LicenseMetadataRegressionTest(unittest.TestCase):
     def test_node_package_includes_license_and_repository_metadata(self):
         package = json.loads(NODE_PACKAGE.read_text(encoding="utf-8"))
         self.assertEqual(package["name"], "@xiaoxiaofeihh/chromix")
-        self.assertEqual(package["version"], "0.2.1")
+        self.assertEqual(package["version"], "0.2.2")
         self.assertEqual(package["publishConfig"]["access"], "public")
         self.assertEqual(package["license"], "BSD-3-Clause")
         self.assertIn("LICENSE", package["files"])
@@ -46,11 +46,11 @@ class LicenseMetadataRegressionTest(unittest.TestCase):
         self.assertEqual(package["bugs"]["url"], "https://github.com/xiaozhou26/Chromix/issues")
 
     def test_sdk_package_versions_match_runtime_and_lock_metadata(self):
-        python_version = "152.0.7977.82.post7"
+        python_version = "152.0.7977.82.post8"
         self.assertIn(f'version = "{python_version}"', PYPROJECT.read_text(encoding="utf-8"))
         python_init = REPO / "sdk" / "python" / "chromix" / "__init__.py"
         self.assertIn(f'__version__ = "{python_version}"', python_init.read_text(encoding="utf-8"))
-        node_version = "0.2.1"
+        node_version = "0.2.2"
         package = json.loads(NODE_PACKAGE.read_text(encoding="utf-8"))
         lock = json.loads(NODE_PACKAGE.with_name("package-lock.json").read_text(encoding="utf-8"))
         self.assertEqual(package["version"], node_version)
@@ -60,7 +60,7 @@ class LicenseMetadataRegressionTest(unittest.TestCase):
                       NODE_PACKAGE.with_name("index.js").read_text(encoding="utf-8"))
 
     def test_sdk_docs_match_release_versions_and_platform_limits(self):
-        for path, version in ((PYTHON_README, "152.0.7977.82.post7"), (NODE_README, "0.2.1")):
+        for path, version in ((PYTHON_README, "152.0.7977.82.post8"), (NODE_README, "0.2.2")):
             with self.subTest(path=path):
                 readme = path.read_text(encoding="utf-8")
                 normalized = " ".join(readme.split())
@@ -69,7 +69,7 @@ class LicenseMetadataRegressionTest(unittest.TestCase):
                     self.assertIn(f"| Linux {arch} | `v159.0.8154.58` | `v159.0.8154.58` |", readme)
                     self.assertIn(f"| Windows {arch} | `v159.0.8154.58` | `v159.0.8154.58` |", readme)
                 self.assertIn("| macOS arm64 | `v159.0.8154.58` | `v159.0.8154.58` |", readme)
-                self.assertIn("| macOS x64 | `v151.0.7922.173` | `v152.0.7977.75` |", readme)
+                self.assertIn("| macOS x64 | `v159.0.8154.58` | `v159.0.8154.58` |", readme)
                 self.assertIn("SDK package version is not the browser version", normalized)
                 self.assertIn("Chromium 159 runtime acceptance remains `full=false` on every platform", normalized)
                 self.assertIn("An exact 155 pin does not declare Windows or macOS 155 availability", normalized)

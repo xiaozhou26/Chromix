@@ -637,12 +637,10 @@ Channel tags are built into the installed SDK and resolved independently by plat
 | Windows x64 | `v159.0.8154.58` | `v159.0.8154.58` |
 | Windows arm64 | `v159.0.8154.58` | `v159.0.8154.58` |
 | macOS arm64 | `v159.0.8154.58` | `v159.0.8154.58` |
-| macOS x64 | `v151.0.7922.173` | `v152.0.7977.75` |
+| macOS x64 | `v159.0.8154.58` | `v159.0.8154.58` |
 
-Linux, Windows and macOS arm64 select Chromium 159 assets in this rollout.
-macOS x64 retains its prior channel mappings until its 159 asset is published;
-`latest` does not mean GitHub's globally newest release. Major `159` is rejected
-on macOS x64. Major `151` still selects `v151.0.7922.173`, and `152`
+All six platforms select Chromium 159 assets in this rollout; `latest` does not
+mean GitHub's globally newest release. Major `151` still selects `v151.0.7922.173`, and `152`
 selects `v152.0.7977.75`, including on the platforms that moved to 159. Major `154` is
 available only on Linux x64/arm64 and Windows x64/arm64, retaining
 `v154.0.8037.97` even after channel promotion. Major `155` (or `v155`)
@@ -656,9 +654,9 @@ An exact 155 pin does not declare Windows or macOS 155 availability.
 
 The SDK package version is not the browser version; the compatibility matrix
 above determines the default browser. Chromium 159 runtime acceptance remains
-`full=false` on every platform, and the Windows arm64 bundle failed one native
-check (HTTP/2 connection reuse right after startup). Neither the release
-nor passing SDK tests constitute an all-features-passed runtime claim.
+`full=false` on every platform. Two bundles failed one native check each: Windows
+arm64 (HTTP/2 connection reuse right after startup) and macOS x64 (HEVC recording).
+Neither the release nor passing SDK tests constitute an all-features-passed runtime claim.
 
 `binaryInfo()` and CLI `info` report the same selected release/cache metadata used
 by installation, not the version of `CLOAKBROWSER_BINARY_PATH`. The `channel`
@@ -675,7 +673,7 @@ or change the built-in channel mapping.
 
 ### Upgrade from this checkout
 
-This checkout uses SDK package version `0.2.1` with the mappings above.
+This checkout uses SDK package version `0.2.2` with the mappings above.
 Since `0.2.0`, persistent contexts get a new fingerprint on every launch.
 Pass `persistFingerprint: true` to reuse the seed saved in the profile, as before.
 An already installed registry package does not acquire these mappings automatically.

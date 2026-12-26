@@ -93,8 +93,8 @@ function mockRelease(t, plat, bytes, failure = "") {
   return urls;
 }
 
-// The built-in browser version; mac-x64 waits for its 159 asset.
-const defaultVersion = (plat, channel = "stable") => plat !== "mac-x64" ? "159.0.8154.58"
+// The built-in browser version; unknown platforms fall back to CHANNELS.
+const defaultVersion = (plat, channel = "stable") => plat ? "159.0.8154.58"
   : channel === "latest" ? "152.0.7977.75" : "151.0.7922.173";
 
 function mockPlatform(t, platform, arch) {
@@ -397,14 +397,12 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
       writeFileSync(oldChrome, "old browser");
       writeFileSync(join(oldRoot, binary.ASSETS[plat].launcher), "old launcher");
       const urls = mockRelease(t, plat, zipFixture(bundle(plat)));
-      const promoted = plat !== "mac-x64";
-      assert.equal(api.binaryInfo({ releaseChannel: channel }).installed, !promoted);
-      const selectedTag = promoted ? "v159.0.8154.58" : oldTag;
-      assert.equal(await api.ensureBinary({ releaseChannel: channel }), binary.binaryPath(plat, join(cache, selectedTag, plat)));
-      assert.equal(urls.length, promoted ? 2 : 0);
+      assert.equal(api.binaryInfo({ releaseChannel: channel }).installed, false);
+      assert.equal(await api.ensureBinary({ releaseChannel: channel }), binary.binaryPath(plat, join(cache, "v159.0.8154.58", plat)));
+      assert.equal(urls.length, 2);
       assert.equal(await api.ensureBinary({ browserVersion: oldTag }), oldChrome);
       assert.equal(readFileSync(oldChrome, "utf8"), "old browser");
-      assert.equal(urls.length, promoted ? 2 : 0);
+      assert.equal(urls.length, 2);
     });
   }
 
@@ -438,13 +436,8 @@ for (const [platform, arch, plat] of [["linux", "x64", "linux-x64"], ["linux", "
       }
     }
     for (const version of ["159", "v159"]) {
-      if (plat !== "mac-x64") {
-        const info = api.binaryInfo({ browserVersion: version });
-        assert.deepEqual([info.version, info.channel], ["159.0.8154.58", "stable"]);
-      } else {
-        assert.throws(() => api.binaryInfo({ browserVersion: version }), /Unsupported browser version/);
-        await assert.rejects(api.ensureBinary({ browserVersion: version }), /Unsupported browser version/);
-      }
+      const info = api.binaryInfo({ browserVersion: version });
+      assert.deepEqual([info.version, info.channel], ["159.0.8154.58", "stable"]);
     }
     for (const version of ["15", "999", "152.0", "../154.0.8037.97"]) {
       assert.throws(() => api.binaryInfo({ browserVersion: version }), /Unsupported browser version/);

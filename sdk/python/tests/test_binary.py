@@ -110,8 +110,8 @@ def mock_release(monkeypatch, plat, data, failure=""):
 
 
 def default_version(plat, channel="stable"):
-    """The built-in browser version; mac-x64 waits for its 159 asset."""
-    if plat and plat != "mac-x64":
+    """The built-in browser version; unknown platforms fall back to _CHANNELS."""
+    if plat:
         return "159.0.8154.58"
     return "152.0.7977.75" if channel == "latest" else "151.0.7922.173"
 
@@ -481,14 +481,12 @@ def test_platform_channel_promotion_preserves_old_caches(cache, monkeypatch, sys
     old_chrome.write_text("old browser")
     (old_root / binary._ASSETS[plat][2]).write_text("old launcher")
     urls = mock_release(monkeypatch, plat, zip_fixture(bundle(plat)))
-    promoted = plat != "mac-x64"
-    assert api.binary_info(release_channel=channel)["installed"] == (not promoted)
-    selected_tag = "v159.0.8154.58" if promoted else old_tag
-    assert api.ensure_binary(release_channel=channel) == binary._binary_path(plat, cache / selected_tag / plat)
-    assert len(urls) == (2 if promoted else 0)
+    assert api.binary_info(release_channel=channel)["installed"] is False
+    assert api.ensure_binary(release_channel=channel) == binary._binary_path(plat, cache / "v159.0.8154.58" / plat)
+    assert len(urls) == 2
     assert api.ensure_binary(browser_version=old_tag) == old_chrome
     assert old_chrome.read_text() == "old browser"
-    assert len(urls) == (2 if promoted else 0)
+    assert len(urls) == 2
 
 
 @pytest.mark.parametrize("plat", ["win-x64", "win-arm64"])
@@ -552,14 +550,8 @@ def test_major_and_invalid_selectors(cache, monkeypatch, plat):
             with pytest.raises(ValueError, match="Unsupported browser version"):
                 api.ensure_binary(browser_version=version)
     for version in ("159", "v159"):
-        if plat != "mac-x64":
-            info = api.binary_info(browser_version=version)
-            assert (info["version"], info["channel"]) == ("159.0.8154.58", "stable")
-        else:
-            with pytest.raises(ValueError, match="Unsupported browser version"):
-                api.binary_info(browser_version=version)
-            with pytest.raises(ValueError, match="Unsupported browser version"):
-                api.ensure_binary(browser_version=version)
+        info = api.binary_info(browser_version=version)
+        assert (info["version"], info["channel"]) == ("159.0.8154.58", "stable")
     for version in ("15", "999", "152.0", "../154.0.8037.97"):
         with pytest.raises(ValueError, match="Unsupported browser version"):
             api.binary_info(browser_version=version)
